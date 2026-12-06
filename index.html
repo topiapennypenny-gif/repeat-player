@@ -120,7 +120,7 @@
 </head>
 <body>
 <header>
-  <h1>Repeat Player</h1>
+  <h1>Repeat</h1>
   <label style="display:none">Level <select id="level"></select></label>
   <label>Inte Level <select id="lvInte"></select></label>
   <label>Speech Level <select id="lvSp"></select></label>
@@ -146,7 +146,7 @@
     <input type="number" id="extra" min="0" max="3" step="0.1" value="0.3" style="width:80px">
   </label>
   <label class="m-spk">통과 기준 / Pass (%) <input type="number" id="spTh" min="50" max="100" step="5" value="85" style="width:80px"></label>
-  <a href="#" id="modeLink" class="mode-link">✏️ Dictation →</a>
+  <a href="#" id="modeLink" class="mode-link">✏️ Write →</a>
   <a href="#" id="speakLink" class="mode-link spk" style="display:none">🎤 Speak →</a>
 </header>
 <div id="spkToast"></div>
@@ -472,9 +472,9 @@
     if(m==='dict'||m==='speak'){ $('status').textContent='▶ Play를 누르면 시작해요 / Press Play to start'; }
     else $('status').textContent='Click a line or press Play. Space = play/pause, ← → = prev/next.';
     if(state.unit) clearPaint();
-    $('modeLink').textContent = m==='repeat' ? '✏️ Dictation →' : '🗣 Repeat Player →';
-    $('speakLink').textContent = m==='speak' ? '✏️ Dictation →' : '🎤 Speak →';
-    document.querySelector('header h1').textContent = m==='dict' ? 'Dictation' : m==='speak' ? 'Speak' : 'Repeat Player';
+    $('modeLink').textContent = m==='repeat' ? '✏️ Write →' : '🗣 Repeat →';
+    $('speakLink').textContent = m==='speak' ? '✏️ Write →' : '🎤 Speak →';
+    document.querySelector('header h1').textContent = m==='dict' ? 'Write' : m==='speak' ? 'Speak' : 'Repeat';
     try{ history.replaceState(null,'',m==='dict'?'#dictation':m==='speak'?'#speak':location.pathname+location.search); }catch(e){}
   }
   $('modeLink').onclick=function(e){ e.preventDefault(); setMode(isDict()?'repeat':'dict'); };
