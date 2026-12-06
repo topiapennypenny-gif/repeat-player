@@ -508,7 +508,6 @@
       for(var i=ev.resultIndex;i<ev.results.length;i++){ var r=ev.results[i];
         for(var k=0;k<r.length;k++){ var sc=accuracy(l.text,r[k].transcript); if(sc>best||!heard){ best=Math.max(best,sc); } if(k===0) heard=r[k].transcript; }
       }
-      $('status').textContent='🎤 "'+heard+'"  ·  '+best+'%';
     };
     rec.onerror=function(ev){ if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){ done=true; stop(); $('status').textContent='마이크/음성 인식을 허용해 주세요 / Please allow the microphone.'; } };
     rec.onend=function(){
@@ -517,13 +516,11 @@
       if(best>=spTh()){
         li.classList.add('got'); try{ confetti(700,60); }catch(e){}
         state.spk=state.spk||{}; state.spk[idx]={score:best,tries:(state.spkTries||0)+1}; state.spkTries=0;
-        $('status').textContent='🎉 '+best+'% — 통과! / Great!';
         state.waitTimer=setTimeout(function(){ if(!state.running) return; state.idx++;
           if(state.idx>=state.unit.lines.length){ stop(); speakFinal(); return; } playLine(); },500);
       } else {
         state.spkTries=(state.spkTries||0)+1; try{ boop(); }catch(e){}
         toast('🔁 '+best+'%<small>조금만 더! 다시 말해 봐요 / Almost! Try again</small>',1600);
-        $('status').textContent='🔁 '+best+'% · 다시! (🔁 Again = 다시 듣기)';
         state.waitTimer=setTimeout(function(){ if(state.running&&state.idx===idx) speakListen(l); },1800);
       }
     };
