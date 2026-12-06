@@ -515,11 +515,11 @@
       if(!heard && performance.now()-t0<1500){ state.spkQuick=(state.spkQuick||0)+1; if(state.spkQuick>=2) state.spkTapMode=true; } else state.spkQuick=0;
       if(!heard){ toast('🙉 못 들었어요!<small>한 번 더 말해 볼까요? / Say it again!</small>'); state.waitTimer=setTimeout(function(){ if(state.running&&state.idx===idx) speakListen(l); },1500); return; }
       if(best>=spTh()){
-        li.classList.add('got'); try{ fanfare(); confetti(); }catch(e){}
-        toast('🎉 '+best+'%<small>'+l.text+'</small>',2200);
+        li.classList.add('got');
+        toast('🎉 '+best+'%',200);
         $('status').textContent='🎉 '+best+'% — 통과! / Great!';
         state.waitTimer=setTimeout(function(){ if(!state.running) return; state.idx++;
-          if(state.idx>=state.unit.lines.length){ stop(); $('status').textContent='🏆 다 했어요! / All done!'; toast('🏆 All done!',2500); return; } playLine(); },2400);
+          if(state.idx>=state.unit.lines.length){ stop(); $('status').textContent='🏆 다 했어요! / All done!'; try{ fanfare(); confetti(); }catch(e){} toast('🏆 All done!',2500); return; } playLine(); },450);
       } else {
         try{ boop(); }catch(e){}
         toast('🔁 '+best+'%<small>조금만 더! 다시 말해 봐요 / Almost! Try again</small>',1600);
