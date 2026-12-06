@@ -110,7 +110,6 @@
   body.dict li.got .wl { color:inherit !important; background:transparent !important; }
   body.dict li.got .w { color:#16a34a !important; }
   .mode-link.spk { top:40px; }
-  body.speak #speakLink { display:none; }
   #spkToast { position:fixed; left:50%; top:42%; transform:translate(-50%,-50%) scale(.8); background:#fff; border-radius:22px; box-shadow:0 12px 40px rgba(0,0,0,.18); padding:22px 34px; font-size:34px; font-weight:800; text-align:center; z-index:60; opacity:0; pointer-events:none; transition:all .25s; }
   #spkToast.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
   #spkToast small { display:block; font-size:16px; font-weight:500; color:#6b7280; margin-top:6px; }
@@ -474,11 +473,12 @@
     else $('status').textContent='Click a line or press Play. Space = play/pause, ← → = prev/next.';
     if(state.unit) clearPaint();
     $('modeLink').textContent = m==='repeat' ? '✏️ Dictation →' : '🗣 Repeat Player →';
+    $('speakLink').textContent = m==='speak' ? '✏️ Dictation →' : '🎤 Speak →';
     document.querySelector('header h1').textContent = m==='dict' ? 'Dictation' : m==='speak' ? 'Speak' : 'Repeat Player';
     try{ history.replaceState(null,'',m==='dict'?'#dictation':m==='speak'?'#speak':location.pathname+location.search); }catch(e){}
   }
   $('modeLink').onclick=function(e){ e.preventDefault(); setMode(isDict()?'repeat':'dict'); };
-  $('speakLink').onclick=function(e){ e.preventDefault(); if(speakOK) setMode('speak'); };
+  $('speakLink').onclick=function(e){ e.preventDefault(); if(isSpeak()) setMode('dict'); else if(speakOK) setMode('speak'); };
   // ===== speak mode: listen once, say it back, speech recognition scores it =====
   function isSpeak(){ return document.body.classList.contains('speak'); }
   function spTh(){ var v=parseFloat($('spTh').value); return isNaN(v)?85:Math.max(50,Math.min(100,v)); }
