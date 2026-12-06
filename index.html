@@ -173,6 +173,7 @@
   <button id="prev">⏮ Prev Unit</button>
   <button id="again">🔁 Again</button>
   <button id="play" class="main">▶ Play</button>
+  <button id="passBtn" class="m-spk" type="button">👍 통과 / Pass</button>
   <button id="doneBtn" class="m-dic" type="button">✋ 다 했어요! 다음 문장 →</button>
   <button id="revealBtn" class="m-dic" type="button">👀 정답 보기</button>
   <button id="next">Next Unit ⏭</button>
@@ -477,7 +478,7 @@
     try{ history.replaceState(null,'',m==='dict'?'#dictation':m==='speak'?'#speak':location.pathname+location.search); }catch(e){}
   }
   $('modeLink').onclick=function(e){ e.preventDefault(); setMode(isDict()?'repeat':'dict'); };
-  $('speakLink').onclick=function(e){ e.preventDefault(); setMode('speak'); };
+  $('speakLink').onclick=function(e){ e.preventDefault(); if(speakOK) setMode('speak'); };
   // ===== speak mode: listen once, say it back, speech recognition scores it =====
   function isSpeak(){ return document.body.classList.contains('speak'); }
   function spTh(){ var v=parseFloat($('spTh').value); return isNaN(v)?85:Math.max(50,Math.min(100,v)); }
@@ -539,12 +540,17 @@
         state.waitTimer=setTimeout(function(){ if(state.running&&state.idx===idx) speakListen(l); },1800);
       }
     };
+    state.spkPass=function(){ if(done) return; best=Math.max(best,spTh()); heard=heard||'👍'; $('spkTap').classList.remove('show'); try{ rec.stop(); }catch(e){} setTimeout(function(){ if(!done) rec.onend(); },400); };
     function go(){ $('spkTap').classList.remove('show'); t0=performance.now(); cap=setTimeout(finish,9000); try{ rec.start(); }catch(e){ $('status').textContent='음성 인식을 시작할 수 없어요 / Could not start: '+e.message; } }
     if(state.spkTapMode){ $('spkTap').classList.add('show'); $('spkTap').onclick=function(){ if(state.running&&state.idx===idx&&state.rec===rec) go(); }; }
     else go();
   }
   // iPad/iPhone Safari only starts speech recognition reliably from a tap, so use the big "Tap & Say it" button there
   state.spkTapMode = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  // Speak mode is offered only on laptops/desktops, in the link (https) version, where the browser can remember the mic permission
+  var speakOK = !!(window.SpeechRecognition||window.webkitSpeechRecognition) && !state.spkTapMode && location.protocol==='https:';
+  $('speakLink').style.display = speakOK ? '' : 'none';
+  $('passBtn').onclick=function(){ if(isSpeak() && state.running && state.phase==='wait' && state.spkPass) state.spkPass(); };
   $('doneBtn').onclick=function(){ if(!state.unit) return; if(state.idx+1>=state.unit.lines.length){ state.idx=state.unit.lines.length; stop(); $('status').textContent='🎉 끝! "👀 정답 보기"로 확인해요 / Done! Check the answers'; return; } startFrom(state.idx+1); };
   $('revealBtn').onclick=function(){ var on=document.body.classList.toggle('reveal'); $('revealBtn').textContent= on?'🙈 정답 숨기기':'👀 정답 보기'; };
   $('dReps').onchange=function(){ save('dreps',$('dReps').value); dictShow(); };
@@ -745,7 +751,7 @@
   $('rhythmOn').onchange=function(){ save('rhythm',$('rhythmOn').checked?'1':'0'); if(!$('rhythmOn').checked && state.unit) clearPaint(); };
   setRate(parseFloat(load('rate'))||1);
   loadUnit();
-  if(location.hash==='#dictation' || load('mode')==='dict') setMode('dict'); else if(load('mode')==='speak') save('mode','repeat');
+  if(speakOK && (location.hash==='#speak' || (location.hash!=='#dictation' && load('mode')==='speak'))) setMode('speak'); else if(location.hash==='#dictation' || load('mode')==='dict') setMode('dict'); else if(load('mode')==='speak') save('mode','repeat');
   }
 })();
   (function(){ var t=document.querySelector('.mictip'); if(t) t.addEventListener('click',function(e){ e.preventDefault(); if(document.activeElement===t) t.blur(); else t.focus(); }); })();
