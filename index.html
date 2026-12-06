@@ -148,7 +148,7 @@
   </label>
   <label class="m-spk">통과 기준 / Pass (%) <input type="number" id="spTh" min="50" max="100" step="5" value="85" style="width:80px"></label>
   <a href="#" id="modeLink" class="mode-link">✏️ Dictation →</a>
-  <a href="#" id="speakLink" class="mode-link spk">🎤 Speak →</a>
+  <a href="#" id="speakLink" class="mode-link spk" style="display:none">🎤 Speak →</a>
 </header>
 <div id="spkToast"></div>
 <button id="spkTap" type="button">🎤 눌러서 말하기 / Tap &amp; Say it</button>
@@ -745,7 +745,7 @@
   $('rhythmOn').onchange=function(){ save('rhythm',$('rhythmOn').checked?'1':'0'); if(!$('rhythmOn').checked && state.unit) clearPaint(); };
   setRate(parseFloat(load('rate'))||1);
   loadUnit();
-  if(location.hash==='#speak' || (location.hash!=='#dictation' && load('mode')==='speak')) setMode('speak'); else if(location.hash==='#dictation' || load('mode')==='dict') setMode('dict');
+  if(location.hash==='#dictation' || load('mode')==='dict') setMode('dict'); else if(load('mode')==='speak') save('mode','repeat');
   }
 })();
   (function(){ var t=document.querySelector('.mictip'); if(t) t.addEventListener('click',function(e){ e.preventDefault(); if(document.activeElement===t) t.blur(); else t.focus(); }); })();
