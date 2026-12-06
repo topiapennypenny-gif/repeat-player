@@ -504,28 +504,14 @@
   function speakListen(l){
     state.phase='wait'; mark();
     var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!SR){ stop(); $('status').textContent='이 브라우저는 음성 인식을 지원하지 않아요 (크롬이나 아이패드 사파리를 써 주세요) / Speech recognition not supported here.'; return; }
-    var idx=state.idx, li=$('lines').children[idx], rec=new SR(), best=0, heard='', done=false, err='', t0=0;
-    rec.lang='en-US'; rec.interimResults=true; rec.maxAlternatives=3; rec.continuous=true; state.rec=rec;
-    var quiet=null, cap=null;
-    function finish(){ clearTimeout(quiet); clearTimeout(cap); try{ rec.stop(); }catch(e){} }
+    if(!SR){ stop(); $('status').textContent='이 브라우저는 음성 인식을 지원하지 않아요 / Speech recognition not supported here.'; return; }
+    var idx=state.idx, li=$('lines').children[idx], best=0, heard='', done=false, err='', rec=null, quiet=null, cap=null, netFails=0;
+    var WINDOW=10000, QUIET=2200;   // listen up to 10 s per try; once words are heard, end after 2.2 s of silence
     $('status').textContent='Sentence '+(idx+1)+' / '+state.unit.lines.length+' · 🎤 말해 보세요! / Say it!';
-    rec.onresult=function(ev){
-      for(var i=ev.resultIndex;i<ev.results.length;i++){ var r=ev.results[i];
-        for(var k=0;k<r.length;k++){ var sc=accuracy(l.text,r[k].transcript); if(sc>best||!heard){ best=Math.max(best,sc); } if(k===0) heard=r[k].transcript; }
-      }
-      $('status').textContent='🎤 "'+heard+'"  ·  '+best+'%';
-      // pass as soon as it's good enough; otherwise stop after a short silence so kids can pause mid-sentence
-      clearTimeout(quiet); if(best>=spTh()) finish(); else quiet=setTimeout(finish,1600);
-    };
-    rec.onerror=function(ev){ err=ev.error||'';
-      if(err==='not-allowed'){ done=true; stop(); toast('🎤 마이크를 허용해 주세요<small>Please allow the microphone</small>',5000); $('status').textContent='마이크를 허용해 주세요 / Please allow the microphone.'; }
-      else if(err==='service-not-allowed'){ done=true; stop(); toast('🎤 음성 인식이 꺼져 있어요<small>아이패드: 설정 → 일반 → 키보드 → <b>받아쓰기</b> 켜기<br>iPad: Settings → General → Keyboard → Enable Dictation</small>',8000); $('status').textContent='아이패드 설정에서 받아쓰기를 켜 주세요 / Enable Dictation in iPad Settings.'; }
-      else if(err==='audio-capture'){ done=true; stop(); toast('🎤 마이크를 쓸 수 없어요<small>다른 앱이 마이크를 쓰고 있나요? / Is another app using the mic?</small>',5000); } };
-    rec.onend=function(){
-      clearTimeout(quiet); clearTimeout(cap);
-      if(done||!state.running||state.idx!==idx) return; done=true; state.rec=null;
-      if(!heard && performance.now()-t0<1500){ state.spkQuick=(state.spkQuick||0)+1; if(state.spkQuick>=2) state.spkTapMode=true; } else state.spkQuick=0;
+    function alive(){ return !done && state.running && state.idx===idx; }
+    function finish(){ if(!alive()) return; done=true; clearTimeout(quiet); clearTimeout(cap);
+      if(rec){ rec.onend=null; try{ rec.stop(); }catch(e){} } state.rec=null; judge(); }
+    function judge(){
       if(!heard){ toast('🙉 못 들었어요!<small>한 번 더 말해 볼까요? / Say it again!</small>'); state.waitTimer=setTimeout(function(){ if(state.running&&state.idx===idx) speakListen(l); },1500); return; }
       if(best>=spTh()){
         li.classList.add('got');
@@ -539,10 +525,29 @@
         $('status').textContent='🔁 '+best+'% · 다시! (🔁 Again = 다시 듣기)';
         state.waitTimer=setTimeout(function(){ if(state.running&&state.idx===idx) speakListen(l); },1800);
       }
-    };
-    state.spkPass=function(){ if(done) return; best=Math.max(best,spTh()); heard=heard||'👍'; $('spkTap').classList.remove('show'); try{ rec.stop(); }catch(e){} setTimeout(function(){ if(!done) rec.onend(); },400); };
-    function go(){ $('spkTap').classList.remove('show'); t0=performance.now(); cap=setTimeout(finish,9000); try{ rec.start(); }catch(e){ $('status').textContent='음성 인식을 시작할 수 없어요 / Could not start: '+e.message; } }
-    if(state.spkTapMode){ $('spkTap').classList.add('show'); $('spkTap').onclick=function(){ if(state.running&&state.idx===idx&&state.rec===rec) go(); }; }
+    }
+    function startRec(){
+      if(!alive()) return;
+      rec=new SR(); state.rec=rec; err='';
+      rec.lang='en-US'; rec.interimResults=true; rec.maxAlternatives=3; rec.continuous=true;
+      rec.onresult=function(ev){
+        for(var i=0;i<ev.results.length;i++){ var r=ev.results[i];
+          for(var k=0;k<r.length;k++){ var t=r[k].transcript; if(!t||!t.trim()) continue; var sc=accuracy(l.text,t); best=Math.max(best,sc); if(k===0) heard=t; } }
+        if(!heard) return;
+        $('status').textContent='🎤 "'+heard+'"  ·  '+best+'%';
+        clearTimeout(quiet); if(best>=spTh()) finish(); else quiet=setTimeout(finish,QUIET);
+      };
+      rec.onerror=function(ev){ err=ev.error||'';
+        if(err==='not-allowed'||err==='service-not-allowed'){ done=true; clearTimeout(cap); clearTimeout(quiet); stop(); toast('🎤 마이크를 허용해 주세요<small>주소창 왼쪽 아이콘 → 마이크 → 허용 / Allow the microphone</small>',6000); $('status').textContent='마이크를 허용해 주세요 / Please allow the microphone.'; }
+        else if(err==='audio-capture'){ done=true; clearTimeout(cap); clearTimeout(quiet); stop(); toast('🎤 마이크를 쓸 수 없어요<small>마이크가 연결돼 있나요? / Is a microphone connected?</small>',6000); }
+        else if(err==='network'){ netFails++; if(netFails>=3){ done=true; clearTimeout(cap); clearTimeout(quiet); stop(); toast('🌐 음성 인식 서버에 연결이 안 돼요<small>인터넷 연결을 확인해 주세요 / Check the internet connection</small>',6000); } } };
+      // Chrome sometimes ends a session early (silence, network hiccup): quietly start again until the 10 s window is over
+      rec.onend=function(){ if(!alive()) return; if(heard){ finish(); return; } setTimeout(startRec,150); };
+      try{ rec.start(); }catch(e){ setTimeout(startRec,300); }
+    }
+    state.spkPass=function(){ if(!alive()) return; best=Math.max(best,spTh()); heard=heard||'👍'; $('spkTap').classList.remove('show'); finish(); };
+    function go(){ $('spkTap').classList.remove('show'); cap=setTimeout(finish,WINDOW); startRec(); }
+    if(state.spkTapMode){ $('spkTap').classList.add('show'); $('spkTap').onclick=function(){ if(alive()&&!rec) go(); }; }
     else go();
   }
   // iPad/iPhone Safari only starts speech recognition reliably from a tap, so use the big "Tap & Say it" button there
