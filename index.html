@@ -466,7 +466,7 @@
   function setMode(m){
     stop(); document.body.classList.toggle('dict', m==='dict'||m==='speak'); document.body.classList.toggle('speak', m==='speak'); document.body.classList.remove('reveal');
     $('revealBtn').textContent='👀 정답 보기'; state.rep=0; state.idx=0; save('mode',m);
-    if(m==='dict'||m==='speak'){ $('status').textContent='▶ Play를 누르면 시작해요 / Press Play to start'; } if(m==='speak') setTimeout(function(){ if(typeof speakFileNote==='function') speakFileNote(); },300);
+    if(m==='dict'||m==='speak'){ $('status').textContent='▶ Play를 누르면 시작해요 / Press Play to start'; }
     else $('status').textContent='Click a line or press Play. Space = play/pause, ← → = prev/next.';
     if(state.unit) clearPaint();
     $('modeLink').textContent = m==='repeat' ? '✏️ Dictation →' : '🗣 Repeat Player →';
@@ -475,8 +475,6 @@
   }
   $('modeLink').onclick=function(e){ e.preventDefault(); setMode(isDict()?'repeat':'dict'); };
   $('speakLink').onclick=function(e){ e.preventDefault(); setMode('speak'); };
-  // Chrome never remembers mic permission for pages opened as a file, so Speak mode would ask on every sentence there
-  function speakFileNote(){ if(location.protocol==='file:' && isSpeak()){ toast('🎤 Speak는 <u>링크 버전</u>에서!<small>파일로 열면 문장마다 마이크 허용 창이 떠요<br>topiapennypenny-gif.github.io/repeat-player</small>',6000); } }
   // ===== speak mode: listen once, say it back, speech recognition scores it =====
   function isSpeak(){ return document.body.classList.contains('speak'); }
   function spTh(){ var v=parseFloat($('spTh').value); return isNaN(v)?85:Math.max(50,Math.min(100,v)); }
@@ -492,13 +490,6 @@
     var hit=lcs(a,b), extra=Math.max(0,b.length-a.length); return Math.max(0,Math.round(100*(hit-extra*0.5)/a.length)); }
   var toastT=null;
   function toast(html,ms){ var t=$('spkToast'); t.innerHTML=html; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(function(){ t.classList.remove('show'); },ms||1400); }
-  function speakFinal(){
-    var r=state.spk||{}, ks=Object.keys(r), n=ks.length; if(!n){ $('status').textContent='🏆 다 했어요! / All done!'; return; }
-    var avg=Math.round(ks.reduce(function(a,k){return a+r[k].score;},0)/n), first=ks.filter(function(k){return r[k].tries===1;}).length;
-    try{ fanfare(); confetti(); }catch(e){}
-    toast('🏆 '+avg+'점<small>평균 정확도 / Average · '+n+'문장 중 '+first+'문장 한 번에 통과! / '+first+' of '+n+' on the first try</small>',6000);
-    $('status').textContent='🏆 평균 '+avg+'점 · 한 번에 통과 '+first+' / '+n+'  ·  Average '+avg+'%';
-  }
   function speakListen(l){
     state.phase='wait'; mark();
     var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -510,19 +501,22 @@
       for(var i=ev.resultIndex;i<ev.results.length;i++){ var r=ev.results[i];
         for(var k=0;k<r.length;k++){ var sc=accuracy(l.text,r[k].transcript); if(sc>best||!heard){ best=Math.max(best,sc); } if(k===0) heard=r[k].transcript; }
       }
+      $('status').textContent='🎤 "'+heard+'"  ·  '+best+'%';
     };
     rec.onerror=function(ev){ if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){ done=true; stop(); $('status').textContent='마이크/음성 인식을 허용해 주세요 / Please allow the microphone.'; } };
     rec.onend=function(){
       if(done||!state.running||state.idx!==idx) return; done=true; state.rec=null;
       if(!heard){ toast('🙉 못 들었어요!<small>한 번 더 말해 볼까요? / Say it again!</small>'); state.waitTimer=setTimeout(function(){ if(state.running&&state.idx===idx) speakListen(l); },1500); return; }
       if(best>=spTh()){
-        li.classList.add('got'); try{ confetti(700,60); }catch(e){}
-        state.spk=state.spk||{}; state.spk[idx]={score:best,tries:(state.spkTries||0)+1}; state.spkTries=0;
+        li.classList.add('got'); try{ fanfare(); confetti(); }catch(e){}
+        toast('🎉 '+best+'%<small>'+l.text+'</small>',2200);
+        $('status').textContent='🎉 '+best+'% — 통과! / Great!';
         state.waitTimer=setTimeout(function(){ if(!state.running) return; state.idx++;
-          if(state.idx>=state.unit.lines.length){ stop(); speakFinal(); return; } playLine(); },500);
+          if(state.idx>=state.unit.lines.length){ stop(); $('status').textContent='🏆 다 했어요! / All done!'; toast('🏆 All done!',2500); return; } playLine(); },2400);
       } else {
-        state.spkTries=(state.spkTries||0)+1; try{ boop(); }catch(e){}
+        try{ boop(); }catch(e){}
         toast('🔁 '+best+'%<small>조금만 더! 다시 말해 봐요 / Almost! Try again</small>',1600);
+        $('status').textContent='🔁 '+best+'% · 다시! (🔁 Again = 다시 듣기)';
         state.waitTimer=setTimeout(function(){ if(state.running&&state.idx===idx) speakListen(l); },1800);
       }
     };
@@ -533,7 +527,7 @@
   $('dReps').onchange=function(){ save('dreps',$('dReps').value); dictShow(); };
   $('dPause').onchange=function(){ save('dpause',$('dPause').value); };
 
-  function startFrom(i){ state.rep=0; if(i===0){ state.spk={}; state.spkTries=0; } if(i===0) Array.prototype.forEach.call(document.querySelectorAll('.earmark'),function(e){e.remove();}); if(!isDict()){ micStart(); if(mic.ctx&&mic.ctx.state==='suspended') mic.ctx.resume(); } if(i===0) mic.lines=[]; state.idx=Math.max(0,Math.min(i,state.unit.lines.length-1)); state.running=true; playLine(); }
+  function startFrom(i){ state.rep=0; if(i===0) Array.prototype.forEach.call(document.querySelectorAll('.earmark'),function(e){e.remove();}); if(!isDict()){ micStart(); if(mic.ctx&&mic.ctx.state==='suspended') mic.ctx.resume(); } if(i===0) mic.lines=[]; state.idx=Math.max(0,Math.min(i,state.unit.lines.length-1)); state.running=true; playLine(); }
   function toggle(){ if(state.running){ stop(); $('status').textContent='Paused at line '+(state.idx+1)+'.'; } else { if(state.idx>=state.unit.lines.length) state.idx=0; startFrom(state.idx); } }
 
   $('play').onclick=toggle;
