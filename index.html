@@ -408,7 +408,7 @@
     audio.playbackRate = state.rate;
     audio.currentTime = l.start;
     var p = audio.play(); if (p && p.catch) p.catch(function(){ stop(); $('status').textContent='Press Play again to start the audio.'; });
-    $('status').textContent = isSpeak() ? '\u00a0' : ('Line '+(state.idx+1)+' of '+state.unit.lines.length+' · listen');
+    $('status').textContent = isSpeak() ? ('Sentence '+(state.idx+1)+' / '+state.unit.lines.length+' · 🎧 잘 들어요! / Listen!') : ('Line '+(state.idx+1)+' of '+state.unit.lines.length+' · listen');
     if(isDict()){ dictShow(); $('dPhase').textContent='🎧 잘 들어요! / Listen!'; $('dBar').style.width='0'; }
     clearPaint(); var myIdx=state.idx;
     (function watch(){
@@ -505,7 +505,7 @@
     if(!SR){ stop(); $('status').textContent='이 브라우저는 음성 인식을 지원하지 않아요 (크롬이나 아이패드 사파리를 써 주세요) / Speech recognition not supported here.'; return; }
     var idx=state.idx, li=$('lines').children[idx], rec=new SR(), best=0, heard='', done=false;
     rec.lang='en-US'; rec.interimResults=true; rec.maxAlternatives=3; rec.continuous=false; state.rec=rec;
-    $('status').textContent='\u00a0';
+    $('status').textContent='Sentence '+(idx+1)+' / '+state.unit.lines.length+' · 🎤 말해 보세요! / Say it!';
     rec.onresult=function(ev){
       for(var i=ev.resultIndex;i<ev.results.length;i++){ var r=ev.results[i];
         for(var k=0;k<r.length;k++){ var sc=accuracy(l.text,r[k].transcript); if(sc>best||!heard){ best=Math.max(best,sc); } if(k===0) heard=r[k].transcript; }
