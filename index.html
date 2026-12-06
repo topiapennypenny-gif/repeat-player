@@ -712,6 +712,8 @@
     }).catch(function(e){ $('packFile').value=''; $('status').textContent='⚠️ 레벨 파일을 읽지 못했어요 / Could not read the pack ('+e.message+')'; });
   };
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(function(){});
+  // ask the browser to keep the saved level packs (otherwise it may clear them when space runs low)
+  try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   allLevels().then(function(L){ DATA=L; startUp(); }).catch(function(){ startUp(); });
   function startUp(){
   fillLevels();
