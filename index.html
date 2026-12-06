@@ -13,7 +13,7 @@
   :root { --ink:#1f2328; --muted:#6b7280; --line:#e5e7eb; --accent:#2563eb; --soft:#eff6ff; --wait:#f59e0b; }
   * { box-sizing:border-box; }
   body { margin:0; font-family: "Segoe UI", "Malgun Gothic", system-ui, sans-serif; color:var(--ink); background:#fafafa; }
-  header { padding:16px 24px; border-bottom:1px solid var(--line); background:#fff; display:flex; flex-wrap:wrap; gap:16px; align-items:center; }
+  header { padding:16px 140px 16px 24px; border-bottom:1px solid var(--line); background:#fff; display:flex; flex-wrap:wrap; gap:16px; align-items:center; }
   header h1 { font-size:20px; margin:0 16px 0 0; }
   label { font-size:13px; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
   select, input[type=number] { font-size:16px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:#fff; }
@@ -37,7 +37,7 @@
          padding:10px 22px; border-radius:999px; box-shadow:0 8px 24px rgba(0,0,0,.12); opacity:0; transition:opacity .2s, transform .2s; z-index:9; pointer-events:none; }
   .ear.on { opacity:1; transform:translateX(-50%) scale(1); }
   li .earmark { font-size:22px; margin-left:8px; }
-  .mode-link { margin-left:auto; align-self:flex-start; font-size:13px; color:var(--muted); text-decoration:none; border:1px solid var(--line); border-radius:999px; padding:5px 12px; background:#fff; white-space:nowrap; }
+  .mode-link { position:absolute; top:8px; right:16px; font-size:13px; color:var(--muted); text-decoration:none; border:1px solid var(--line); border-radius:999px; padding:5px 12px; background:#fff; white-space:nowrap; }
   .mode-link:hover { color:var(--accent); border-color:var(--accent); }
   body.dict .m-rep, body:not(.dict) .m-dic { display:none !important; }
   #dictCard { display:none; text-align:center; background:#fff; border:1px solid var(--line); border-radius:18px; padding:18px 20px 20px; margin-bottom:16px; box-shadow:0 4px 14px rgba(0,0,0,.04); }
@@ -98,25 +98,36 @@
   .controls button.main { background:var(--accent); color:#fff; border-color:var(--accent); min-width:140px; }
   .status { width:100%; text-align:center; font-size:13px; color:var(--muted); }
   button:disabled{opacity:.35;cursor:default}
+  .mictip{position:relative;cursor:help;outline:none}
+  .mictip-box{display:none;position:absolute;top:30px;left:50%;transform:translateX(-50%);width:330px;background:#fff;color:#222;border:1px solid #ddd;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:10px 12px;font-size:13px;line-height:1.55;z-index:50;text-align:left;white-space:normal;font-weight:400}
+  .mictip:hover .mictip-box,.mictip:focus .mictip-box{display:block}
+  select.lv-off{color:#9aa3ad}
+  #lvInte,#lvSp{max-width:140px} #unit{max-width:165px} #voice{max-width:120px}
 </style>
 </head>
 <body>
 <header>
   <h1>Repeat Player</h1>
-  <label>Level <select id="level"></select></label>
+  <label style="display:none">Level <select id="level"></select></label>
+  <label>Inte Level <select id="lvInte"></select></label>
+  <label>Speech Level <select id="lvSp"></select></label>
   <label>&nbsp;<button id="addBtn" type="button" style="font-size:15px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer">📦 레벨 추가</button></label>
   <input type="file" id="packFile" accept=".zip,application/zip" style="display:none">
   <label>Unit <select id="unit"></select></label>
   <label class="m-dic">반복 / Plays <input type="number" id="dReps" min="1" max="10" step="1" value="5" style="width:70px"></label>
   <label class="m-dic">적는 시간 / Pause (sec) <input type="number" id="dPause" min="1" max="30" step="1" value="7" style="width:80px"></label>
+  <label id="voiceWrap" style="display:none">Voice <select id="voice"></select></label>
   <label>Speed
     <select id="speed"></select>
   </label>
-  <label class="m-rep">리듬왕
+  <label class="m-rep">Rhythm King
     <span style="display:flex;align-items:center;gap:6px;height:36px;font-size:15px;color:var(--ink)"><input type="checkbox" id="rhythmOn" style="width:18px;height:18px"> 👑</span>
   </label>
   <label class="m-rep">Voice meter
-    <span style="display:flex;align-items:center;gap:6px;height:36px;font-size:15px;color:var(--ink)"><input type="checkbox" id="micOn" checked style="width:18px;height:18px"> 🎤 <span id="micLive" style="display:inline-block;width:60px;height:8px;border-radius:4px;background:#eee;overflow:hidden"><span id="micLiveBar" style="display:block;height:100%;width:0;background:#f4a7bf;transition:width .08s"></span></span></span>
+    <span style="display:flex;align-items:center;gap:6px;height:36px;font-size:15px;color:var(--ink)"><input type="checkbox" id="micOn" checked style="width:18px;height:18px"> <span class="mictip" tabindex="0">🎤<span class="mictip-box"><b>🎤 마이크 팝업이 계속 뜨면? / Mic popup keeps appearing?</b><br>
+• <b>아이패드</b>: 설정 앱 → Safari → 마이크 → <b>허용</b><br>&nbsp;&nbsp;<i>iPad: Settings → Safari → Microphone → Allow</i><br>
+• <b>컴퓨터</b>: 파일 대신 GitHub 주소로 열고 한 번 <b>허용</b><br>&nbsp;&nbsp;<i>Computer: open the GitHub address and allow once</i><br>
+• <b>마이크 필요 없을 때</b>: Voice meter 체크 끄기 (저장됨)<br>&nbsp;&nbsp;<i>No mic needed: uncheck Voice meter (saved)</i></span></span> <span id="micLive" style="display:inline-block;width:60px;height:8px;border-radius:4px;background:#eee;overflow:hidden"><span id="micLiveBar" style="display:block;height:100%;width:0;background:#f4a7bf;transition:width .08s"></span></span></span>
   </label>
   <label class="m-rep">Extra pause (sec)
     <input type="number" id="extra" min="0" max="3" step="0.1" value="0.3" style="width:80px">
@@ -197,6 +208,7 @@
     stop(); if(!DATA[$('level').value]) return;
     state.level = DATA[$('level').value];
     state.unit = state.level.units[+$('unit').value];
+    state.unit = pickVoice(state.unit);
     state.idx = 0; state.rep=0; if(typeof mic!=='undefined') mic.lines=[]; if(typeof dictShow==='function' && document.body.classList.contains('dict')) setTimeout(dictShow,0);
     var myUnit=state.unit;
     getAudio(state.level.level+'/'+state.unit.audio).then(function(b){ if(state.unit!==myUnit) return; if(!b){ $('zipnote').style.display='block'; return; }
@@ -212,7 +224,7 @@
       li.onclick=function(){ startFrom(i); };
       ol.appendChild(li);
     });
-    save('level',$('level').value); save('unit',$('unit').value); applyTheme($('level').value);
+    save('level',$('level').value); save('unit',$('unit').value); applyTheme($('level').value); if(typeof syncLevelPickers==='function') syncLevelPickers();
     var ui=+$('unit').value; $('prev').disabled=(ui<=0); $('next').disabled=(ui>=$('unit').options.length-1);
     mark();
   }
@@ -589,6 +601,29 @@
     }, 10000);
   })();
 
+  // ---- voice choice (e.g. AI / Penny) for units that have alternate recordings ----
+  function pickVoice(u){
+    var w=$('voiceWrap'), sel=$('voice');
+    if(!u || !u.alts){ w.style.display='none'; return u; }
+    var names=['AI'].concat(Object.keys(u.alts)), want=sel.value||load('voice')||'AI';
+    sel.innerHTML=''; names.forEach(function(n){ var o=document.createElement('option'); o.value=n; o.textContent=(n==='AI'?'🤖 AI':'🎙️ '+n+' (AI)'); sel.appendChild(o); });
+    sel.value = names.indexOf(want)>=0 ? want : 'AI'; w.style.display='';
+    var a=u.alts[sel.value]; return a ? Object.assign({},u,{audio:a.audio,lines:a.lines}) : u;
+  }
+  $('voice').onchange=function(){ save('voice',this.value); loadUnit(); };
+  // ---- two level pickers (Inte / Speech) driving the hidden #level ----
+  function isSpeech(lv){ var d=(typeof DATA!=='undefined')&&DATA[lv]; return !!(d && (d.course==='Speech' || /^V/.test(lv))); }
+  function syncLevelPickers(){
+    var cur=$('level').value, opts=Array.prototype.slice.call($('level').options);
+    [['lvInte',false],['lvSp',true]].forEach(function(pair){
+      var sel=$(pair[0]); sel.innerHTML='';
+      var ph=document.createElement('option'); ph.value=''; ph.textContent='—'; sel.appendChild(ph);
+      opts.forEach(function(o){ if(isSpeech(o.value)===pair[1]){ var n=document.createElement('option'); n.value=o.value; n.textContent=o.value; sel.appendChild(n); } });
+      sel.value = (isSpeech(cur)===pair[1]) ? cur : '';
+      sel.classList.toggle('lv-off', sel.value==='');
+    });
+  }
+  ['lvInte','lvSp'].forEach(function(id){ $(id).onchange=function(){ var v=this.value; if(!v){ syncLevelPickers(); return; } $('level').value=v; $('level').onchange(); }; });
   $('addBtn').onclick=function(){ $('packFile').click(); };
   $('packFile').onchange=function(){
     var f=$('packFile').files[0]; if(!f) return; $('status').textContent='레벨 파일을 넣는 중… / Adding level pack…';
@@ -625,6 +660,7 @@
   if(location.hash==='#dictation' || load('mode')==='dict') setMode('dict');
   }
 })();
+  (function(){ var t=document.querySelector('.mictip'); if(t) t.addEventListener('click',function(e){ e.preventDefault(); if(document.activeElement===t) t.blur(); else t.focus(); }); })();
 </script>
 </body>
 </html>
