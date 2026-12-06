@@ -466,7 +466,7 @@
   function setMode(m){
     stop(); document.body.classList.toggle('dict', m==='dict'||m==='speak'); document.body.classList.toggle('speak', m==='speak'); document.body.classList.remove('reveal');
     $('revealBtn').textContent='👀 정답 보기'; state.rep=0; state.idx=0; save('mode',m);
-    if(m==='dict'||m==='speak'){ $('status').textContent='▶ Play를 누르면 시작해요 / Press Play to start'; }
+    if(m==='dict'||m==='speak'){ $('status').textContent='▶ Play를 누르면 시작해요 / Press Play to start'; } if(m==='speak') setTimeout(function(){ if(typeof speakFileNote==='function') speakFileNote(); },300);
     else $('status').textContent='Click a line or press Play. Space = play/pause, ← → = prev/next.';
     if(state.unit) clearPaint();
     $('modeLink').textContent = m==='repeat' ? '✏️ Dictation →' : '🗣 Repeat Player →';
@@ -475,6 +475,8 @@
   }
   $('modeLink').onclick=function(e){ e.preventDefault(); setMode(isDict()?'repeat':'dict'); };
   $('speakLink').onclick=function(e){ e.preventDefault(); setMode('speak'); };
+  // Chrome never remembers mic permission for pages opened as a file, so Speak mode would ask on every sentence there
+  function speakFileNote(){ if(location.protocol==='file:' && isSpeak()){ toast('🎤 Speak는 <u>링크 버전</u>에서!<small>파일로 열면 문장마다 마이크 허용 창이 떠요<br>topiapennypenny-gif.github.io/repeat-player</small>',6000); } }
   // ===== speak mode: listen once, say it back, speech recognition scores it =====
   function isSpeak(){ return document.body.classList.contains('speak'); }
   function spTh(){ var v=parseFloat($('spTh').value); return isNaN(v)?85:Math.max(50,Math.min(100,v)); }
