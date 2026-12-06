@@ -87,12 +87,14 @@
   li .n { font-size:14px; color:var(--muted); width:24px; text-align:right; flex:none; }
   li:hover { background:#f3f4f6; }
   li.playing { background:var(--soft); color:var(--accent); font-weight:600; }
-  li.waiting { background:#fff7ed; }
+  li.waiting { background:var(--accent); }
+  body:not(.dict) li.waiting .w { --base:#ffffff; }
+  body:not(.dict) li.waiting .n { color:#dbeafe; }
   li .bar { height:4px; background:var(--wait); border-radius:2px; width:0; margin-top:6px; }
   li .txt { flex:1; }
   .w { --p:0%; --base:#111; background-image:linear-gradient(90deg, #FFD21F var(--p), var(--base) var(--p)); -webkit-background-clip:text; background-clip:text; color:transparent; }
   li.playing .w { --base:var(--accent); }
-  li.waiting .w { filter: drop-shadow(0 0 .6px #7a5a00) drop-shadow(0 1px 0 rgba(122,90,0,.35)); font-weight:600; }
+  li.waiting .w { filter: drop-shadow(0 1px 0 rgba(0,0,0,.25)); font-weight:600; }
   .controls { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); padding:14px 24px; display:flex; gap:10px; justify-content:center; align-items:center; flex-wrap:wrap; }
   .controls button { font-size:17px; padding:10px 18px; border-radius:10px; border:1px solid var(--line); background:#fff; cursor:pointer; min-width:96px; }
   .controls button.main { background:var(--accent); color:#fff; border-color:var(--accent); min-width:140px; }
