@@ -114,6 +114,8 @@
   #spkToast { position:fixed; left:50%; top:42%; transform:translate(-50%,-50%) scale(.8); background:#fff; border-radius:22px; box-shadow:0 12px 40px rgba(0,0,0,.18); padding:22px 34px; font-size:34px; font-weight:800; text-align:center; z-index:60; opacity:0; pointer-events:none; transition:all .25s; }
   #spkToast.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
   #spkToast small { display:block; font-size:16px; font-weight:500; color:#6b7280; margin-top:6px; }
+  #spkTap { position:fixed; left:50%; bottom:110px; transform:translateX(-50%); z-index:55; display:none; font-size:24px; font-weight:800; padding:18px 34px; border-radius:999px; border:0; background:#16a34a; color:#fff; box-shadow:0 8px 24px rgba(22,163,74,.35); cursor:pointer; }
+  #spkTap.show { display:block; }
   #spkHeard { font-size:15px; color:#6b7280; min-height:20px; text-align:center; margin:4px 0 0; }
 </style>
 </head>
@@ -149,6 +151,7 @@
   <a href="#" id="speakLink" class="mode-link spk">🎤 Speak →</a>
 </header>
 <div id="spkToast"></div>
+<button id="spkTap" type="button">🎤 눌러서 말하기 / Tap &amp; Say it</button>
 <div class="deco left" id="decoL"></div><div class="deco right" id="decoR"></div>
 <main>
   <div id="welcome" style="display:none;text-align:center;padding:40px 10px;font-size:18px;line-height:1.7">
@@ -399,7 +402,7 @@
     var li=$('lines').children[idx]; if(li && !li.querySelector('.earmark')){ var m=document.createElement('span'); m.className='earmark'; m.textContent='🙉'; li.querySelector('.txt').insertBefore(m, li.querySelector('.bar')); }
   }
   function clearTimers(){ if(state.waitTimer){clearTimeout(state.waitTimer);state.waitTimer=null;} if(state.raf){cancelAnimationFrame(state.raf);state.raf=null;} }
-  function stop(){ clearTimers(); if(state.rec){ try{ state.rec.onend=null; state.rec.abort(); }catch(e){} state.rec=null; } audio.pause(); state.running=false; state.phase='idle'; if(state.unit) mark(); }
+  function stop(){ clearTimers(); var tb=document.getElementById('spkTap'); if(tb) tb.classList.remove('show'); if(state.rec){ try{ state.rec.onend=null; state.rec.abort(); }catch(e){} state.rec=null; } audio.pause(); state.running=false; state.phase='idle'; if(state.unit) mark(); }
 
   function playLine(){
     clearTimers();
@@ -494,7 +497,7 @@
     state.phase='wait'; mark();
     var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SR){ stop(); $('status').textContent='이 브라우저는 음성 인식을 지원하지 않아요 (크롬이나 아이패드 사파리를 써 주세요) / Speech recognition not supported here.'; return; }
-    var idx=state.idx, li=$('lines').children[idx], rec=new SR(), best=0, heard='', done=false;
+    var idx=state.idx, li=$('lines').children[idx], rec=new SR(), best=0, heard='', done=false, err='', t0=0;
     rec.lang='en-US'; rec.interimResults=true; rec.maxAlternatives=3; rec.continuous=false; state.rec=rec;
     $('status').textContent='Sentence '+(idx+1)+' / '+state.unit.lines.length+' · 🎤 말해 보세요! / Say it!';
     rec.onresult=function(ev){
@@ -503,9 +506,13 @@
       }
       $('status').textContent='🎤 "'+heard+'"  ·  '+best+'%';
     };
-    rec.onerror=function(ev){ if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){ done=true; stop(); $('status').textContent='마이크/음성 인식을 허용해 주세요 / Please allow the microphone.'; } };
+    rec.onerror=function(ev){ err=ev.error||'';
+      if(err==='not-allowed'){ done=true; stop(); toast('🎤 마이크를 허용해 주세요<small>Please allow the microphone</small>',5000); $('status').textContent='마이크를 허용해 주세요 / Please allow the microphone.'; }
+      else if(err==='service-not-allowed'){ done=true; stop(); toast('🎤 음성 인식이 꺼져 있어요<small>아이패드: 설정 → 일반 → 키보드 → <b>받아쓰기</b> 켜기<br>iPad: Settings → General → Keyboard → Enable Dictation</small>',8000); $('status').textContent='아이패드 설정에서 받아쓰기를 켜 주세요 / Enable Dictation in iPad Settings.'; }
+      else if(err==='audio-capture'){ done=true; stop(); toast('🎤 마이크를 쓸 수 없어요<small>다른 앱이 마이크를 쓰고 있나요? / Is another app using the mic?</small>',5000); } };
     rec.onend=function(){
       if(done||!state.running||state.idx!==idx) return; done=true; state.rec=null;
+      if(!heard && performance.now()-t0<1500){ state.spkQuick=(state.spkQuick||0)+1; if(state.spkQuick>=2) state.spkTapMode=true; } else state.spkQuick=0;
       if(!heard){ toast('🙉 못 들었어요!<small>한 번 더 말해 볼까요? / Say it again!</small>'); state.waitTimer=setTimeout(function(){ if(state.running&&state.idx===idx) speakListen(l); },1500); return; }
       if(best>=spTh()){
         li.classList.add('got'); try{ fanfare(); confetti(); }catch(e){}
@@ -520,8 +527,12 @@
         state.waitTimer=setTimeout(function(){ if(state.running&&state.idx===idx) speakListen(l); },1800);
       }
     };
-    try{ rec.start(); }catch(e){ $('status').textContent='음성 인식을 시작할 수 없어요 / Could not start: '+e.message; }
+    function go(){ $('spkTap').classList.remove('show'); t0=performance.now(); try{ rec.start(); }catch(e){ $('status').textContent='음성 인식을 시작할 수 없어요 / Could not start: '+e.message; } }
+    if(state.spkTapMode){ $('spkTap').classList.add('show'); $('spkTap').onclick=function(){ if(state.running&&state.idx===idx&&state.rec===rec) go(); }; }
+    else go();
   }
+  // iPad/iPhone Safari only starts speech recognition reliably from a tap, so use the big "Tap & Say it" button there
+  state.spkTapMode = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
   $('doneBtn').onclick=function(){ if(!state.unit) return; if(state.idx+1>=state.unit.lines.length){ state.idx=state.unit.lines.length; stop(); $('status').textContent='🎉 끝! "👀 정답 보기"로 확인해요 / Done! Check the answers'; return; } startFrom(state.idx+1); };
   $('revealBtn').onclick=function(){ var on=document.body.classList.toggle('reveal'); $('revealBtn').textContent= on?'🙈 정답 숨기기':'👀 정답 보기'; };
   $('dReps').onchange=function(){ save('dreps',$('dReps').value); dictShow(); };
