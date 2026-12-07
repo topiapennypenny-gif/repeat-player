@@ -709,13 +709,13 @@
   }
   $('voice').onchange=function(){ save('voice',this.value); loadUnit(); };
   // ---- two level pickers (Inte / Speech) driving the hidden #level ----
-  function isSpeech(lv){ var d=(typeof DATA!=='undefined')&&DATA[lv]; return !!(d && (d.course==='Speech' || /^V/.test(lv))); }
+  function isSpeech(lv){ var d=(typeof DATA!=='undefined')&&DATA[lv]; if(!d) return false; return d.course ? d.course==='Speech' : /^V/.test(lv); }
   function syncLevelPickers(){
     var cur=$('level').value, opts=Array.prototype.slice.call($('level').options);
     [['lvInte',false],['lvSp',true]].forEach(function(pair){
       var sel=$(pair[0]); sel.innerHTML='';
       var ph=document.createElement('option'); ph.value=''; ph.textContent='—'; sel.appendChild(ph);
-      opts.forEach(function(o){ if(isSpeech(o.value)===pair[1]){ var n=document.createElement('option'); n.value=o.value; n.textContent=o.value; sel.appendChild(n); } });
+      opts.forEach(function(o){ if(isSpeech(o.value)===pair[1]){ var n=document.createElement('option'); n.value=o.value; n.textContent=o.value.replace(/-IN$/,''); sel.appendChild(n); } });
       sel.value = (isSpeech(cur)===pair[1]) ? cur : '';
       sel.classList.toggle('lv-off', sel.value==='');
     });
@@ -735,7 +735,7 @@
       });
     }).then(function(data){
       $('packFile').value=''; return allLevels().then(function(L){ DATA=L; fillLevels(); $('level').value=data.level; $('welcome').style.display='none'; fillUnits(); loadUnit();
-        $('status').textContent='✅ '+data.level+' 추가 완료! / '+data.level+' added!'; });
+        var nm=data.level.replace(/-IN$/,''); $('status').textContent='✅ '+nm+' 추가 완료! / '+nm+' added!'; });
     }).catch(function(e){ $('packFile').value=''; $('status').textContent='⚠️ 레벨 파일을 읽지 못했어요 / Could not read the pack ('+e.message+')'; });
   };
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(function(){});
