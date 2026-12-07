@@ -584,7 +584,7 @@
   // ---- per-level look: page color + side decorations ----
   var setDecoFn=null;
   var IVORY='';  // page background (ivory veil over sparkling water) lives in the CSS
-  var THEMES={ E2A:{bg:IVORY, deco:'robot'} };
+  var THEMES={ E2A:{bg:IVORY, deco:'robot'}, 'V1A-IN':{bg:IVORY, deco:'robot'} };
   function applyTheme(lv){ var t=THEMES[lv]||{bg:IVORY,deco:'bear'}; if(t.bg) document.body.style.background=t.bg; if(setDecoFn) setDecoFn(t.deco); }
   // ---- gummy bear decorations (original drawing) ----
   (function(){
