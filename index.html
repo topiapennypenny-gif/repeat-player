@@ -375,7 +375,7 @@
       $('popScore').classList.add('done');
       var stars = score>=90?3 : score>=75?2 : 1;
       $('popStars').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars); $('popStars').classList.add('done');
-      var loud=avg>VOICE.TOO_LOUD; $('popMsg').textContent = loud ? '🙉 Too loud! 귀가 아파요~' : score>=90 ? 'Amazing! 최고예요! 🎉' : score>=75 ? 'Great job! 잘했어요! 👏' : 'Good! 다음엔 더 크게! 💪';
+      var loud=false; $('popMsg').textContent = loud ? '🙉 Too loud! 귀가 아파요~' : score>=90 ? 'Amazing! 최고예요! 🎉' : score>=75 ? 'Great job! 잘했어요! 👏' : 'Good! 다음엔 더 크게! 💪';
       if(!loud){ fanfare(); confetti(); } else { boop(); }
     })();
   }
@@ -397,7 +397,7 @@
   }
   function clearPaint(){ for(var i=0;i<state.unit.lines.length;i++) paint(i,null); }
   var earTimer=null;
-  function earAlert(idx){
+  function earAlert(idx){ return; // 귀가 아파요 sign turned off (Penny 2026-12-07)
     $('ear').classList.add('on'); clearTimeout(earTimer); earTimer=setTimeout(function(){ $('ear').classList.remove('on'); },1600);
     var li=$('lines').children[idx]; if(li && !li.querySelector('.earmark')){ var m=document.createElement('span'); m.className='earmark'; m.textContent='🙉'; li.querySelector('.txt').insertBefore(m, li.querySelector('.bar')); }
   }
