@@ -133,8 +133,8 @@
   <label>Speed
     <select id="speed"></select>
   </label>
-  <label class="m-rep">Rhythm King
-    <span style="display:flex;align-items:center;gap:6px;height:36px;font-size:15px;color:var(--ink)"><input type="checkbox" id="rhythmOn" style="width:18px;height:18px"> 👑</span>
+  <label class="m-rep">Rhythm Genius
+    <span style="display:flex;align-items:center;gap:6px;height:36px;font-size:15px;color:var(--ink)"><input type="checkbox" id="rhythmOn" style="width:18px;height:18px"> 🌟</span>
   </label>
   <label class="m-rep">Voice meter
     <span style="display:flex;align-items:center;gap:6px;height:36px;font-size:15px;color:var(--ink)"><input type="checkbox" id="micOn" checked style="width:18px;height:18px"> <span class="mictip" tabindex="0">🎤<span class="mictip-box"><b>🎤 마이크 팝업이 계속 뜨면? / Mic popup keeps appearing?</b><br>
@@ -171,10 +171,10 @@
 <div class="controls">
   <button id="prev">⏮ Prev Unit</button>
   <button id="again">🔁 Again</button>
-  <button id="play" class="main">▶ Play</button>
+  <button id="play" class="main">▶ Play / 재생</button>
   <button id="passBtn" class="m-spk" type="button">👍 통과 / Pass</button>
-  <button id="doneBtn" class="m-dic" type="button">✋ 다 했어요! 다음 문장 →</button>
-  <button id="revealBtn" class="m-dic" type="button">👀 정답 보기</button>
+  <button id="doneBtn" class="m-dic" type="button">✋ 다 했어요! / Done →</button>
+  <button id="revealBtn" class="m-dic" type="button">👀 정답 / Answers</button>
   <button id="next">Next Unit ⏭</button>
   <div class="status" id="status">Click a line or press Play. Space = play/pause, ← → = prev/next.</div>
 </div>
@@ -254,7 +254,7 @@
       lis[i].querySelector('.bar').style.width='0';
     }
     var cur=lis[state.idx]; if(cur && state.running) cur.scrollIntoView({block:'center',behavior:'smooth'});
-    $('play').textContent = state.running ? '⏸ Pause' : '▶ Play';
+    $('play').textContent = state.running ? '⏸ Pause / 멈춤' : '▶ Play / 재생';
   }
   [0.8,0.9,1.0,1.1,1.2,1.3,1.4].forEach(function(r){ var o=document.createElement('option'); o.value=r; o.textContent=r.toFixed(1)+'×'; $('speed').appendChild(o); });
   function setRate(r){
@@ -468,7 +468,7 @@
   }
   function setMode(m){
     stop(); document.body.classList.toggle('dict', m==='dict'||m==='speak'); document.body.classList.toggle('speak', m==='speak'); document.body.classList.remove('reveal');
-    $('revealBtn').textContent='👀 정답 보기'; state.rep=0; state.idx=0; save('mode',m);
+    $('revealBtn').textContent='👀 정답 / Answers'; state.rep=0; state.idx=0; save('mode',m);
     if(m==='dict'||m==='speak'){ $('status').textContent='▶ Play를 누르면 시작해요 / Press Play to start'; }
     else $('status').textContent='Click a line or press Play. Space = play/pause, ← → = prev/next.';
     if(state.unit) clearPaint();
@@ -553,11 +553,11 @@
   // iPad/iPhone Safari only starts speech recognition reliably from a tap, so use the big "Tap & Say it" button there
   state.spkTapMode = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
   // Speak mode is offered only on laptops/desktops, in the link (https) version, where the browser can remember the mic permission
-  var speakOK = !!(window.SpeechRecognition||window.webkitSpeechRecognition) && !state.spkTapMode && location.protocol==='https:';
+  var speakOK = !!(window.SpeechRecognition||window.webkitSpeechRecognition) && !state.spkTapMode && (location.protocol==='https:' || location.hostname==='localhost' || location.hostname==='127.0.0.1');
   $('speakLink').style.display = speakOK ? '' : 'none';
   $('passBtn').onclick=function(){ if(isSpeak() && state.running && state.phase==='wait' && state.spkPass) state.spkPass(); };
   $('doneBtn').onclick=function(){ if(!state.unit) return; if(state.idx+1>=state.unit.lines.length){ state.idx=state.unit.lines.length; stop(); $('status').textContent='🎉 끝! "👀 정답 보기"로 확인해요 / Done! Check the answers'; return; } startFrom(state.idx+1); };
-  $('revealBtn').onclick=function(){ var on=document.body.classList.toggle('reveal'); $('revealBtn').textContent= on?'🙈 정답 숨기기':'👀 정답 보기'; };
+  $('revealBtn').onclick=function(){ var on=document.body.classList.toggle('reveal'); $('revealBtn').textContent= on?'🙈 정답 숨기기 / Hide':'👀 정답 / Answers'; };
   $('dReps').onchange=function(){ save('dreps',$('dReps').value); dictShow(); };
   $('dPause').onchange=function(){ save('dpause',$('dPause').value); };
 
