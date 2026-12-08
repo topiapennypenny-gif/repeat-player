@@ -3877,7 +3877,11 @@ U(31,"화법",[
 let BANK=[];
 /* 리뷰 유닛: 실러바이의 Review Test 묶음. 묶인 유닛들의 문제를 합쳐서 내요. 번호는 100번대. */
 const REVIEWS={
-  V1:{101:{n:"Review Test I · Unit 1–3",of:[1,2,3]},102:{n:"Review Test II · Unit 4–6",of:[4,5,6]},103:{n:"Review Test III · Unit 7–9",of:[7,8,9]},104:{n:"Review Test IV · Unit 10–13",of:[10,11,12,13]},105:{n:"Review Test V · Unit 14–16",of:[14,15,16]}}
+  V1:{101:{n:"Review Test I · Unit 1–3",of:[1,2,3]},102:{n:"Review Test II · Unit 4–6",of:[4,5,6]},103:{n:"Review Test III · Unit 7–9",of:[7,8,9]},104:{n:"Review Test IV · Unit 10–13",of:[10,11,12,13]},105:{n:"Review Test V · Unit 14–16",of:[14,15,16]}},
+  V3:{101:{n:"Review Test I · Unit 1–3",of:[1,2,3]},102:{n:"Review Test II · Unit 4–7",of:[4,5,6,7]},103:{n:"Review Test III · Unit 8–10",of:[8,9,10]},104:{n:"Review Test IV · Unit 11–13",of:[11,12,13]},105:{n:"Review Test V · Unit 14–16",of:[14,15,16]}},
+  O1:{101:{n:"Review I · Unit 1–4",of:[1,2,3,4]},102:{n:"Review II · Unit 5–9",of:[5,6,7,8,9]},103:{n:"Review III · Unit 10–14",of:[10,11,12,13,14]}},
+  O2:{101:{n:"Review I · Unit 1–4",of:[1,2,3,4]},102:{n:"Review II · Unit 5–9",of:[5,6,7,8,9]},103:{n:"Review III · Unit 10–14",of:[10,11,12,13,14]}},
+  O3:{101:{n:"Review I · Unit 1–4",of:[1,2,3,4]},102:{n:"Review II · Unit 5–9",of:[5,6,7,8,9]},103:{n:"Review III · Unit 10–14",of:[10,11,12,13,14]}}
 };
 function revOf(lv,u){ return (REVIEWS[lv]||{})[u]||null; }
 function pool(u){ const r=[], rv=revOf(me.lv,u); BANK.forEach(function(x,i){ if(!u||x.u===u||(rv&&rv.of.indexOf(x.u)>=0)) r.push(i); }); return r; }
