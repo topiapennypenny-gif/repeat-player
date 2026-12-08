@@ -59,6 +59,7 @@
   body.dict li.playing, body.dict li.waiting { background:transparent; }
   body.dict:not(.reveal) li.playing .wl, body.dict:not(.reveal) li.waiting .wl { background:#FFF3A3; }
   body.dict:not(.reveal) li .wp { font-weight:800; font-size:1.15em; margin-left:2px; }
+  body.dict li .wp .cm { font-family: Georgia, "Times New Roman", serif; font-size:1.45em; font-weight:900; color:#e11d48; line-height:0; margin:0 1px; }
   body.dict li .bar { display:none; }
   #confetti { position:fixed; inset:0; pointer-events:none; z-index:11; }
   .pop .stars { font-size:34px; letter-spacing:4px; margin:6px 0 10px; }
@@ -238,7 +239,7 @@
       var li=document.createElement('li');
       var words=(l.words||l.text.split(' ').map(function(w){return {w:w};})).map(function(w){
         var m=w.w.match(/^([“"‘'(]*)(.*?)([.,!?;:”"’')]*)$/) || ['',"",w.w,""];
-        return '<span class="w">'+(m[1]?'<span class="wp">'+m[1]+'</span>':'')+'<span class="wl">'+m[2]+'</span>'+(m[3]?'<span class="wp">'+m[3]+'</span>':'')+'</span>'; }).join(' ');
+        return '<span class="w">'+(m[1]?'<span class="wp">'+m[1]+'</span>':'')+'<span class="wl">'+m[2]+'</span>'+(m[3]?'<span class="wp">'+m[3].replace(/,/g,'<b class="cm">,</b>')+'</span>':'')+'</span>'; }).join(' ');
       if(l.who && whoIdx[l.who]==null){ whoIdx[l.who]=Object.keys(whoIdx).length; }
       li.innerHTML='<span class="n">'+(i+1)+'</span>'+(l.who?'<span class="who c'+(whoIdx[l.who]%5)+'">'+l.who+'</span>':'')+'<div class="txt">'+words+'<div class="bar"></div></div>';
       li.onclick=function(){ startFrom(i); };
