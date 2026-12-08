@@ -261,7 +261,7 @@ button,input,select{font-family:inherit}
       <ul class="how">
         <li><b>내 레벨 문제만 나와요.</b> 출석부 이름으로 레벨을 확인해요.</li>
         <li><b>시간 제한 없어요.</b> 보기 네 개 중에서 빈칸에 맞는 것을 천천히 골라요.</li>
-        <li><b>맞힌 문제마다 1점이에요.</b> 서두르지 않아도 돼요.</li>
+        <li><b>맞히면 1점, 빨리 맞히면 점수가 조금 더 붙어요.</b> 한 문제에 최대 1.5점이에요.</li>
         <li><b>내 속도로 혼자 풀어요.</b> 끝나면 내 점수를 보고, 틀린 문제는 한 번 더 풀어 볼 수 있어요.</li>
       </ul>
     </div>
@@ -4076,7 +4076,8 @@ function choose(i){
   if(g.ph!=='q'||myAns) return;
   const elapsed=Date.now()-phaseStart;
   const q=qAt(g.gid,g.r,g.u,g.n);
-  gain=(i===q.a)?1:0;
+  /* 화면에 시간은 보이지 않아요. 빠르게 맞히면 1점에서 최대 1.5점까지 붙고, 오래 걸려도 1점은 받아요. */
+  gain=(i===q.a)?Math.round((1+0.5*Math.max(0,1-elapsed/QTIME))*10)/10:0;
   myAns={gid:g.gid,r:g.r,i:i,ms:elapsed};
   pub(); renderAll();
 }
