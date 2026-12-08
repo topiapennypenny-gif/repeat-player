@@ -111,8 +111,9 @@
   #spkTap { position:fixed; left:50%; bottom:110px; transform:translateX(-50%); z-index:55; display:none; font-size:24px; font-weight:800; padding:18px 34px; border-radius:999px; border:0; background:#16a34a; color:#fff; box-shadow:0 8px 24px rgba(22,163,74,.35); cursor:pointer; }
   #spkTap.show { display:block; }
   #spkHeard { font-size:15px; color:#6b7280; min-height:20px; text-align:center; margin:4px 0 0; }
+li.has-ko{position:relative} li.has-ko:hover::after{content:attr(data-ko);position:absolute;left:150px;top:calc(100% - 6px);background:#1f2a44;color:#fff;padding:6px 12px;border-radius:10px;font-size:16px;font-weight:500;line-height:1.4;white-space:nowrap;z-index:20;box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none}
 </style>
-<script src="files/rp_talk_DT.js?v=1796707158"></script>
+<script src="files/rp_talk_DT.js?v=1796710796"></script>
 </head>
 <body>
 <header>
@@ -216,6 +217,7 @@
       var words=(l.words||l.text.split(' ').map(function(w){return {w:w};})).map(function(w){
         var m=w.w.match(/^([“"‘'(]*)(.*?)([.,!?;:”"’')]*)$/) || ['',"",w.w,""];
         return '<span class="w">'+(m[1]?'<span class="wp">'+m[1]+'</span>':'')+'<span class="wl">'+m[2]+'</span>'+(m[3]?'<span class="wp">'+m[3]+'</span>':'')+'</span>'; }).join(' ');
+      if(l.ko){ li.setAttribute('data-ko',l.ko); li.classList.add('has-ko'); }
       if(l.who && whoIdx[l.who]==null){ whoIdx[l.who]=Object.keys(whoIdx).length; }
       li.innerHTML='<span class="n">'+(i+1)+'</span>'+(l.who?'<span class="who c'+(whoIdx[l.who]%5)+'">'+l.who+'</span>':'')+'<div class="txt">'+words+'<div class="bar"></div></div>';
       li.onclick=function(){ startFrom(i); };
