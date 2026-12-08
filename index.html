@@ -13,7 +13,7 @@
   :root { --ink:#1f2328; --muted:#6b7280; --line:#e5e7eb; --accent:#2563eb; --soft:#eff6ff; --wait:#f59e0b; }
   * { box-sizing:border-box; }
   body { margin:0; font-family: "Segoe UI", "Malgun Gothic", system-ui, sans-serif; color:var(--ink); background:#fafafa; }
-  header { padding:16px 140px 16px 24px; border-bottom:1px solid var(--line); background:#fff; display:flex; flex-wrap:wrap; gap:16px; align-items:center; }
+  header { padding:16px 125px 16px 24px; border-bottom:1px solid var(--line); background:#fff; display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
   header h1 { font-size:20px; margin:0 16px 0 0; }
   label { font-size:13px; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
   select, input[type=number] { font-size:16px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:#fff; }
@@ -104,7 +104,7 @@
   .mictip-box{display:none;position:absolute;top:30px;left:50%;transform:translateX(-50%);width:330px;background:#fff;color:#222;border:1px solid #ddd;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:10px 12px;font-size:13px;line-height:1.55;z-index:50;text-align:left;white-space:normal;font-weight:400}
   .mictip:hover .mictip-box,.mictip:focus .mictip-box{display:block}
   select.lv-off{color:#9aa3ad}
-  #lvInte,#lvSp{max-width:140px} #unit{max-width:165px} #voice{max-width:120px}
+  #lvInte,#lvSp,#lvTt{max-width:76px} li .who{display:inline-block;min-width:78px;margin-right:10px;padding:2px 8px;border-radius:999px;font:700 14px/1.4 sans-serif;color:#fff;background:#7c8aa0;vertical-align:middle;text-align:center} li .who.c0{background:#3b82f6} li .who.c1{background:#ec4899} li .who.c2{background:#10b981} li .who.c3{background:#f59e0b} li .who.c4{background:#8b5cf6} #unit{max-width:140px} #voice{max-width:100px}
   body.speak .m-dic, body.speak .m-rep { display:none !important; }
   body:not(.speak) .m-spk { display:none !important; }
   body.dict li.got .wl { color:inherit !important; background:transparent !important; }
@@ -126,6 +126,7 @@
   <label>Speech Level <select id="lvSp"></select></label>
   <label>&nbsp;<button id="addBtn" type="button" style="font-size:15px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer">📦 레벨 추가</button></label>
   <input type="file" id="packFile" accept=".zip,application/zip" style="display:none">
+  <label>Topia Talk <select id="lvTt"></select></label>
   <label>Unit <select id="unit"></select></label>
   <label class="m-dic">반복 / Plays <input type="number" id="dReps" min="1" max="10" step="1" value="5" style="width:70px"></label>
   <label class="m-dic">적는 시간 / Pause (sec) <input type="number" id="dPause" min="1" max="30" step="1" value="7" style="width:80px"></label>
@@ -140,7 +141,7 @@
     <span style="display:flex;align-items:center;gap:6px;height:36px;font-size:15px;color:var(--ink)"><input type="checkbox" id="micOn" checked style="width:18px;height:18px"> <span class="mictip" tabindex="0">🎤<span class="mictip-box"><b>🎤 마이크 팝업이 계속 뜨면? / Mic popup keeps appearing?</b><br>
 • <b>아이패드</b>: 설정 앱 → Safari → 마이크 → <b>허용</b><br>&nbsp;&nbsp;<i>iPad: Settings → Safari → Microphone → Allow</i><br>
 • <b>컴퓨터</b>: 파일 대신 GitHub 주소로 열고 한 번 <b>허용</b><br>&nbsp;&nbsp;<i>Computer: open the GitHub address and allow once</i><br>
-• <b>마이크 필요 없을 때</b>: Voice meter 체크 끄기 (저장됨)<br>&nbsp;&nbsp;<i>No mic needed: uncheck Voice meter (saved)</i></span></span> <span style="display:inline-flex;flex-direction:column;gap:2px;vertical-align:middle"><span style="display:inline-flex;align-items:center;gap:6px"><span id="micLive" style="display:inline-block;width:130px;height:8px;border-radius:4px;background:#eee;overflow:hidden"><span id="micLiveBar" style="display:block;height:100%;width:0;background:#f4a7bf;transition:width .08s"></span></span><span id="micNum" style="font:700 12px/1 sans-serif;color:#5b6470;min-width:22px;text-align:right">–</span></span><span style="position:relative;width:130px;height:15px"><i style="position:absolute;left:0%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:0%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">30</b><i style="position:absolute;left:16%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:16%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">40</b><i style="position:absolute;left:33%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:33%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">50</b><i style="position:absolute;left:50%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:50%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">60</b><i style="position:absolute;left:66%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:66%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">70</b><i style="position:absolute;left:83%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:83%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">80</b><i style="position:absolute;left:100%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:100%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">90</b><i style="position:absolute;left:8.33%;top:0;width:1px;height:2px;background:#c3c9d0"></i><i style="position:absolute;left:25.00%;top:0;width:1px;height:2px;background:#c3c9d0"></i><i style="position:absolute;left:41.67%;top:0;width:1px;height:2px;background:#c3c9d0"></i><i style="position:absolute;left:58.33%;top:0;width:1px;height:2px;background:#c3c9d0"></i><i style="position:absolute;left:75.00%;top:0;width:1px;height:2px;background:#c3c9d0"></i><i style="position:absolute;left:91.67%;top:0;width:1px;height:2px;background:#c3c9d0"></i></span></span></span>
+• <b>마이크 필요 없을 때</b>: Voice meter 체크 끄기 (저장됨)<br>&nbsp;&nbsp;<i>No mic needed: uncheck Voice meter (saved)</i></span></span> <span style="display:inline-flex;flex-direction:column;gap:2px;vertical-align:middle"><span style="display:inline-flex;align-items:center;gap:6px"><span id="micLive" style="display:inline-block;width:100px;height:8px;border-radius:4px;background:#eee;overflow:hidden"><span id="micLiveBar" style="display:block;height:100%;width:0;background:#f4a7bf;transition:width .08s"></span></span><span id="micNum" style="font:700 12px/1 sans-serif;color:#5b6470;min-width:22px;text-align:right">–</span></span><span style="position:relative;width:100px;height:15px"><i style="position:absolute;left:0%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:0%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">30</b><i style="position:absolute;left:16%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:16%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">40</b><i style="position:absolute;left:33%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:33%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">50</b><i style="position:absolute;left:50%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:50%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">60</b><i style="position:absolute;left:66%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:66%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">70</b><i style="position:absolute;left:83%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:83%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">80</b><i style="position:absolute;left:100%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:100%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">90</b><i style="position:absolute;left:8.33%;top:0;width:1px;height:2px;background:#c3c9d0"></i><i style="position:absolute;left:25.00%;top:0;width:1px;height:2px;background:#c3c9d0"></i><i style="position:absolute;left:41.67%;top:0;width:1px;height:2px;background:#c3c9d0"></i><i style="position:absolute;left:58.33%;top:0;width:1px;height:2px;background:#c3c9d0"></i><i style="position:absolute;left:75.00%;top:0;width:1px;height:2px;background:#c3c9d0"></i><i style="position:absolute;left:91.67%;top:0;width:1px;height:2px;background:#c3c9d0"></i></span></span></span>
   </label>
   <label class="m-rep">Extra pause (sec)
     <input type="number" id="extra" min="0" max="3" step="0.1" value="0.3" style="width:80px">
@@ -232,13 +233,14 @@
     getAudio(state.level.level+'/'+state.unit.audio).then(function(b){ if(state.unit!==myUnit) return; if(!b){ $('zipnote').style.display='block'; return; }
       $('zipnote').style.display='none'; if(audio._url) URL.revokeObjectURL(audio._url); audio._url=URL.createObjectURL(b); audio.src=audio._url; });
     $('note').style.display = state.unit.check ? 'block' : 'none';
-    var ol=$('lines'); ol.innerHTML='';
+    var ol=$('lines'); ol.innerHTML=''; var whoIdx={};
     state.unit.lines.forEach(function(l,i){
       var li=document.createElement('li');
       var words=(l.words||l.text.split(' ').map(function(w){return {w:w};})).map(function(w){
         var m=w.w.match(/^([“"‘'(]*)(.*?)([.,!?;:”"’')]*)$/) || ['',"",w.w,""];
         return '<span class="w">'+(m[1]?'<span class="wp">'+m[1]+'</span>':'')+'<span class="wl">'+m[2]+'</span>'+(m[3]?'<span class="wp">'+m[3]+'</span>':'')+'</span>'; }).join(' ');
-      li.innerHTML='<span class="n">'+(i+1)+'</span><div class="txt">'+words+'<div class="bar"></div></div>';
+      if(l.who && whoIdx[l.who]==null){ whoIdx[l.who]=Object.keys(whoIdx).length; }
+      li.innerHTML='<span class="n">'+(i+1)+'</span>'+(l.who?'<span class="who c'+(whoIdx[l.who]%5)+'">'+l.who+'</span>':'')+'<div class="txt">'+words+'<div class="bar"></div></div>';
       li.onclick=function(){ startFrom(i); };
       ol.appendChild(li);
     });
@@ -709,18 +711,19 @@
   }
   $('voice').onchange=function(){ save('voice',this.value); loadUnit(); };
   // ---- two level pickers (Inte / Speech) driving the hidden #level ----
-  function isSpeech(lv){ var d=(typeof DATA!=='undefined')&&DATA[lv]; if(!d) return false; return d.course ? d.course==='Speech' : /^V/.test(lv); }
+  function courseOf(lv){ var d=(typeof DATA!=='undefined')&&DATA[lv]; if(!d) return 'in'; if(d.course==='Talk') return 'tt'; if(d.course) return d.course==='Speech'?'sp':'in'; return /^V/.test(lv)?'sp':'in'; }
+  function isSpeech(lv){ var d=(typeof DATA!=='undefined')&&DATA[lv]; if(!d) return false; return courseOf(lv)==='sp'; }
   function syncLevelPickers(){
     var cur=$('level').value, opts=Array.prototype.slice.call($('level').options);
-    [['lvInte',false],['lvSp',true]].forEach(function(pair){
+    [['lvInte','in'],['lvSp','sp'],['lvTt','tt']].forEach(function(pair){
       var sel=$(pair[0]); sel.innerHTML='';
       var ph=document.createElement('option'); ph.value=''; ph.textContent='—'; sel.appendChild(ph);
-      opts.forEach(function(o){ if(isSpeech(o.value)===pair[1]){ var n=document.createElement('option'); n.value=o.value; n.textContent=o.value.replace(/-IN$/,''); sel.appendChild(n); } });
-      sel.value = (isSpeech(cur)===pair[1]) ? cur : '';
+      opts.forEach(function(o){ if(courseOf(o.value)===pair[1]){ var n=document.createElement('option'); n.value=o.value; n.textContent=o.value.replace(/-IN$/,''); sel.appendChild(n); } });
+      sel.value = (courseOf(cur)===pair[1]) ? cur : '';
       sel.classList.toggle('lv-off', sel.value==='');
     });
   }
-  ['lvInte','lvSp'].forEach(function(id){ $(id).onchange=function(){ var v=this.value; if(!v){ syncLevelPickers(); return; } $('level').value=v; $('level').onchange(); }; });
+  ['lvInte','lvSp','lvTt'].forEach(function(id){ $(id).onchange=function(){ var v=this.value; if(!v){ syncLevelPickers(); return; } $('level').value=v; $('level').onchange(); }; });
   $('addBtn').onclick=function(){ $('packFile').click(); };
   $('packFile').onchange=function(){
     var f=$('packFile').files[0]; if(!f) return; $('status').textContent='레벨 파일을 넣는 중… / Adding level pack…';
