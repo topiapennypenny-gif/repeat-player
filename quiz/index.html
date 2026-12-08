@@ -74,10 +74,15 @@ function getJSON(url,ms){ var c=new AbortController(), t=setTimeout(function(){c
 function loadImg(u){ return new Promise(function(res){ var i=new Image(), done=false; function f(ok){ if(!done){ done=true; res(ok); } } i.onload=function(){f(true);}; i.onerror=function(){f(false);}; setTimeout(function(){f(false);},7000); i.referrerPolicy='no-referrer'; i.src=u; }); }
 function lookup(o){
   var key=o.w.toLowerCase(), a=cache[key]=cache[key]||{}, jobs=[];
-  if(!o.ko && !a.ko && !a.koT) jobs.push(getJSON('https://api.mymemory.translated.net/get?q='+encodeURIComponent(o.w)+'&langpair=en|ko').then(function(j){
-    var t=j&&j.responseData&&j.responseData.translatedText; if(t&&!/MYMEMORY|QUERY LENGTH|INVALID/i.test(t)&&t.toLowerCase()!==key) a.ko=t; }).catch(function(){}).then(function(){ a.koT=1; }));
+  if(!o.ko && !a.ko && !a.koT) jobs.push(getJSON('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&dt=bd&q='+encodeURIComponent(o.w)).then(function(j){
+    var m=[], main=j&&j[0]&&j[0][0]&&j[0][0][0]; if(main) m.push(main);
+    ((j&&j[1])||[]).forEach(function(g){ (g[1]||[]).forEach(function(x){ if(m.length<3&&m.indexOf(x)<0&&!m.some(function(y){return y.indexOf(x)>=0||x.indexOf(y)>=0;})) m.push(x); }); });
+    if(m.length&&m[0].toLowerCase()!==key) a.ko=m.join(', '); }).catch(function(){})
+    .then(function(){ if(!a.ko) return getJSON('https://api.mymemory.translated.net/get?q='+encodeURIComponent(o.w)+'&langpair=en|ko').then(function(j){
+      var t=j&&j.responseData&&j.responseData.translatedText; if(t&&!/MYMEMORY|QUERY LENGTH|INVALID/i.test(t)&&t.toLowerCase()!==key) a.ko=t; }).catch(function(){}); })
+    .then(function(){ a.koT=1; }));
   if(!a.en && !a.enT) jobs.push(getJSON('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(key)).then(function(j){
-    try{ a.en=j[0].meanings[0].definitions[0].definition; a.pos=j[0].meanings[0].partOfSpeech; }catch(e){} }).catch(function(){}).then(function(){ a.enT=1; }));
+    try{ var ds=[]; j[0].meanings.forEach(function(mm){ mm.definitions.forEach(function(d){ ds.push({t:d.definition,p:mm.partOfSpeech}); }); }); var g=ds.filter(function(d){ return d.t.length>=12&&!/^\(?(obsolete|archaic|rare|dated)/i.test(d.t); })[0]||ds[0]; var t=g.t; if(t.length>150) t=t.split(/[;:]/)[0]; a.en=t; a.pos=g.p; }catch(e){} }).catch(function(){}).then(function(){ a.enT=1; }));
   if(!a.img && !a.imgT) jobs.push(getJSON('https://api.openverse.org/v1/images/?q='+encodeURIComponent(o.w)+'&page_size=3&mature=false').then(function(j){
     var r=(j.results||[]).filter(function(x){return x.thumbnail;})[0]; if(r) a.img=r.thumbnail; }).catch(function(){})
     .then(function(){ if(a.img) return loadImg(a.img).then(function(ok){ if(!ok) a.img=null; }); })
@@ -85,7 +90,7 @@ function lookup(o){
     .then(function(){ a.imgT=1; }));
   return Promise.all(jobs).then(function(){ lsSet(LS_CACHE,cache); });
 }
-function applyCache(o){ var a=cache[o.w.toLowerCase()]||{}; if(!o.ko&&a.ko) o.ko=a.ko; if(!o.en&&a.en) o.en=a.en; if(!o.img&&a.img) o.img=a.img; return o; }
+function applyCache(o){ var a=cache[o.w.toLowerCase()]||{}; if(!o.ko&&a.ko) o.ko=a.ko; if(!o.en&&a.en) o.en=a.en; if(!o.img&&a.img&&!o.noimg) o.img=a.img; return o; }
 
 /* ---------- parsing ---------- */
 function parseInput(txt){
@@ -137,7 +142,7 @@ function cards(){
   S.words.forEach(function(o,i){
     h+='<div class="card"><div class="w">'+esc(o.w)+'<button class="spk" data-a="say" data-i="'+i+'">🔊</button></div>'+
     '<div class="ko"><input type="text" data-a="koedit" data-i="'+i+'" value="'+esc(o.ko||'')+'" placeholder="'+(S.loading?'찾는 중…':'한글 뜻 (직접 입력)')+'"></div>'+
-    '<div class="en">'+(o.en?esc(o.en):'<span class="muted">'+(S.loading?'…':'영어 풀이를 찾지 못했어요')+'</span>')+'</div></div>'; });
+    (o.img?'<div style="margin-top:8px;display:flex;align-items:center;gap:10px"><img referrerpolicy="no-referrer" src="'+esc(o.img)+'" style="height:64px;max-width:96px;object-fit:cover;border-radius:10px"><button class="spk" style="width:auto;border-radius:12px;padding:0 12px;font-size:14px" data-a="rmimg" data-i="'+i+'">그림 빼기</button></div>':'')+'<div class="en">'+(o.en?esc(o.en):'<span class="muted">'+(S.loading?'…':'영어 풀이를 찾지 못했어요')+'</span>')+'</div></div>'; });
   h+='<button class="btn" data-a="start" '+(S.loading?'disabled':'')+'>퀴즈 시작</button><button class="btn ghost" data-a="home">처음으로</button>';
   return h;
 }
@@ -209,6 +214,7 @@ app.addEventListener('click',function(e){
   if(a==='go'){ var ws=parseInput(document.getElementById('bulk').value); if(!ws.length){ toast('영어 단어를 적어 주세요'); return; } begin(ws); }
   else if(a==='reopen'){ var s=sets.filter(function(x){return x.id==t.dataset.id;})[0]; if(s){ S.setId=s.id; S.words=s.words.map(function(x){return Object.assign({},x);}); S.loading=true; S.screen='cards'; render(); fill(); } }
   else if(a==='home'){ S.screen='home'; S.q=null; render(); }
+  else if(a==='rmimg'){ var oo=S.words[+t.dataset.i]; oo.img=''; var cc=cache[oo.w.toLowerCase()]=cache[oo.w.toLowerCase()]||{}; cc.img=''; cc.imgT=1; lsSet(LS_CACHE,cache); saveSet(); render(); }
   else if(a==='say'){ speak(S.words[+t.dataset.i].w); }
   else if(a==='start'){ saveSet(); startQuiz(S.words); }
   else if(a==='say1'){ speak(q.rounds[q.r].items[q.i].w); }
