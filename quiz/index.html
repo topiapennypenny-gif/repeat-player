@@ -82,7 +82,7 @@ function lookup(o){
       var t=j&&j.responseData&&j.responseData.translatedText; if(t&&!/MYMEMORY|QUERY LENGTH|INVALID/i.test(t)&&t.toLowerCase()!==key) a.ko=t; }).catch(function(){}); })
     .then(function(){ a.koT=1; }));
   if(!a.en && !a.enT) jobs.push(getJSON('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(key)).then(function(j){
-    try{ var ds=[]; j[0].meanings.forEach(function(mm){ mm.definitions.forEach(function(d){ ds.push({t:d.definition,p:mm.partOfSpeech}); }); }); var g=ds.filter(function(d){ return d.t.length>=12&&!/^\(?(obsolete|archaic|rare|dated)/i.test(d.t); })[0]||ds[0]; var t=g.t; if(t.length>150) t=t.split(/[;:]/)[0]; a.en=t; a.pos=g.p; }catch(e){} }).catch(function(){}).then(function(){ a.enT=1; }));
+    try{ var ds=[]; j.forEach(function(en0){ (en0.meanings||[]).forEach(function(mm){ mm.definitions.forEach(function(d){ ds.push({t:d.definition,p:mm.partOfSpeech}); }); }); }); var g=ds.filter(function(d){ return d.t.length>=12&&!/^\(?(obsolete|archaic|rare|dated)/i.test(d.t); })[0]||ds[0]; var t=g.t; if(t.length>150) t=t.split(/[;:]/)[0]; a.en=t; a.pos=g.p; }catch(e){} }).catch(function(){}).then(function(){ a.enT=1; }));
   if(!a.img && !a.imgT) jobs.push(getJSON('https://api.openverse.org/v1/images/?q='+encodeURIComponent(o.w)+'&page_size=3&mature=false').then(function(j){
     var r=(j.results||[]).filter(function(x){return x.thumbnail;})[0]; if(r) a.img=r.thumbnail; }).catch(function(){})
     .then(function(){ if(a.img) return loadImg(a.img).then(function(ok){ if(!ok) a.img=null; }); })
