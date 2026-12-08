@@ -301,7 +301,7 @@ button,input,select{font-family:inherit}
 (function(){
 'use strict';
 
-const QTIME=20000, REVEAL=6500, LETTERS='ABCD', PHASES=['lobby','q','reveal','end'];
+const QTIME=20000, REVEAL=6500, LETTERS='1234', PHASES=['lobby','q','reveal','end'];
 const SIZE_LABELS=['쉬워요 easy','어려워요 hard','이걸 한다고요?? Seriously?!'];
 function sizesFor(lv){ const c=String(lv||'')[0]; return c==='E'?[10,15,20]:c==='V'?[10,20,30]:[20,30,40]; }
 
@@ -2090,7 +2090,7 @@ U(1,"명사",[
 ["The two ___ talk together.","women|woman|womans|womens","woman의 복수는 women."],
 ["Her name is ___.","Susan|susan|SUSAN|susAn","사람 이름(고유명사)은 대문자로 시작."],
 ["My cousin lives in ___.","France|france|FRANCE|fRance","나라 이름은 대문자로 시작."],
-["I have ___ orange.","an|a|the an|any","모음 소리 앞에는 an."],
+["I have ___ orange.","an|a|the|any","모음 소리 앞에는 an."],
 ["She is my English ___.","teacher|teachers|teachs|a teachers","my English 뒤 단수 teacher."],
 ["I saw three ___.","women|woman|womans|womens","three 뒤에는 복수 women."],
 ["Which is a proper noun?","Sarah Smith|girl|orange|teacher","특정한 사람 이름은 고유명사."],
@@ -2451,7 +2451,7 @@ function U(u,t,rows){ return rows.map(function(r){ return [t,r[0],r[1],r[2],u]; 
 BANKS.O2=[].concat(
 U(1,"명사와 관사",[
 ["___ bicycle is in the garage.","A|An|X (관사 없음)|Some","자음 소리 bicycle → a."],
-["She saw ___ eel in the river.","an|a|the an|X (관사 없음)","모음 소리 eel → an."],
+["She saw ___ eel in the river.","an|a|the|X (관사 없음)","모음 소리 eel → an."],
 ["This is ___ funny movie.","a|an|X (관사 없음)|many","자음 소리 funny → a."],
 ["Which is different (셀 수 없는 명사)?","sand|a hat|an elephant|a book","sand는 셀 수 없는 명사."],
 ["Which is different?","an orange|money|homework|milk","an orange만 셀 수 있어요."],
@@ -2815,26 +2815,26 @@ UNITS.O3={
 function U(u,t,rows){ return rows.map(function(r){ return [t,r[0],r[1],r[2],u]; }); }
 BANKS.O3=[].concat(
 U(1,"명사와 관사",[
-["Sammy is ___ actor.","an|a|the an|X (관사 없음)","모음 소리 actor → an."],
+["Sammy is ___ actor.","an|a|the|X (관사 없음)","모음 소리 actor → an."],
 ["We have ___ dog and three cats.","a|an|X (관사 없음)|some","단수 가산명사 → a."],
 ["Stars are shining brightly in ___ sky.","the|a|an|X (관사 없음)","유일한 sky → the."],
-["He is ___ teacher.","a|an|the an|X (관사 없음)","자음 소리 teacher → a."],
+["He is ___ teacher.","a|an|the|X (관사 없음)","자음 소리 teacher → a."],
 ["My aunt teaches ___ at school.","music|a music|the musics|musics","과목 이름 앞에는 관사 없음."],
 ["She doesn't have ___ pens.","any|some|a|an","부정문 복수 → any."],
 ["I need ___ glass of ice water.","a|the|any|some","셀 수 있는 단위 → a."],
-["I want to have ___ pizza for dinner. (옳은 문장)","some|any|a|many","긍정문엔 some."],
+["I want to put ___ cheese on my pizza.","some|any|a|many","불가산 명사 긍정문 → some."],
 ["Dan gave his mother ___ for her birthday.","flowers|a flowers|flower's|a flowerses","복수 명사 앞에는 a를 못 써요."],
 ["We don't have ___ homework tonight.","much|many|a|few","homework는 불가산 → much."],
 ["I like to drink ___ juice at lunchtime.","a glass of|a|an|many","불가산 명사는 단위로 세요."],
 ["My mom teaches ___ at school.","science|a science|sciences|the sciences","과목 → 관사 없음."],
 ["She doesn't have ___ crayons.","any|a|an|much","부정문 복수 → any."],
-["There is ___ egg in the basket.","an|a|the an|any","모음 소리 egg → an."],
+["There is ___ egg in the basket.","an|a|the|any","모음 소리 egg → an."],
 ["I saw ___ elephant at the zoo. ___ elephant was huge.","an / The|a / The|an / An|the / A","처음 언급 an, 다음엔 the."],
 ["Please close ___ door.","the|a|an|X (관사 없음)","상대가 아는 특정한 문 → the."],
 ["He plays ___ piano every day.","the|a|an|X (관사 없음)","악기 앞엔 the."],
 ["We have ___ lunch at noon.","X (관사 없음)|a|an|the","식사 이름 앞 관사 없음."],
 ["Is there ___ milk in the fridge?","any|a|an|many","의문문 불가산 → any."],
-["She has ___ umbrella.","an|a|the an|some","모음 소리 umbrella → an."]
+["She has ___ umbrella.","an|a|the|some","모음 소리 umbrella → an."]
 ]),
 U(2,"대명사",[
 ["Is it a rainy afternoon? 'it'은 ___ it이에요.","날씨·시간 등을 나타내는 비인칭|앞 명사를 대신하는|사람을 가리키는|복수를 가리키는","시간/날씨의 it은 의미 없는 it."],
@@ -2977,7 +2977,7 @@ U(8,"분사형 형용사",[
 ["Lisa had some ___ photos to show us.","interesting|interested|interest|interests","사물이 흥미로움 → interesting."],
 ["I wrote an ___ story in class today.","interesting|interested|interest|interests","사물 → interesting."],
 ["This zoo is ___. They need more animals here.","boring|bored|bore|bores","사물이 지루함 → boring."],
-["Look at all the ___ people!","exciting|excited|excite|excites","사람들이 신나 보임이 아니라 사람들 자체가 흥미로움: 이 문제에선 exciting을 써요."],
+["The ___ students cannot wait for the field trip.","excited|exciting|excite|excites","기대하는 사람의 감정 → excited."],
 ["Grandpa looks ___. He should lie down.","tired|tiring|tire|tires","사람의 상태 → tired."],
 ["The movie was ___. I loved it.","amazing|amazed|amaze|amazes","사물 → amazing."],
 ["I was ___ by the news.","surprised|surprising|surprise|surprises","사람의 감정 → surprised."],
@@ -3060,7 +3060,7 @@ U(12,"부정사",[
 ["The children hope ___ early.","to leave|leave|leaving|left","hope + to부정사."],
 ["Dave and I planned ___ lunch soon.","to eat|eat|eating|ate","plan + to부정사."],
 ["They need ___ to the grocery store.","to go|go|going|went","need + to부정사."],
-["The class is watching the teacher ___ their plane. (목적: 잡기 위해)","to catch|catch|catching|caught","~하기 위해 → to부정사."],
+["The kids ran to the station ___ the last bus.","to catch|catch|catching|caught","목적(~하기 위해) → to부정사."],
 ["Mom took me ___ the dentist.","to see|see|seeing|saw","목적 → to see."],
 ["They went to the airport ___ their plane.","to catch|catch|catching|caught","목적 → to catch."],
 ["Mitch is recycling ___ the environment.","to help|help|helping|helped","목적 → to help."],
@@ -3471,7 +3471,7 @@ function viewQ(){
         h('span',{class:'k',text:LETTERS[i]}),h('span',{class:'tx',text:o}));
     })),
     h('p',{class:'status',id:'stat','aria-live':'polite'}),
-    h('p',{class:'sub kbh',text:'⌨️ 1–4 또는 A–D를 누르면 바로 제출해요. ↑↓로 고르고 Enter로도 제출할 수 있어요.'})
+    h('p',{class:'sub kbh',text:'⌨️ 숫자 1~4를 누르면 바로 제출해요. ↑↓로 고르고 Enter로도 제출할 수 있어요.'})
   ];
 }
 function viewReveal(){
