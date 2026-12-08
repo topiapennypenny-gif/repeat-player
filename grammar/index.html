@@ -260,8 +260,8 @@ button,input,select{font-family:inherit}
       <p class="demo">She <span class="mark">has lived</span> in Seoul since 2019.</p>
       <ul class="how">
         <li><b>내 레벨 문제만 나와요.</b> 출석부 이름으로 레벨을 확인해요.</li>
-        <li><b>문제당 20초.</b> 보기 네 개 중에서 빈칸에 맞는 것을 골라요.</li>
-        <li><b>빨리 맞힐수록 점수가 더 붙어요.</b> 한 문제에 최대 1.5점이에요.</li>
+        <li><b>시간 제한 없어요.</b> 보기 네 개 중에서 빈칸에 맞는 것을 천천히 골라요.</li>
+        <li><b>맞힌 문제마다 1점이에요.</b> 서두르지 않아도 돼요.</li>
         <li><b>내 속도로 혼자 풀어요.</b> 끝나면 내 점수를 보고, 틀린 문제는 한 번 더 풀어 볼 수 있어요.</li>
       </ul>
     </div>
@@ -4075,10 +4075,8 @@ function backToLobby(){
 function choose(i){
   if(g.ph!=='q'||myAns) return;
   const elapsed=Date.now()-phaseStart;
-  if(elapsed>QTIME+1500) return;
   const q=qAt(g.gid,g.r,g.u,g.n);
-  const remain=Math.max(0,QTIME-elapsed);
-  gain=(i===q.a)?Math.round((1+0.5*remain/QTIME)*10)/10:0;
+  gain=(i===q.a)?1:0;
   myAns={gid:g.gid,r:g.r,i:i,ms:elapsed};
   pub(); renderAll();
 }
@@ -4086,7 +4084,7 @@ function hostStep(now){
   if(g.ph==='q'){
     const pl=players();
     const done=pl.filter(answeredNow).length;
-    if(now-phaseStart>=QTIME||(pl.length>0&&done>=pl.length)) setG({gid:g.gid,r:g.r,ph:'reveal',n:g.n,u:g.u});
+    if(pl.length>0&&done>=pl.length) setG({gid:g.gid,r:g.r,ph:'reveal',n:g.n,u:g.u});
   }else if(g.ph==='reveal'&&(now-phaseStart>=REVEAL||(players().length>0&&players().every(readyNow)))){
     if(g.r+1>=g.n) setG({gid:g.gid,r:g.r,ph:'end',n:g.n,u:g.u});
     else setG({gid:g.gid,r:g.r+1,ph:'q',n:g.n,u:g.u});
@@ -4176,9 +4174,7 @@ function viewQ(){
   return [
     h('div',{class:'qhead'},
       h('span',{class:'qno'},'Q'+(g.r+1),h('small',{text:' / '+g.n})),
-      h('span',{class:'tag',text:q.t}),
-      h('span',{class:'time',id:'tm','aria-hidden':'true'})),
-    h('div',{class:'track'},h('div',{class:'fill',id:'fill'})),
+      h('span',{class:'tag',text:q.t})),
     sentence(q.q,null),
     h('div',{class:'opts'},q.opts.map(function(o,i){
       return h('button',{class:'opt',type:'button','aria-pressed':String(locked&&myAns.i===i),disabled:locked,onclick:function(){choose(i);}},
