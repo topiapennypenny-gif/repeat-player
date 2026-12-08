@@ -131,7 +131,7 @@
   <label class="m-rep">Rhythm Genius
     <span style="display:flex;align-items:center;gap:6px;height:36px;font-size:15px;color:var(--ink)"><input type="checkbox" id="rhythmOn" style="width:18px;height:18px"> 🌟</span>
   </label>
-  <label class="m-rep">Voice meter
+  <label style="display:none" class="m-rep">Voice meter
     <span style="display:flex;align-items:center;gap:6px;height:36px;font-size:15px;color:var(--ink)"><input type="checkbox" id="micOn" checked style="width:18px;height:18px"> <span class="mictip" tabindex="0">🎤<span class="mictip-box"><b>🎤 마이크 팝업이 계속 뜨면? / Mic popup keeps appearing?</b><br>
 • <b>아이패드</b>: 설정 앱 → Safari → 마이크 → <b>허용</b><br>&nbsp;&nbsp;<i>iPad: Settings → Safari → Microphone → Allow</i><br>
 • <b>컴퓨터</b>: 파일 대신 GitHub 주소로 열고 한 번 <b>허용</b><br>&nbsp;&nbsp;<i>Computer: open the GitHub address and allow once</i><br>
@@ -247,7 +247,7 @@
 
   // ---- voice meter (microphone) ----
   var mic={ctx:null,an:null,buf:null,ready:false,asking:false,lines:[]};
-  function micEnabled(){ return $('micOn').checked; }
+  function micEnabled(){ return false; }
   function micStart(){
     if(mic.ready||mic.asking||!micEnabled()) return;
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ $('micOn').checked=false; return; }
