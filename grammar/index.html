@@ -3875,7 +3875,12 @@ U(31,"화법",[
 })();
 
 let BANK=[];
-function pool(u){ const r=[]; BANK.forEach(function(x,i){ if(!u||x.u===u) r.push(i); }); return r; }
+/* 리뷰 유닛: 실러바이의 Review Test 묶음. 묶인 유닛들의 문제를 합쳐서 내요. 번호는 100번대. */
+const REVIEWS={
+  V1:{101:{n:"Review Test I · Unit 1–3",of:[1,2,3]},102:{n:"Review Test II · Unit 4–6",of:[4,5,6]},103:{n:"Review Test III · Unit 7–9",of:[7,8,9]},104:{n:"Review Test IV · Unit 10–13",of:[10,11,12,13]},105:{n:"Review Test V · Unit 14–16",of:[14,15,16]}}
+};
+function revOf(lv,u){ return (REVIEWS[lv]||{})[u]||null; }
+function pool(u){ const r=[], rv=revOf(me.lv,u); BANK.forEach(function(x,i){ if(!u||x.u===u||(rv&&rv.of.indexOf(x.u)>=0)) r.push(i); }); return r; }
 function loadBank(lv){
   BANK=(BANKS[lv]||[]).map(function(x){ return {t:x[0],q:x[1],o:x[2].split('|'),a:0,e:x[3],u:x[4]||0,r:x[5]||null}; });
   for(const k of Object.keys(qCache)) delete qCache[k];
@@ -3958,7 +3963,7 @@ function validG(x){
   if(!Number.isFinite(gid)||!Number.isInteger(r)||!Number.isInteger(n)||n<1||n>40||PHASES.indexOf(x.ph)<0) return null;
   if(r<-1||r>=n) return null;
   const u=Number(x.u)||0;
-  if(!Number.isInteger(u)||u<0||u>99) return null;
+  if(!Number.isInteger(u)||u<0||u>199) return null;
   return {gid:gid,r:r,ph:x.ph,n:n,u:u};
 }
 function validD(x){
@@ -4150,13 +4155,13 @@ function viewLobby(){
     const U=UNITS[me.lv];
     let usel=null;
     if(U){
-      usel=h('select',{id:'usel',class:g.u?'':'need'},h('option',{value:'0',disabled:true,selected:!g.u,text:'유닛을 골라 주세요'}),Object.keys(U).map(function(k){ return h('option',{value:k,selected:Number(k)===g.u,text:U[k]}); }));
+      usel=h('select',{id:'usel',class:g.u?'':'need'},h('option',{value:'0',disabled:true,selected:!g.u,text:'유닛을 골라 주세요'}),Object.keys(U).map(function(k){ return h('option',{value:k,selected:Number(k)===g.u,text:U[k]}); }),(REVIEWS[me.lv]?h('optgroup',{label:'📝 리뷰 (시험 대비)'},Object.keys(REVIEWS[me.lv]).map(function(k){ return h('option',{value:k,selected:Number(k)===g.u,text:REVIEWS[me.lv][k].n}); })):null));
       usel.addEventListener('change',function(){ setG({gid:g.gid,r:-1,ph:'lobby',n:g.n,u:Number(usel.value)}); });
     }
     kids.push(h('div',{class:'ctrl'},usel?h('label',{for:'usel',class:'ulab'},h('span',{text:'유닛'}),usel):null,sel,h('button',{class:'btn',type:'button',disabled:!!U&&!g.u,onclick:startGame,text:(!!U&&!g.u)?'먼저 위에서 유닛을 골라 주세요':'게임 시작'})));
   }else{
     const UU=UNITS[me.lv];
-    kids.push(h('p',{class:'lead',text:UU?(g.u?('유닛: '+UU[g.u]):'방장이 유닛을 고르는 중이에요.'):'이 레벨은 유닛 구분이 준비 중이라 레벨 전체에서 출제돼요.'}));
+    kids.push(h('p',{class:'lead',text:UU?(g.u?('유닛: '+(UU[g.u]||(revOf(me.lv,g.u)||{}).n)):'방장이 유닛을 고르는 중이에요.'):'이 레벨은 유닛 구분이 준비 중이라 레벨 전체에서 출제돼요.'}));
     kids.push(h('p',{class:'sub',text:(host?host.nick:'방장')+'님이 시작하면 바로 문제가 나와요.'}));
   }
   return kids;
@@ -4372,7 +4377,7 @@ function buildEnd(){
     if(t&&c===t){
       s.perfect++;
       const U=UNITS[me.lv];
-      if(U&&g.u&&g.n<=pool(g.u).length){
+      if(U&&g.u&&U[g.u]&&g.n<=pool(g.u).length){
         s.units[me.lv+':'+g.u]=1;
         if(Object.keys(U).every(function(u){return s.units[me.lv+':'+u];})) s.one['master:'+me.lv]=Date.now();
       }
