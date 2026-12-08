@@ -112,8 +112,9 @@
   #spkTap.show { display:block; }
   #spkHeard { font-size:15px; color:#6b7280; min-height:20px; text-align:center; margin:4px 0 0; }
 li.has-ko{position:relative} li.has-ko:hover::after{content:attr(data-ko);position:absolute;left:150px;top:calc(100% - 6px);background:#1f2a44;color:#fff;padding:6px 12px;border-radius:10px;font-size:16px;font-weight:500;line-height:1.4;white-space:nowrap;z-index:20;box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none}
+body.ko-off li.has-ko:hover::after{display:none}
 </style>
-<script src="files/rp_talk_DT.js?v=1796710796"></script>
+<script src="files/rp_talk_DT.js?v=1796710941"></script>
 </head>
 <body>
 <header>
@@ -137,6 +138,9 @@ li.has-ko{position:relative} li.has-ko:hover::after{content:attr(data-ko);positi
 • <b>아이패드</b>: 설정 앱 → Safari → 마이크 → <b>허용</b><br>&nbsp;&nbsp;<i>iPad: Settings → Safari → Microphone → Allow</i><br>
 • <b>컴퓨터</b>: 파일 대신 GitHub 주소로 열고 한 번 <b>허용</b><br>&nbsp;&nbsp;<i>Computer: open the GitHub address and allow once</i><br>
 • <b>마이크 필요 없을 때</b>: Voice meter 체크 끄기 (저장됨)<br>&nbsp;&nbsp;<i>No mic needed: uncheck Voice meter (saved)</i></span></span> <span style="display:inline-flex;flex-direction:column;gap:2px;vertical-align:middle"><span style="display:inline-flex;align-items:center;gap:6px"><span id="micLive" style="display:inline-block;width:100px;height:8px;border-radius:4px;background:#eee;overflow:hidden"><span id="micLiveBar" style="display:block;height:100%;width:0;background:#f4a7bf;transition:width .08s"></span></span><span id="micNum" style="font:700 12px/1 sans-serif;color:#5b6470;min-width:22px;text-align:right">–</span></span><span style="position:relative;width:100px;height:15px"><i style="position:absolute;left:0%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:0%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">30</b><i style="position:absolute;left:16%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:16%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">40</b><i style="position:absolute;left:33%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:33%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">50</b><i style="position:absolute;left:50%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:50%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">60</b><i style="position:absolute;left:66%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:66%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">70</b><i style="position:absolute;left:83%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:83%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">80</b><i style="position:absolute;left:100%;top:0;width:1px;height:4px;background:#9aa3ad"></i><b style="position:absolute;left:100%;top:5px;transform:translateX(-50%);font:600 9px/1 sans-serif;color:#7b8490">90</b><i style="position:absolute;left:8.33%;top:0;width:1px;height:2px;background:#c3c9d0"></i><i style="position:absolute;left:25.00%;top:0;width:1px;height:2px;background:#c3c9d0"></i><i style="position:absolute;left:41.67%;top:0;width:1px;height:2px;background:#c3c9d0"></i><i style="position:absolute;left:58.33%;top:0;width:1px;height:2px;background:#c3c9d0"></i><i style="position:absolute;left:75.00%;top:0;width:1px;height:2px;background:#c3c9d0"></i><i style="position:absolute;left:91.67%;top:0;width:1px;height:2px;background:#c3c9d0"></i></span></span></span>
+  </label>
+  <label>한국어 뜻 / Korean
+    <span style="display:flex;align-items:center;gap:6px;height:36px;font-size:15px;color:var(--ink)"><input type="checkbox" id="koOn" checked style="width:18px;height:18px"> 💬</span>
   </label>
   <label class="m-rep">Extra pause (sec)
     <input type="number" id="extra" min="0" max="3" step="0.1" value="0.3" style="width:80px">
@@ -718,6 +722,13 @@ li.has-ko{position:relative} li.has-ko:hover::after{content:attr(data-ko);positi
   if(speakOK && (location.hash==='#speak' || (location.hash!=='#dictation' && load('mode')==='speak'))) setMode('speak'); else if(location.hash==='#dictation' || load('mode')==='dict') setMode('dict'); else if(load('mode')==='speak') save('mode','repeat');
 })();
   (function(){ var t=document.querySelector('.mictip'); if(t) t.addEventListener('click',function(e){ e.preventDefault(); if(document.activeElement===t) t.blur(); else t.focus(); }); })();
+</script>
+<script>
+(function(){var c=document.getElementById('koOn');var on=true;
+try{on=localStorage.getItem('dt_ko')!=='0';}catch(e){}
+function apply(){c.checked=on;document.body.classList.toggle('ko-off',!on);}
+c.addEventListener('change',function(){on=c.checked;try{localStorage.setItem('dt_ko',on?'1':'0');}catch(e){}apply();});
+apply();})();
 </script>
 </body>
 </html>
