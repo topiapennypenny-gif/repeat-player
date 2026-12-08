@@ -1,0 +1,732 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>*,*::before,*::after{box-sizing:border-box}body{margin:0}</style><title>날짜별 단어 퀴즈</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root {
+  /* Layout: one centered column. Calendar first, a date opens its word list and the two quiz modes. */
+  --bg: #EDF1F3;
+  --surface: #FFFFFF;
+  --ink: #14212A;
+  --muted: #5A6A75;
+  --line: #D3DCE1;
+  --accent: #0E6B78;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #DDF0F2;
+  --mark: #FFE24A;
+  --mark-ink: #14212A;
+  --good: #1B8A4C;
+  --good-bg: #DDF3E5;
+  --bad: #C23A30;
+  --bad-bg: #FBE3E0;
+  --font-display: 'Space Grotesk', 'Noto Sans KR', system-ui, sans-serif;
+  --font-body: 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1A20; --surface: #17252D; --ink: #E8EFF2; --muted: #9AAAB4; --line: #2A3B45;
+    --accent: #4FC3D1; --accent-ink: #04262B; --accent-soft: #173842;
+    --mark: #E9CB35; --mark-ink: #14212A;
+    --good: #4CC47F; --good-bg: #163828; --bad: #FF7A70; --bad-bg: #402220;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1A20; --surface: #17252D; --ink: #E8EFF2; --muted: #9AAAB4; --line: #2A3B45;
+  --accent: #4FC3D1; --accent-ink: #04262B; --accent-soft: #173842;
+  --mark: #E9CB35; --mark-ink: #14212A;
+  --good: #4CC47F; --good-bg: #163828; --bad: #FF7A70; --bad-bg: #402220;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-body); }
+#app {
+  max-width: 720px; margin: 0 auto;
+  padding-block: 16px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px;
+}
+.mk { background: linear-gradient(transparent 52%, var(--mark) 52%); color: var(--ink); padding: 0 .12em; }
+
+/* top bar */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 6px 18px; }
+.brand { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; letter-spacing: .01em; }
+.ghost { background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: .85rem; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; min-height: 36px; }
+.ghost:hover { border-color: var(--accent); color: var(--ink); }
+.ghost svg { width: 16px; height: 16px; }
+
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.15rem; }
+.sub { color: var(--muted); font-size: .92rem; margin: 4px 0 0; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.stack { display: grid; gap: 16px; }
+
+/* calendar */
+.calhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.calhead .ttl { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; }
+.navb { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 1.1rem; }
+.navb:hover { border-color: var(--accent); }
+.today-btn { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: .9rem; }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.wd { text-align: center; font-size: .8rem; color: var(--muted); padding-block: 4px; letter-spacing: .04em; }
+.cell { position: relative; min-height: 58px; border-radius: 10px; border: 1px solid transparent; background: transparent; padding: 6px 4px 4px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+.cell b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.cell i { font-style: normal; font-size: .72rem; font-weight: 700; background: var(--mark); color: var(--mark-ink); border-radius: 999px; padding: 0 7px; min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+.cell:hover { background: var(--accent-soft); }
+.cell.has { background: var(--surface); border-color: var(--line); }
+.cell.has b { font-weight: 700; }
+.cell.today { outline: 2px solid var(--accent); outline-offset: -2px; }
+.blank { min-height: 58px; }
+.stats { color: var(--muted); font-size: .9rem; margin-top: 14px; }
+
+/* day */
+.back { background: none; border: 0; padding: 8px 0; color: var(--accent); font-weight: 500; min-height: 40px; }
+.modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.mode { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 16px; display: grid; gap: 4px; min-height: 96px; }
+.mode:hover:not(:disabled) { border-color: var(--accent); }
+.mode:disabled { opacity: .55; cursor: not-allowed; }
+.mode .n { font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; color: var(--accent); }
+.mode .t { font-weight: 700; }
+.mode .d { color: var(--muted); font-size: .9rem; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; color: var(--muted); font-size: .92rem; }
+.opts label { display: inline-flex; gap: 8px; align-items: center; min-height: 32px; }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
+details { margin-top: 4px; }
+summary { cursor: pointer; font-weight: 700; min-height: 40px; display: flex; align-items: center; }
+.wl { display: grid; gap: 0; margin-top: 8px; }
+.wr { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) 40px; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.wr .w { font-family: var(--font-display); font-weight: 500; overflow-wrap: anywhere; }
+.wr .k { color: var(--muted); font-size: .92rem; overflow-wrap: anywhere; }
+.x { border: 0; background: transparent; color: var(--muted); width: 36px; height: 36px; border-radius: 8px; font-size: 1.1rem; }
+.x:hover { color: var(--bad); background: var(--bad-bg); }
+textarea { width: 100%; min-height: 110px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); color: var(--ink); font: inherit; resize: vertical; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.btn { min-height: 46px; padding: 0 20px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.btn:hover { filter: brightness(1.06); }
+.btn.alt { background: var(--surface); color: var(--ink); border-color: var(--line); font-weight: 500; }
+.btn.alt:hover { border-color: var(--accent); }
+.hint { color: var(--muted); font-size: .85rem; }
+
+/* quiz */
+.qtop { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+.bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; margin-bottom: 16px; }
+.bar > div { height: 100%; background: var(--accent); }
+.qcard { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px 18px; display: grid; gap: 16px; }
+.qlabel { color: var(--muted); font-size: .9rem; }
+.bigw { font-family: var(--font-display); font-weight: 700; font-size: clamp(2rem, 9vw, 3.2rem); line-height: 1.15; overflow-wrap: anywhere; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.say { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--accent-soft); color: var(--accent); display: inline-grid; place-items: center; flex: none; }
+.say:hover { border-color: var(--accent); }
+.say svg { width: 24px; height: 24px; }
+.dots { letter-spacing: .3em; color: var(--muted); }
+.ansrow { display: flex; gap: 10px; flex-wrap: wrap; }
+.ansrow input { flex: 1 1 200px; min-width: 0; min-height: 52px; font: 500 1.25rem var(--font-display); padding: 0 14px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); }
+.ansrow input:focus { border-color: var(--accent); outline: none; }
+.verdict { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 12px; font-weight: 700; }
+.verdict.good { background: var(--good-bg); color: var(--good); }
+.verdict.bad { background: var(--bad-bg); color: var(--bad); }
+.vmark { font-family: var(--font-display); font-size: 2.2rem; line-height: 1; width: 52px; height: 52px; border-radius: 50%; border: 4px solid currentColor; display: grid; place-items: center; flex: none; }
+.facts { display: grid; gap: 10px; margin: 0; }
+.facts div { display: grid; grid-template-columns: 6.2rem minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.facts dt { color: var(--muted); font-size: .88rem; }
+.facts dd { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.facts .big { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; }
+.choices { display: grid; gap: 10px; }
+.ch { display: grid; grid-template-columns: 30px minmax(0, 1fr) 28px; align-items: center; gap: 10px; text-align: left; min-height: 56px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); }
+.ch:hover:not(:disabled) { border-color: var(--accent); }
+.ch .no { font-family: var(--font-display); font-weight: 700; color: var(--muted); }
+.ch .tk { font-family: var(--font-display); font-weight: 700; text-align: center; }
+.ch:disabled { cursor: default; }
+.ch.right { border-color: var(--good); background: var(--good-bg); }
+.ch.right .tk { color: var(--good); }
+.ch.wrong { border-color: var(--bad); background: var(--bad-bg); }
+.ch.wrong .tk { color: var(--bad); }
+.ch.dim { opacity: .55; }
+.nextrow { display: flex; justify-content: flex-end; gap: 10px; align-items: center; }
+
+/* picture card */
+.pic { width: min(260px, 72vw); aspect-ratio: 1; margin-inline: auto; background: var(--accent-soft); border: 2px solid var(--line); border-radius: 18px; padding: 14px; }
+.pic svg { display: block; width: 100%; height: 100%; }
+.pic .k { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.pic .a, .pic .m, .pic .r, .pic .g, .pic .s { stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.pic .a { fill: var(--accent); }
+.pic .m { fill: var(--mark); }
+.pic .r { fill: var(--bad); }
+.pic .g { fill: var(--muted); }
+.pic .s { fill: var(--surface); }
+.pic .w { fill: var(--ink); stroke: none; }
+.ch .en { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; overflow-wrap: anywhere; }
+
+/* definition quiz */
+.defn { font-size: 1.2rem; line-height: 1.5; padding: 14px 16px; border-radius: 12px; background: var(--accent-soft); }
+.mask { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.8rem, 8vw, 2.6rem); letter-spacing: .08em; overflow-wrap: anywhere; }
+.tbar { height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.tbar > div { height: 100%; background: var(--accent); transform-origin: left; animation: tshrink 7s linear forwards; }
+@keyframes tshrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.hintnote { display: flex; align-items: center; gap: 10px; color: var(--accent); font-weight: 500; }
+
+/* result */
+.score { font-family: var(--font-display); font-weight: 700; font-size: 3rem; line-height: 1; }
+.score small { font-size: 1.1rem; color: var(--muted); font-weight: 500; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: .92rem; max-width: calc(100% - 32px); z-index: 20; }
+.note { padding: 12px 14px; border-radius: 10px; background: var(--accent-soft); color: var(--ink); font-size: .92rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .cell, .ch, .mode, .btn { transition: border-color .15s, background-color .15s; }
+}
+@media (max-width: 420px) {
+  .wr { grid-template-columns: minmax(0, 7rem) minmax(0, 1fr) 36px; }
+  .facts div { grid-template-columns: 5rem minmax(0, 1fr); }
+}
+</style>
+
+<div id="app"></div>
+
+<script>
+/* standalone storage: replaces the Claude artifact "db" with this browser's localStorage; no "tts" => speechSynthesis is used */
+(function(){
+  var KEY='wordquiz_days_v1', SEEDED='wordquiz_seeded_v1', SEED={"2026-12-06": {"words": [{"ko": "지팡이, 막대", "w": "the staff", "en": "a long stick used to help someone walk, or to fight with"}, {"ko": "공모, 한패 (in league with)", "w": "league", "en": "a partnership between people working together toward a goal, often in secret"}, {"ko": "(양쪽으로) 갈라져 길을 내줬다", "w": "parted", "en": "moved apart to leave an open gap in the middle"}, {"ko": "만티코어 (사람 얼굴, 사자 몸, 전갈 꼬리의 괴물)", "w": "manticore", "en": "a mythical monster with a man's face, a lion's body and a scorpion's tail"}, {"ko": "소용돌이 모양 장식 무늬", "w": "scrollwork", "en": "decoration made of curling, spiral lines"}, {"ko": "불씨, 잉걸불", "w": "embers", "en": "small glowing pieces of wood or coal left after a fire has died down"}, {"ko": "얼굴을 찌푸리며 노려봤다", "w": "scowled", "en": "frowned in an angry or annoyed way"}, {"ko": "'황소', 젠드리의 별명", "w": "the Bull", "en": "a nickname for Gendry, the strong boy whose helmet has curved horns"}, {"ko": "종종걸음으로 급히 달아났다", "w": "scuttled", "en": "ran quickly with short, hurried steps"}, {"ko": "(말이) 앞발을 들고 일어서는", "w": "rearing", "en": "rising up on the back legs, as a frightened horse does"}, {"ko": "수갑·족쇄가 채워진", "w": "manacled", "en": "held in metal rings joined by chains around the wrists or ankles"}, {"ko": "몸을 웅크린", "w": "crouched", "en": "bent low with the knees folded and the body close to the ground"}, {"ko": "악취", "w": "stench", "en": "a very strong and unpleasant smell"}, {"ko": "뜯겨 떨어져 나가는", "w": "ripping loose", "en": "tearing violently away from what was holding it in place"}, {"ko": "뭉게뭉게 피어오르는", "w": "billowing", "en": "rolling out in big, soft clouds, like smoke"}, {"ko": "~할 마음이 있는", "w": "disposed", "en": "willing or inclined to do something"}, {"ko": "점잔 빼며 걷는 환관 (바리스)", "w": "mincing eunuch", "en": "a castrated man who walks with tiny, prissy steps"}, {"ko": "서신, 편지", "w": "missive", "en": "a written message or letter"}, {"ko": "근친상간", "w": "incest", "en": "sexual relations between close family members"}, {"ko": "간통", "w": "adultery", "en": "sex between a married person and someone who is not their spouse"}, {"ko": "끔찍한, 심각한", "w": "dire", "en": "extremely serious or terrible"}, {"ko": "허튼 연극, 가식적인 쇼", "w": "mummery", "en": "a silly, pretentious show or performance"}, {"ko": "사소하지만 거슬리는", "w": "niggling", "en": "small but annoying and hard to ignore"}, {"ko": "신중한", "w": "prudent", "en": "careful and sensible about avoiding risks"}, {"ko": "어리석은 짓", "w": "folly", "en": "a foolish act or idea"}, {"ko": "골무 (a thimble of sense = 눈곱만한 분별력)", "w": "thimble", "en": "a small cap worn on the fingertip to push a needle while sewing"}, {"ko": "(손가락 끝을 모아) 뾰족탑 모양으로 만든", "w": "steepled", "en": "with the fingertips of both hands pressed together to form a point"}, {"ko": "신빙성, 믿음", "w": "credence", "en": "acceptance that something is true or believable"}, {"ko": "아내가 바람난 남편", "w": "cuckold", "en": "a man whose wife is secretly unfaithful to him"}, {"ko": "사생아의, 천한 태생의", "w": "baseborn", "en": "born to unmarried parents, of low or illegitimate birth"}, {"ko": "성주 대리, 성 관리인", "w": "castellan", "en": "the person in charge of looking after a castle"}, {"ko": "까칠한, 가시 돋친", "w": "bristly", "en": "unfriendly and easily offended, like something covered in stiff hairs"}, {"ko": "불화의 씨를 뿌리다", "w": "sow discord", "en": "to cause disagreement and conflict between people"}, {"ko": "나른하게, 느긋하게", "w": "languidly", "en": "slowly and lazily, without energy"}, {"ko": "사절, 특사", "w": "envoy", "en": "a person sent to represent a government or ruler"}, {"ko": "입을 떡 벌렸다", "w": "gaped", "en": "stared with the mouth wide open in surprise"}, {"ko": "경악한", "w": "aghast", "en": "filled with shock and horror"}, {"ko": "(작은) 알맹이, 덩어리", "w": "nuggets", "en": "small lumps of something valuable, such as gold"}, {"ko": "얼룩덜룩한", "w": "mottled", "en": "covered with patches of different colors"}, {"ko": "축 늘어진", "w": "floppy", "en": "hanging down loosely instead of standing stiff"}, {"ko": "궁정 신하", "w": "courtier", "en": "a person who attends a king or queen at court"}, {"ko": "(아파서) 얼굴을 찡그렸다", "w": "grimaced", "en": "twisted the face in pain or disgust"}, {"ko": "슬금슬금 눈치를 보는", "w": "furtive", "en": "trying not to be seen, secretive and nervous"}, {"ko": "(원치 않는 것을) 떠안겼다", "w": "inflicted", "en": "caused something unpleasant to be suffered by someone"}, {"ko": "의복, 옷차림", "w": "garb", "en": "clothing, especially of a particular kind"}, {"ko": "몸에 꼭 맞는 중세 남성 상의", "w": "doublet", "en": "a close-fitting jacket worn by men in medieval and Renaissance times"}, {"ko": "아늑함, 친밀감", "w": "intimacy", "en": "a warm, close and private feeling"}, {"ko": "한 무리", "w": "gaggle", "en": "a noisy group, especially of geese"}, {"ko": "갑옷 제작자", "w": "armorers", "en": "people who make suits of armor and weapons"}, {"ko": "철물상", "w": "ironmongers", "en": "people who sell metal tools and hardware"}, {"ko": "명하다, 청하다", "w": "bid", "en": "to command or invite someone to do something"}, {"ko": "간결한", "w": "succinct", "en": "expressed briefly and clearly"}, {"ko": "거꾸로 뒤집었다", "w": "upended", "en": "turned upside down"}, {"ko": "쿵, 툭 (소리)", "w": "thunk", "en": "a dull, heavy sound made when something hits a surface"}, {"ko": "수습을 마친 숙련공", "w": "journeyman", "en": "a skilled worker who has finished training but is not yet a master"}, {"ko": "끈질기게 말을 이었다", "w": "persisted", "en": "kept on doing or saying something firmly, despite resistance"}, {"ko": "모루", "w": "anvils", "en": "heavy iron blocks on which metal is hammered into shape"}, {"ko": "코크스 (제련용 연료)", "w": "coke", "en": "a hard fuel made from coal, used to heat metal in forges"}, {"ko": "무늬를 짜 넣은 고급 직물", "w": "damask", "en": "a rich fabric with a woven pattern"}, {"ko": "한 방, 한 번 (쏘아봄)", "w": "dose", "en": "an amount of something given at one time, like medicine"}, {"ko": "갑옷 장인의 이름", "w": "Salloreon", "en": "the name of the armorer who offers to make Tyrion a helm shaped like a demon's head"}, {"ko": "킥킥 비웃었다", "w": "sniggered", "en": "laughed quietly in a mean or disrespectful way"}, {"ko": "아랑곳하지 않는", "w": "heedless", "en": "paying no attention to warnings or danger"}, {"ko": "씁쓸하게", "w": "ruefully", "en": "with regret or sorrowful humor"}, {"ko": "하나도 ~없는 (nary a glance = 눈길 한 번 안 주고)", "w": "nary", "en": "not a single one, none at all"}, {"ko": "가마", "w": "litter", "en": "a couch carried on poles by servants to transport a noble"}, {"ko": "~로 향하는", "w": "bound", "en": "heading toward a place"}, {"ko": "투석기", "w": "catapults", "en": "war machines that hurl heavy stones at walls"}, {"ko": "(길을) 구불구불 나아갔다 (wind의 과거형)", "w": "wound", "en": "followed a twisting path, as a road does"}, {"ko": "분노", "w": "ire", "en": "strong anger"}]}};
+  var mem=null, subs=[];
+  function load(){
+    try{
+      var raw=localStorage.getItem(KEY);
+      if(raw===null && !localStorage.getItem(SEEDED)){ localStorage.setItem(SEEDED,'1'); localStorage.setItem(KEY,JSON.stringify(SEED)); return JSON.parse(JSON.stringify(SEED)); }
+      return raw?JSON.parse(raw):{};
+    }catch(e){ if(mem===null) mem=JSON.parse(JSON.stringify(SEED)); return mem; }
+  }
+  function save(m){ mem=m; try{ localStorage.setItem(KEY,JSON.stringify(m)); }catch(e){} }
+  function snap(m){ return { docs:Object.keys(m).map(function(k){ return { id:k, data:function(){ return m[k]; } }; }) }; }
+  function fire(){ var m=load(); subs.forEach(function(f){ try{ f(snap(m)); }catch(e){} }); }
+  var db={
+    collection:function(){ return { onSnapshot:function(ok){ subs.push(ok); setTimeout(function(){ ok(snap(load())); },0); return function(){}; } }; },
+    doc:function(path){ var id=path.split('/').pop(); return {
+      set:function(v){ var m=load(); m[id]=v; save(m); fire(); return Promise.resolve(); },
+      delete:function(){ var m=load(); delete m[id]; save(m); fire(); return Promise.resolve(); } }; }
+  };
+  window.claude={ use:function(n){ return Promise.resolve(n==='db'?db:null); } };
+})();
+</script>
+<script>
+(function () {
+  var app = document.getElementById('app');
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function keyOf(y, m, d) { return y + '-' + pad(m + 1) + '-' + pad(d); }
+  var now = new Date();
+  var todayKey = keyOf(now.getFullYear(), now.getMonth(), now.getDate());
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function norm(s) {
+    return String(s).trim().toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, ' ');
+  }
+
+  var S = {
+    screen: 'calendar', y: now.getFullYear(), m: now.getMonth(), day: null,
+    days: {}, ready: false, slow: false, noDb: false, err: '',
+    sound: true, canSpeak: true, shuffle: false, hide: false, q: null, toast: ''
+  };
+  var db = null, tts = null, ttsOff = false, toastTimer = null;
+
+  var ICON_SND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+  var ICON_MUTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m16 9 5 6"/><path d="m21 9-5 6"/></svg>';
+
+  /* ---------- picture cards (simple drawings, keyed by lowercase word) ---------- */
+  var PICS = {
+    'the staff': '<path class="k" stroke-width="6" d="M26 88 L68 24"/><circle class="m" cx="72" cy="18" r="9"/>',
+    'manticore': '<circle class="m" cx="40" cy="52" r="28"/><circle class="s" cx="40" cy="52" r="16"/><circle class="w" cx="34" cy="49" r="2.2"/><circle class="w" cx="46" cy="49" r="2.2"/><path class="k" d="M34 58 q6 4 12 0"/><path class="k" d="M66 66 q22 4 22 -22 q0 -16 -10 -18"/><path class="r" d="M74 24 l8 -12 l6 12z"/>',
+    'embers': '<path class="g" d="M12 80 q38 -16 76 0 v10 h-76z"/><circle class="r" cx="30" cy="74" r="5"/><circle class="m" cx="48" cy="70" r="4"/><circle class="r" cx="66" cy="75" r="5"/><circle class="m" cx="40" cy="50" r="3"/><circle class="r" cx="58" cy="40" r="2.5"/><circle class="m" cx="50" cy="24" r="2"/><circle class="m" cx="68" cy="52" r="2"/>',
+    'manacled': '<circle class="k" cx="28" cy="52" r="17" stroke-width="7"/><circle class="k" cx="72" cy="52" r="17" stroke-width="7"/><rect class="g" x="22" y="26" width="12" height="9" rx="2"/><rect class="g" x="66" y="26" width="12" height="9" rx="2"/><path class="k" d="M45 52 h10" stroke-width="5"/>',
+    'crouched': '<circle class="s" cx="40" cy="28" r="9"/><path class="k" d="M42 40 L62 58 L38 64 L42 84 M62 58 L72 84 M46 46 L40 62"/><path class="k" d="M14 88 h72"/>',
+    'billowing': '<circle class="g" cx="40" cy="70" r="14"/><circle class="g" cx="60" cy="62" r="16"/><circle class="g" cx="44" cy="44" r="15"/><circle class="g" cx="62" cy="30" r="12"/><circle class="g" cx="46" cy="18" r="8"/><path class="r" d="M30 94 q20 -18 40 0z"/>',
+    'scowled': '<circle class="m" cx="50" cy="52" r="34"/><path class="k" d="M26 38 L44 46 M74 38 L56 46"/><circle class="w" cx="38" cy="54" r="3.5"/><circle class="w" cx="62" cy="54" r="3.5"/><path class="k" d="M36 74 q14 -12 28 0"/>',
+    'grimaced': '<circle class="m" cx="50" cy="52" r="34"/><path class="k" d="M28 50 h14 M58 50 h14 M28 38 l14 4 M72 38 l-14 4"/><rect class="s" x="32" y="64" width="36" height="14" rx="3"/><path class="k" d="M44 64 v14 M56 64 v14 M32 71 h36"/>',
+    'gaped': '<circle class="m" cx="50" cy="52" r="34"/><circle class="s" cx="37" cy="46" r="9"/><circle class="s" cx="63" cy="46" r="9"/><circle class="w" cx="37" cy="46" r="3"/><circle class="w" cx="63" cy="46" r="3"/><path class="k" d="M26 30 q10 -7 20 0 M54 30 q10 -7 20 0"/><ellipse class="w" cx="50" cy="75" rx="10" ry="12"/>',
+    'floppy': '<circle class="s" cx="50" cy="56" r="22"/><path class="s" d="M34 44 q-24 2 -24 30 q16 4 24 -16z"/><path class="s" d="M66 44 q24 2 24 30 q-16 4 -24 -16z"/><circle class="w" cx="42" cy="54" r="2.5"/><circle class="w" cx="58" cy="54" r="2.5"/><circle class="r" cx="50" cy="63" r="3.5"/><path class="k" d="M50 66 v5 M44 73 q6 4 12 0"/>',
+    'mottled': '<circle class="s" cx="50" cy="50" r="36"/><circle class="g" cx="38" cy="38" r="9"/><circle class="g" cx="62" cy="44" r="11"/><circle class="g" cx="44" cy="66" r="8"/><circle class="g" cx="68" cy="68" r="5"/>',
+    'anvils': '<path class="g" d="M12 34 h58 q12 0 18 10 q-16 4 -24 8 v10 h12 v16 h-48 v-16 h12 v-10 q-18 -4 -28 -18z"/>',
+    'thimble': '<path class="a" d="M30 84 L26 46 q0 -22 24 -22 q24 0 24 22 L70 84z"/><path class="k" d="M28 72 h44"/><circle class="w" cx="40" cy="42" r="2"/><circle class="w" cx="50" cy="36" r="2"/><circle class="w" cx="60" cy="42" r="2"/><circle class="w" cx="45" cy="52" r="2"/><circle class="w" cx="55" cy="52" r="2"/><circle class="w" cx="38" cy="60" r="2"/><circle class="w" cx="50" cy="62" r="2"/><circle class="w" cx="62" cy="60" r="2"/>',
+    'catapults': '<path class="k" d="M12 86 h76"/><circle class="s" cx="26" cy="80" r="8"/><circle class="s" cx="74" cy="80" r="8"/><path class="k" d="M30 80 L42 52 L58 52 L70 80"/><path class="k" stroke-width="5" d="M26 38 L62 66"/><path class="g" d="M16 30 h16 l-2 10 h-12z"/><circle class="w" cx="24" cy="22" r="6"/><path class="k" stroke-dasharray="3 6" d="M36 18 q22 -14 44 6"/>',
+    'litter': '<path class="k" stroke-width="5" d="M6 64 h88"/><path class="k" d="M12 64 v24 M88 64 v24"/><rect class="r" x="26" y="32" width="48" height="30" rx="3"/><path class="a" d="M22 32 q28 -18 56 0z"/><path class="k" d="M50 34 v28"/>',
+    'doublet': '<path class="r" d="M32 20 L12 34 L20 52 L30 48 L30 88 L70 88 L70 48 L80 52 L88 34 L68 20 Q50 34 32 20z"/><circle class="m" cx="50" cy="48" r="3.5"/><circle class="m" cx="50" cy="62" r="3.5"/><circle class="m" cx="50" cy="76" r="3.5"/>',
+    'scrollwork': '<path class="k" stroke-width="4" d="M16 74 q0 -42 32 -42 q24 0 24 22 q0 16 -16 16 q-12 0 -12 -12"/><path class="k" stroke-width="4" d="M84 74 q0 -20 -14 -20"/><path class="k" stroke-width="4" d="M16 74 q16 14 40 14 q24 0 28 -14"/>',
+    'steepled': '<rect class="s" x="20" y="30" width="18" height="56" rx="9" transform="rotate(22 29 58)"/><rect class="s" x="62" y="30" width="18" height="56" rx="9" transform="rotate(-22 71 58)"/>',
+    'stench': '<path class="g" d="M18 88 q32 -40 64 0z"/><path class="k" d="M36 58 q-9 -8 0 -16 t0 -16 M50 54 q-9 -8 0 -16 t0 -16 M64 58 q-9 -8 0 -16 t0 -16"/>',
+    'bristly': '<ellipse class="g" cx="54" cy="62" rx="32" ry="22"/><path class="k" d="M28 48 l-8 -6 M36 40 l-6 -9 M46 36 l-3 -10 M56 34 l0 -11 M66 36 l4 -10 M76 42 l8 -8 M82 52 l10 -4"/><circle class="w" cx="26" cy="62" r="2.6"/><circle class="w" cx="20" cy="68" r="3.2"/>',
+    'nuggets': '<path class="m" d="M16 74 l8 -18 l18 -2 l8 14 l-10 14 l-20 -2z"/><path class="m" d="M52 80 l6 -20 l20 -4 l10 14 l-12 14z"/><path class="m" d="M36 44 l10 -16 l16 2 l4 14 l-12 8z"/>',
+    'furtive': '<ellipse class="s" cx="32" cy="54" rx="17" ry="12"/><ellipse class="s" cx="68" cy="54" rx="17" ry="12"/><circle class="w" cx="41" cy="55" r="6"/><circle class="w" cx="77" cy="55" r="6"/><path class="k" d="M16 36 q14 -9 28 0 M52 36 q14 -9 28 0"/>'
+  };
+  function hasPic(w) { return Object.prototype.hasOwnProperty.call(PICS, norm(w)); }
+  function picHtml(w) {
+    return '<div class="pic" role="img" aria-label="그림 카드"><svg viewBox="0 0 100 100" aria-hidden="true">' + PICS[norm(w)] + '</svg></div>';
+  }
+
+  /* ---------- speech ---------- */
+  function browserSpeak(word) {
+    try {
+      if (!('speechSynthesis' in window)) return;
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(word);
+      u.lang = 'en-US'; u.rate = 0.85;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function speak(word, force) {
+    if (!force && !S.sound) return;
+    if (!S.canSpeak || ttsOff) return;
+    if (tts) {
+      tts.speak(word, { language: 'en', rate: 0.9 }).catch(function (e) {
+        var c = e && e.code;
+        if (c === 'not_granted') { ttsOff = true; S.canSpeak = false; render(); return; }
+        if (c === 'stopped') return;
+        browserSpeak(word);
+      });
+    } else {
+      browserSpeak(word);
+    }
+  }
+
+  /* ---------- data ---------- */
+  var writeQ = Promise.resolve();
+  function showToast(msg) {
+    S.toast = msg;
+    var el = document.getElementById('toast');
+    if (el) el.textContent = msg; else render();
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { S.toast = ''; var t = document.getElementById('toast'); if (t) t.remove(); }, 3500);
+  }
+  function saveDay(k, words) {
+    S.days[k] = words;
+    if (!db) { showToast('저장소에 연결되지 않아 이번 방문에만 보여요'); return; }
+    var ref = db.doc('days/' + k);
+    writeQ = writeQ.then(function () {
+      return words.length ? ref.set({ words: words }) : ref.delete();
+    }).catch(function () {
+      showToast('저장하지 못했어요. 편집 권한이 있는지 확인해 주세요');
+    });
+  }
+  function parseBulk(txt) {
+    var out = [], skipped = 0;
+    txt.split(/\n/).forEach(function (line) {
+      line = line.trim();
+      if (!line) return;
+      var en = '';
+      var ix = line.indexOf(' // ');
+      if (ix > -1) { en = line.slice(ix + 4).trim(); line = line.slice(0, ix).trim(); }
+      var m = line.match(/^(.+?)\s*(?:\t|\||\s[-–—]\s|:|,|=)\s*(.+)$/);
+      if (m) {
+        var o = { w: m[1].trim(), ko: m[2].trim() };
+        if (en) o.en = en;
+        out.push(o);
+      } else skipped++;
+    });
+    return { out: out, skipped: skipped };
+  }
+  function uniqueMeanings() {
+    var seen = {}, n = 0;
+    Object.keys(S.days).forEach(function (k) {
+      (S.days[k] || []).forEach(function (x) { if (!seen[x.ko]) { seen[x.ko] = 1; n++; } });
+    });
+    return n;
+  }
+  function uniqueWords() {
+    var seen = {}, n = 0;
+    Object.keys(S.days).forEach(function (k) {
+      (S.days[k] || []).forEach(function (x) { var w = norm(x.w); if (!seen[w]) { seen[w] = 1; n++; } });
+    });
+    return n;
+  }
+
+  /* ---------- views ---------- */
+  function header() {
+    var snd = '';
+    if (S.canSpeak) {
+      snd = '<button class="ghost" data-act="snd" aria-pressed="' + S.sound + '">' + (S.sound ? ICON_SND : ICON_MUTE) + (S.sound ? '발음 켜짐' : '발음 꺼짐') + '</button>';
+    }
+    return '<div class="top"><span class="brand mk">날짜별 단어 퀴즈</span>' + snd + '</div>';
+  }
+
+  function calView() {
+    var first = new Date(S.y, S.m, 1).getDay();
+    var dim = new Date(S.y, S.m + 1, 0).getDate();
+    var cells = '';
+    for (var i = 0; i < first; i++) cells += '<span class="blank"></span>';
+    for (var d = 1; d <= dim; d++) {
+      var k = keyOf(S.y, S.m, d);
+      var n = (S.days[k] || []).length;
+      cells += '<button class="cell' + (n ? ' has' : '') + (k === todayKey ? ' today' : '') + '" data-act="pick" data-k="' + k + '" aria-label="' + (S.m + 1) + '월 ' + d + '일' + (n ? ', 단어 ' + n + '개' : '') + '"><b>' + d + '</b>' + (n ? '<i>' + n + '</i>' : '<span></span>') + '</button>';
+    }
+    var wds = WD.map(function (w) { return '<div class="wd">' + w + '</div>'; }).join('');
+    var days = Object.keys(S.days).filter(function (k) { return (S.days[k] || []).length; });
+    var total = days.reduce(function (a, k) { return a + S.days[k].length; }, 0);
+    var status = '';
+    if (!S.ready && S.noDb) status = '<div class="note">저장소를 쓸 수 없는 화면이에요. 로그인한 상태로 다시 열어 주세요.</div>';
+    else if (!S.ready && S.slow) status = '<div class="note">단어를 불러오는 데 시간이 걸리고 있어요. 연결을 확인해 주세요.</div>';
+    else if (!S.ready) status = '<div class="stats">불러오는 중…</div>';
+    else if (S.err) status = '<div class="note">단어를 불러오지 못했어요 (' + esc(S.err) + ')</div>';
+    else if (!days.length) status = '<div class="note">아직 저장된 단어가 없어요. 날짜를 눌러 그날 공부한 단어를 추가해 보세요.</div>';
+    else status = '<div class="stats">공부한 날 ' + days.length + '일 · 단어 ' + total + '개</div>';
+    return '<div class="stack"><div><h1>어느 날 단어를 복습할까요?</h1><p class="sub">날짜를 누르면 그날 공부한 단어로 퀴즈가 시작돼요.</p></div>' +
+      '<div class="panel"><div class="calhead"><button class="navb" data-act="prev" aria-label="이전 달">‹</button><span class="ttl">' + S.y + '년 ' + (S.m + 1) + '월</span><span style="display:flex;gap:6px"><button class="today-btn" data-act="today">오늘</button><button class="navb" data-act="next" aria-label="다음 달">›</button></span></div>' +
+      '<div class="grid">' + wds + cells + '</div>' + status + '</div></div>';
+  }
+
+  function dayTitle(k) {
+    var p = k.split('-').map(Number);
+    var dt = new Date(p[0], p[1] - 1, p[2]);
+    return p[1] + '월 ' + p[2] + '일 ' + WD[dt.getDay()] + '요일';
+  }
+
+  function dayView() {
+    var k = S.day, words = S.days[k] || [];
+    var can2 = uniqueMeanings() >= 4;
+    var picCount = words.filter(function (x) { return hasPic(x.w); }).length;
+    var can3 = picCount > 0 && uniqueWords() >= 4;
+    var enCount = words.filter(function (x) { return x.en; }).length;
+    var modes = '';
+    if (words.length) {
+      modes = '<div class="modes">' +
+        '<button class="mode" data-act="start1"><span class="n">1</span><span class="t">철자 쓰기</span><span class="d">발음을 듣고 철자를 입력해요</span></button>' +
+        '<button class="mode" data-act="start2"' + (can2 ? '' : ' disabled') + '><span class="n">2</span><span class="t">뜻 고르기</span><span class="d">' + (can2 ? '영어 단어의 한글 뜻을 4개 중에 골라요' : '서로 다른 뜻이 4개 이상 필요해요') + '</span></button>' +
+        '<button class="mode" data-act="start3"' + (can3 ? '' : ' disabled') + '><span class="n">3</span><span class="t">그림카드</span><span class="d">' + (picCount ? '그림을 보고 알맞은 영어 단어를 골라요 (그림 있는 단어 ' + picCount + '개)' : '이 날짜에는 그림이 있는 단어가 아직 없어요') + '</span></button>' +
+        '<button class="mode" data-act="start4"' + (enCount ? '' : ' disabled') + '><span class="n">4</span><span class="t">영영뜻 쓰기</span><span class="d">' + (enCount ? '영어 뜻을 보고, 첫 글자와 글자 수를 힌트로 철자를 써요 (' + enCount + '개)' : '이 날짜에는 영어 뜻이 있는 단어가 아직 없어요') + '</span></button>' +
+        '</div>' +
+        '<div class="opts"><label><input type="checkbox" id="chk-shuffle" data-chg="shuffle"' + (S.shuffle ? ' checked' : '') + '>섞어서 출제</label>' +
+        '<label><input type="checkbox" id="chk-hide" data-chg="hide"' + (S.hide ? ' checked' : '') + '>철자 쓰기에서 단어 가리기</label></div>';
+    }
+    var list = '';
+    if (words.length) {
+      list = '<details><summary>단어 목록 ' + words.length + '개</summary><div class="wl">' +
+        words.map(function (x, i) {
+          return '<div class="wr"><span class="w">' + esc(x.w) + '</span><span class="k">' + esc(x.ko) + '</span><button class="x" data-act="del" data-i="' + i + '" aria-label="' + esc(x.w) + ' 삭제">✕</button></div>';
+        }).join('') + '</div></details>';
+    }
+    return '<div class="stack"><div><button class="back" data-act="home">← 달력으로</button>' +
+      '<h1>' + dayTitle(k) + '</h1><p class="sub">' + (words.length ? '이날 공부한 단어 ' + words.length + '개' : '이 날짜에는 아직 단어가 없어요') + '</p></div>' +
+      (words.length ? '<div class="panel">' + modes + '</div>' : '') +
+      (list ? '<div class="panel">' + list + '</div>' : '') +
+      '<div class="panel"><h2>단어 추가</h2><p class="hint" style="margin:6px 0 10px">한 줄에 하나씩 “영어 - 한글 뜻”으로 적어 주세요. 쉼표나 콜론도 괜찮아요. 4번 영영뜻 퀴즈에 쓰려면 끝에 “ // 영어 뜻”을 붙여 주세요.</p>' +
+      '<label for="bulk" class="hint">예시: wound - (길을) 구불구불 나아갔다</label>' +
+      '<textarea id="bulk" spellcheck="false" placeholder="ire - 분노&#10;litter - 가마"></textarea>' +
+      '<div class="row"><button class="btn" data-act="add">' + dayTitle(k) + '에 추가</button></div></div></div>';
+  }
+
+  function quizTop() {
+    var q = S.q, ok = q.res.filter(function (r) { return r.ok; }).length;
+    var pct = Math.round((q.i + (q.done ? 1 : 0)) / q.list.length * 100);
+    return '<div class="qtop"><button class="back" data-act="quit">← 그만하기</button><span><b>' + (q.i + 1) + '</b> / ' + q.list.length + ' · 맞은 개수 ' + ok + '</span></div>' +
+      '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><div style="width:' + pct + '%"></div></div>';
+  }
+  function sayBtn() {
+    return S.canSpeak ? '<button class="say" data-act="say" aria-label="발음 듣기">' + ICON_SND + '</button>' : '';
+  }
+
+  function quizView() {
+    var q = S.q, cur = q.list[q.i];
+    var body = '';
+    if (q.type === 1 || q.type === 4) {
+      if (!q.done) {
+        var word = S.hide ? '<span class="dots">● ● ●</span>' : '<span class="mk">' + esc(cur.w) + '</span>';
+        var prompt = q.type === 4 ? prompt4(cur, q) :
+          '<div class="qlabel">' + (S.hide ? '발음을 듣고 철자를 입력하세요' : '단어를 보고 철자를 입력하세요') + '</div>' +
+          '<div class="bigw">' + word + sayBtn() + '</div>';
+        body = prompt +
+          '<div class="ansrow"><input id="ans" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="철자 입력" placeholder="철자를 입력하세요"><button class="btn" data-act="submit1">확인</button></div>' +
+          '<div class="row" style="margin-top:0"><button class="btn alt" data-act="idk">모르겠어요</button><span class="hint">Enter로 확인</span></div>';
+      } else {
+        var L = q.last;
+        body = '<div class="verdict ' + (L.ok ? 'good' : 'bad') + '" role="status"><span class="vmark">' + (L.ok ? 'O' : 'X') + '</span><span>' + (L.ok ? '정답이에요!' : '아쉬워요, 정답을 확인해 보세요') + '</span></div>' +
+          '<dl class="facts">' + (L.ok ? '' : '<div><dt>내가 쓴 답</dt><dd>' + (L.ans ? esc(L.ans) : '모르겠어요') + '</dd></div>') +
+          '<div><dt>정답 철자</dt><dd class="big"><span class="mk">' + esc(cur.w) + '</span> ' + sayBtn() + '</dd></div>' +
+          '<div><dt>뜻</dt><dd>' + esc(cur.ko) + '</dd></div>' +
+          (q.type === 4 && cur.en ? '<div><dt>영영뜻</dt><dd>' + esc(cur.en) + '</dd></div>' : '') + '</dl>' +
+          nextRow();
+      }
+    } else if (q.type === 3) {
+      var opts3 = q.opts.map(function (o, i) {
+        var cls = '', tk = '';
+        if (q.done) {
+          if (i === q.ci) { cls = ' right'; tk = 'O'; }
+          else if (i === q.pick) { cls = ' wrong'; tk = 'X'; }
+          else cls = ' dim';
+        }
+        return '<button class="ch' + cls + '" data-act="choose" data-i="' + i + '"' + (q.done ? ' disabled' : '') + '><span class="no">' + (i + 1) + '</span><span class="en">' + esc(o) + '</span><span class="tk">' + tk + '</span></button>';
+      }).join('');
+      var v3 = '';
+      if (q.done) {
+        var ok3 = q.pick === q.ci;
+        v3 = '<div class="verdict ' + (ok3 ? 'good' : 'bad') + '" role="status"><span class="vmark">' + (ok3 ? 'O' : 'X') + '</span><span>' + (ok3 ? '정답이에요!' : '정답: ' + esc(cur.w)) + '</span></div>' +
+          '<dl class="facts"><div><dt>정답 철자</dt><dd class="big"><span class="mk">' + esc(cur.w) + '</span></dd></div><div><dt>뜻</dt><dd>' + esc(cur.ko) + '</dd></div></dl>';
+      }
+      body = '<div class="qlabel">그림에 알맞은 영어 단어를 고르세요</div>' + picHtml(cur.w) +
+        '<div class="choices">' + opts3 + '</div>' + v3 +
+        (q.done ? nextRow() : '<span class="hint">숫자 키 1~4로도 고를 수 있어요</span>');
+    } else {
+      var opts = q.opts.map(function (o, i) {
+        var cls = '', tk = '';
+        if (q.done) {
+          if (i === q.ci) { cls = ' right'; tk = 'O'; }
+          else if (i === q.pick) { cls = ' wrong'; tk = 'X'; }
+          else cls = ' dim';
+        }
+        return '<button class="ch' + cls + '" data-act="choose" data-i="' + i + '"' + (q.done ? ' disabled' : '') + '><span class="no">' + (i + 1) + '</span><span>' + esc(o) + '</span><span class="tk">' + tk + '</span></button>';
+      }).join('');
+      var verdict = '';
+      if (q.done) {
+        var ok = q.pick === q.ci;
+        verdict = '<div class="verdict ' + (ok ? 'good' : 'bad') + '" role="status"><span class="vmark">' + (ok ? 'O' : 'X') + '</span><span>' + (ok ? '정답이에요!' : '정답: ' + esc(cur.ko)) + '</span></div>';
+      }
+      body = '<div class="qlabel">알맞은 뜻을 고르세요</div>' +
+        '<div class="bigw"><span class="mk">' + esc(cur.w) + '</span>' + sayBtn() + '</div>' +
+        '<div class="choices">' + opts + '</div>' + verdict +
+        (q.done ? nextRow() : '<span class="hint">숫자 키 1~4로도 고를 수 있어요</span>');
+    }
+    return quizTop() + '<div class="qcard">' + body + '</div>';
+  }
+  function nextRow() {
+    var q = S.q, last = q.i >= q.list.length - 1;
+    return '<div class="nextrow"><span class="hint">Enter</span><button class="btn" data-act="nextq">' + (last ? '결과 보기' : '다음 →') + '</button></div>';
+  }
+
+  function resultView() {
+    var q = S.q, total = q.res.length;
+    var ok = q.res.filter(function (r) { return r.ok; }).length;
+    var wrong = q.res.filter(function (r) { return !r.ok; });
+    var wl = wrong.length ? '<div class="panel"><h2>틀린 단어 ' + wrong.length + '개</h2><div class="wl">' + wrong.map(function (x) {
+      return '<div class="wr"><span class="w">' + esc(x.w) + '</span><span class="k">' + esc(x.ko) + '</span><span></span></div>';
+    }).join('') + '</div></div>' : '<div class="note">모두 맞혔어요. 대단해요!</div>';
+    return '<div class="stack"><div><button class="back" data-act="home">← 달력으로</button><h1>' + dayTitle(q.key) + ' · ' + (q.type === 1 ? '철자 쓰기' : q.type === 2 ? '뜻 고르기' : q.type === 3 ? '그림카드' : '영영뜻 쓰기') + '</h1></div>' +
+      '<div class="panel"><div class="score">' + ok + '<small> / ' + total + '</small></div><p class="sub">정답률 ' + Math.round(ok / Math.max(total, 1) * 100) + '%</p>' +
+      '<div class="row">' + (wrong.length ? '<button class="btn" data-act="redo-wrong">틀린 단어만 다시</button>' : '') +
+      '<button class="btn alt" data-act="redo-all">처음부터 다시</button><button class="btn alt" data-act="back-day">다른 퀴즈 고르기</button></div></div>' + wl + '</div>';
+  }
+
+  function render() {
+    var v = S.screen === 'calendar' ? calView() : S.screen === 'day' ? dayView() : S.screen === 'quiz' ? quizView() : resultView();
+    app.innerHTML = header() + v + (S.toast ? '<div class="toast" id="toast" role="status">' + esc(S.toast) + '</div>' : '');
+    if (S.screen === 'quiz' && S.q && (S.q.type === 1 || S.q.type === 4) && !S.q.done) {
+      var a = document.getElementById('ans');
+      if (a) a.focus({ preventScroll: true });
+    }
+  }
+
+  /* ---------- quiz logic ---------- */
+  function letterCount(w) { return (w.match(/[A-Za-z]/g) || []).length; }
+  function maskWord(w) {
+    var first = true;
+    return esc(w.split('').map(function (c) {
+      if (/[A-Za-z]/.test(c)) { if (first) { first = false; return c; } return '_'; }
+      if (c === ' ') return ' ';
+      return c;
+    }).join(' '));
+  }
+  function prompt4(cur, q) {
+    var n = letterCount(cur.w);
+    var note = S.canSpeak ? '힌트: 발음을 들려드려요 ' + sayBtn() : '이 화면에서는 발음을 재생할 수 없어요';
+    return '<div class="qlabel">영어 뜻을 읽고, 알맞은 영어 단어를 쓰세요</div>' +
+      '<div class="defn">' + esc(cur.en) + '</div>' +
+      '<div class="mask" aria-label="첫 글자 ' + esc(cur.w.charAt(0)) + ', 총 ' + n + '글자">' + maskWord(cur.w) + '</div>' +
+      '<div class="hint">첫 글자 · 총 ' + n + '글자' + (/\s/.test(cur.w) ? ' (두 단어 이상, 띄어쓰기 포함해서 입력)' : '') + '</div>' +
+      '<div class="tbar" id="tbar"' + (q.hinted ? ' hidden' : '') + ' title="7초 안에 시작하지 않으면 발음 힌트가 나와요"><div></div></div>' +
+      '<div class="hintnote" id="hintnote"' + (q.hinted ? '' : ' hidden') + '>' + note + '</div>';
+  }
+  function clearHint() {
+    clearTimeout(S.hintT); S.hintT = null;
+    var b = document.getElementById('tbar'); if (b) b.hidden = true;
+  }
+  function armHint() {
+    clearTimeout(S.hintT);
+    var q = S.q;
+    if (!q || q.type !== 4 || q.done) return;
+    var idx = q.i;
+    S.hintT = setTimeout(function () {
+      var q2 = S.q, a = document.getElementById('ans');
+      if (!q2 || q2.type !== 4 || q2.done || q2.i !== idx || (a && a.value)) return;
+      q2.hinted = true;
+      var b = document.getElementById('tbar'); if (b) b.hidden = true;
+      var n = document.getElementById('hintnote'); if (n) n.hidden = false;
+      speak(q2.list[q2.i].w);
+    }, 7000);
+  }
+  function makeOpts(cur) {
+    var pool = [], seen = {};
+    seen[cur.ko] = 1;
+    Object.keys(S.days).forEach(function (k) {
+      (S.days[k] || []).forEach(function (x) {
+        if (norm(x.w) !== norm(cur.w) && !seen[x.ko]) { seen[x.ko] = 1; pool.push(x.ko); }
+      });
+    });
+    shuffle(pool);
+    var opts = pool.slice(0, 3);
+    opts.push(cur.ko);
+    shuffle(opts);
+    return opts;
+  }
+  function makeWordOpts(cur) {
+    var pool = [], seen = {};
+    seen[norm(cur.w)] = 1;
+    Object.keys(S.days).forEach(function (k) {
+      (S.days[k] || []).forEach(function (x) {
+        if (!seen[norm(x.w)] && x.ko !== cur.ko) { seen[norm(x.w)] = 1; pool.push(x.w); }
+      });
+    });
+    shuffle(pool);
+    var opts = pool.slice(0, 3);
+    opts.push(cur.w);
+    shuffle(opts);
+    return opts;
+  }
+  function prepQuestion() {
+    var q = S.q, cur = q.list[q.i];
+    q.done = false; q.last = null; q.pick = null;
+    if (q.type === 2) { q.opts = makeOpts(cur); q.ci = q.opts.indexOf(cur.ko); }
+    else if (q.type === 3) { q.opts = makeWordOpts(cur); q.ci = q.opts.indexOf(cur.w); }
+  }
+  function startQuiz(type, list, key) {
+    var l = list.filter(function (x) { return (type !== 3 || hasPic(x.w)) && (type !== 4 || x.en); });
+    if (!l.length) return;
+    if (S.shuffle) shuffle(l);
+    S.q = { type: type, key: key, list: l, i: 0, res: [], done: false };
+    prepQuestion();
+    S.screen = 'quiz';
+    render();
+    if (type === 4) armHint(); else if (type !== 3) speak(l[0].w);
+  }
+  function submit1(idk) {
+    var q = S.q;
+    if (!q || q.done) return;
+    var inp = document.getElementById('ans');
+    var raw = inp ? inp.value : '';
+    if (!idk && !raw.trim()) { if (inp) inp.focus(); return; }
+    var cur = q.list[q.i];
+    var ok = !idk && norm(raw) === norm(cur.w);
+    q.done = true;
+    q.last = { ok: ok, ans: idk ? '' : raw.trim() };
+    clearTimeout(S.hintT);
+    q.res.push({ w: cur.w, ko: cur.ko, en: cur.en, ok: ok });
+    render();
+  }
+  function choose(i) {
+    var q = S.q;
+    if (!q || q.done) return;
+    var cur = q.list[q.i];
+    q.pick = i; q.done = true;
+    q.res.push({ w: cur.w, ko: cur.ko, ok: i === q.ci });
+    render();
+  }
+  function goNext() {
+    var q = S.q;
+    if (!q || !q.done) return;
+    q.i++;
+    if (q.i >= q.list.length) { S.screen = 'result'; render(); return; }
+    prepQuestion();
+    render();
+    if (q.type === 4) armHint(); else if (q.type !== 3) speak(q.list[q.i].w);
+  }
+
+  /* ---------- events ---------- */
+  app.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-act]');
+    if (!t) return;
+    var a = t.dataset.act, q = S.q;
+    if (a === 'prev') { S.m--; if (S.m < 0) { S.m = 11; S.y--; } render(); }
+    else if (a === 'next') { S.m++; if (S.m > 11) { S.m = 0; S.y++; } render(); }
+    else if (a === 'today') { S.y = now.getFullYear(); S.m = now.getMonth(); render(); }
+    else if (a === 'pick') { S.day = t.dataset.k; S.screen = 'day'; render(); window.scrollTo(0, 0); }
+    else if (a === 'home') { S.screen = 'calendar'; S.q = null; render(); }
+    else if (a === 'back-day') { S.screen = 'day'; S.q = null; render(); }
+    else if (a === 'snd') { S.sound = !S.sound; render(); }
+    else if (a === 'start1') startQuiz(1, S.days[S.day] || [], S.day);
+    else if (a === 'start2') startQuiz(2, S.days[S.day] || [], S.day);
+    else if (a === 'start3') startQuiz(3, S.days[S.day] || [], S.day);
+    else if (a === 'start4') startQuiz(4, S.days[S.day] || [], S.day);
+    else if (a === 'submit1') submit1(false);
+    else if (a === 'idk') submit1(true);
+    else if (a === 'choose') choose(Number(t.dataset.i));
+    else if (a === 'nextq') goNext();
+    else if (a === 'say') { if (q) speak(q.list[q.i].w, true); }
+    else if (a === 'quit') { S.screen = 'day'; S.q = null; render(); }
+    else if (a === 'redo-all') startQuiz(q.type, S.days[q.key] || [], q.key);
+    else if (a === 'redo-wrong') {
+      var wl = q.res.filter(function (r) { return !r.ok; }).map(function (r) { return { w: r.w, ko: r.ko, en: r.en }; });
+      startQuiz(q.type, wl, q.key);
+    }
+    else if (a === 'del') {
+      var words = (S.days[S.day] || []).slice();
+      words.splice(Number(t.dataset.i), 1);
+      saveDay(S.day, words); render();
+    }
+    else if (a === 'add') {
+      var ta = document.getElementById('bulk');
+      var r = parseBulk(ta ? ta.value : '');
+      if (!r.out.length) { showToast('“영어 - 뜻” 형식의 줄이 없어요'); return; }
+      var cur = (S.days[S.day] || []).slice();
+      var have = {};
+      cur.forEach(function (x) { have[norm(x.w)] = 1; });
+      var added = 0;
+      r.out.forEach(function (x) { if (!have[norm(x.w)]) { have[norm(x.w)] = 1; cur.push(x); added++; } });
+      saveDay(S.day, cur);
+      S.toast = added + '개 추가했어요' + (r.skipped ? ' (형식이 달라 건너뛴 줄 ' + r.skipped + '개)' : '');
+      render();
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { S.toast = ''; var tt = document.getElementById('toast'); if (tt) tt.remove(); }, 3500);
+    }
+  });
+  app.addEventListener('input', function (e) {
+    if (e.target.id === 'ans' && S.q && S.q.type === 4 && !S.q.done) clearHint();
+  });
+  app.addEventListener('change', function (e) {
+    var c = e.target.dataset && e.target.dataset.chg;
+    if (c === 'shuffle') S.shuffle = e.target.checked;
+    if (c === 'hide') S.hide = e.target.checked;
+  });
+  document.addEventListener('keydown', function (e) {
+    if (S.screen !== 'quiz' || !S.q || e.repeat || e.isComposing) return;
+    var q = S.q;
+    if (e.key === 'Enter') {
+      if (q.done) { e.preventDefault(); goNext(); }
+      else if (q.type === 1 || q.type === 4) { e.preventDefault(); submit1(false); }
+    } else if (q.type !== 1 && q.type !== 4 && !q.done && /^[1-4]$/.test(e.key)) {
+      if (Number(e.key) - 1 < q.opts.length) choose(Number(e.key) - 1);
+    }
+  });
+
+  /* ---------- boot ---------- */
+  render();
+  (async function () {
+    try { tts = (window.claude && window.claude.use) ? await window.claude.use('tts') : null; } catch (e) { tts = null; }
+    S.canSpeak = !!tts || ('speechSynthesis' in window);
+    try { db = (window.claude && window.claude.use) ? await window.claude.use('db') : null; } catch (e) { db = null; }
+    if (!db) { S.noDb = true; render(); return; }
+    var timer = setTimeout(function () { if (!S.ready) { S.slow = true; if (S.screen === 'calendar') render(); } }, 10000);
+    db.collection('days').onSnapshot(function (snap) {
+      var m = {};
+      snap.docs.forEach(function (d) {
+        var x = d.data();
+        m[d.id] = (x && Array.isArray(x.words)) ? x.words : [];
+      });
+      S.days = m; S.ready = true; S.err = ''; clearTimeout(timer);
+      if (S.screen === 'calendar' || S.screen === 'day') render(); else if (S.screen === 'quiz') { /* keep the question as is */ }
+    }, function (err) {
+      clearTimeout(timer);
+      S.ready = true; S.err = (err && err.code) || 'error';
+      render();
+    });
+  })();
+})();
+</script>
+</body></html>
