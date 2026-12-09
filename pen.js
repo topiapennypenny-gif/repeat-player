@@ -69,9 +69,10 @@
       if(s.pts.length===1) cx.lineTo(s.pts[0].x+.1,s.pts[0].y);
       cx.stroke();
     });
-    if(hov){
-      cx.fillStyle=col; cx.strokeStyle=col==='#111111'?'#fff':'rgba(0,0,0,.45)'; cx.lineWidth=2;
-      cx.beginPath(); cx.arc(hov.x,hov.y,8,0,Math.PI*2); cx.fill(); cx.stroke();
+    /* 펜을 화면에 대고 쓰는 중에는 점을 안 보여요. 살짝 띄웠을 때만 작은 점으로 위치를 알려줘요 */
+    if(hov&&!cur){
+      cx.fillStyle=col; cx.strokeStyle=col==='#111111'?'#fff':'rgba(0,0,0,.35)'; cx.lineWidth=1;
+      cx.beginPath(); cx.arc(hov.x,hov.y,3,0,Math.PI*2); cx.fill(); cx.stroke();
     }
   }
   function loop(){ if(!raf) raf=requestAnimationFrame(draw); }
