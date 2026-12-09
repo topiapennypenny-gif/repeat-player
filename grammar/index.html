@@ -4381,6 +4381,8 @@ function badgeRow(list){
     return h('div',{class:'newb'},h('div',{class:'bdg'+tierCls(b.tier||1,b.len||1),'aria-hidden':'true',text:b.e}),h('div',{},h('b',{text:'새 배지! '+b.title}),h('p',{class:'sub',text:b.sub})));
   });
 }
+/* 배지 화면을 보여 줄지 정해요. false면 배지는 안 보이고, 기록만 이 기기에 계속 쌓여요. */
+const BADGES_ON=false;
 function bagDot(){ if(!me) return; const s=sLoad(); $('#bagBtn').textContent=s.unseen?'🏅 내 배지 ●':'🏅 내 배지'; }
 function markUnseen(list){ if(list&&list.length){ const s=sLoad(); s.unseen=1; sSave(s); } bagDot(); }
 function openSpecial(b){
@@ -4577,7 +4579,7 @@ function viewEnd(){
   const wrong=hist.filter(function(x){return !x.ok;});
   if(popGid!==g.gid){
     popGid=g.gid; popQ=[];
-    (endMsg.nb||[]).filter(function(b){return b.sp;}).forEach(function(b){ popQ.push(function(){ openSpecial(b); }); });
+    (BADGES_ON?(endMsg.nb||[]):[]).filter(function(b){return b.sp;}).forEach(function(b){ popQ.push(function(){ openSpecial(b); }); });
     if(wrong.length) popQ.push(openReview);
     markUnseen(endMsg.nb);
     setTimeout(nextPop,600);
@@ -4587,7 +4589,7 @@ function viewEnd(){
     h('h1',{class:'st-title',text:'수고했어요!'}),
     h('p',{class:'lead',text:endMsg.t+'문제 중 '+endMsg.c+'문제를 맞혔고, 점수는 '+fmtS(me.score)+'점이에요.'}),
     h('div',{class:'explain'},h('b',{text:'오늘의 한마디'}),h('p',{text:endMsg.msg})),
-    (endMsg.nb&&endMsg.nb.length)?h('p',{class:'sub',style:'margin-top:10px',text:'🏅 새로 모은 배지가 있어요. 위의 "내 배지"에서 확인해 보세요!'}):null,
+    (BADGES_ON&&endMsg.nb&&endMsg.nb.length)?h('p',{class:'sub',style:'margin-top:10px',text:'🏅 새로 모은 배지가 있어요. 위의 "내 배지"에서 확인해 보세요!'}):null,
     wrong.length?h('div',{class:'ctrl'},h('button',{class:'btn',type:'button',onclick:openReview,text:'틀린 문제 다시 풀어 보기 ('+wrong.length+')'})):null,
     iHost?h('button',{class:'btn',type:'button',style:'margin-top:10px',onclick:backToLobby,text:'대기실로 돌아가기'}):h('p',{class:'sub',text:'방장이 다시 시작하면 대기실로 돌아가요.'})
   ];
@@ -4619,7 +4621,7 @@ function openReview(){
     if(idx>=wrong.length){
       box.append(h('p',{class:'eyebrow',text:'복습 끝'}),h('h1',{class:'st-title',text:'다시 확인했어요!'}),
         h('p',{class:'lead',text:'틀렸던 '+wrong.length+'문제를 모두 다시 풀었어요. 다음엔 더 잘할 수 있어요.'}),
-        badgeRow(rvAward(!anyWrong)),
+        (function(){ const nl=rvAward(!anyWrong); return BADGES_ON?badgeRow(nl):null; })(),
         h('button',{class:'btn',type:'button',onclick:close,text:'닫기'}));
       return;
     }
@@ -4782,7 +4784,7 @@ async function connect(){
   return room?'live':'solo';
 }
 function enterGame(res){
-  $('#bagBtn').hidden=false; bagDot();
+  $('#bagBtn').hidden=!BADGES_ON; bagDot();
   registerLearner();
   $('#login').hidden=true;
   $('#game').hidden=false;
