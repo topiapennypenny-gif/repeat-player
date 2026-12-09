@@ -4501,7 +4501,7 @@ const PRAISE={
 function fillMsg(m,v){ return m.replace(/\{(\w+)\}/g,function(_,k){ return v[k]!=null?v[k]:''; }); }
 /* 점수 전송: SCORE_URL(구글 Apps Script 웹앱 주소)이 비어 있으면 꺼져 있어요.
    학생 이름은 보내지 않고 학생 식별값(k)만 보내요. 이름은 선생님 시트에서 연결해요. */
-const SCORE_URL='';
+const SCORE_URL='https://script.google.com/macros/s/AKfycbzk8Oa82MP8Fz0qfYh8mKjF_-nuCJux_Zow7XXig-RRhSp091utog3o1n-tauAY03IJ_A/exec';
 function scoreOn(){
   if(!/^https:\/\/script\.google\.com\//.test(SCORE_URL)) return false;
   try{ if(localStorage.getItem('gr-scoretest')==='1') return true; }catch(e){}
