@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Color Code Finder</title>
-<meta name="claude:search" content="A 30 by 30 grid of 900 different colors arranged as a gradient, hue across and brightness down. Hovering or tapping a square pops up a 3cm swatch showing its six-digit hex color code and a name, either a real color name like Royal Blue or a poetic nickname like Misty Sunset, and the code is copied to the clipboard on tap. Works like a color picker or swatch chart.">
+<meta name="claude:search" content="A 30 by 30 grid of 900 different colors arranged as a gradient, hue across and brightness down. Hovering or tapping a square pops up a 3cm swatch showing its six-digit hex color code and a name, either a real color name like Royal Blue or a poetic nickname like Misty Sunset, and the code is copied to the clipboard on tap. A matching-colors panel suggests analogous, complementary, triadic and other color schemes from the same chart. Works like a color picker or swatch chart.">
 <style>
 /* VOICE: calm, tool-like; the colors are the show
    IDEA: a printer's swatch chart / paint chip board
@@ -36,6 +36,19 @@ h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0 0 6px;text-wrap:bala
 .info .sw{width:44px;height:44px;border-radius:8px;flex:none;background:var(--line)}
 .info .t{display:flex;flex-direction:column;line-height:1.3}
 .info .t b{font-size:18px}.info .t span{color:var(--sub);font-size:14px}
+.c.pick{box-shadow:inset 0 0 0 2px #000,inset 0 0 0 4px #fff}
+.har{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px}
+.har h2{font-size:18px;margin:0 0 10px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tabs button{font:600 14px/1 inherit;font-family:inherit;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sws{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.hs{border:0;border-radius:10px;min-height:110px;padding:10px;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;cursor:pointer;font:inherit;gap:2px}
+.hs b{font:700 15px/1.1 "Inter",monospace}.hs span{font-size:13px;font-weight:700;line-height:1.2;word-break:keep-all}.hs i{font-style:normal;font-size:11px;opacity:.85}
+.hs.base{outline:3px solid var(--ink);outline-offset:2px}
+.combo{margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:14px;color:var(--sub)}
+.combo button{font:600 14px/1 inherit;font-family:inherit;min-height:40px;padding:0 14px;border-radius:8px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+.empty{color:var(--sub);font-size:15px;margin:4px 0}
 .foot{margin-top:10px;font-size:14px;color:var(--sub);display:flex;flex-wrap:wrap;gap:6px 18px}
 </style>
 <div class="wrap">
@@ -43,6 +56,12 @@ h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0 0 6px;text-wrap:bala
   <p class="hint">칸에 마우스를 올리거나 탭하면 색상 코드가 보여요. 탭(클릭)하면 코드가 자동 복사돼요.</p>
   <div class="grid" id="grid" aria-label="900가지 색상 격자"></div>
   <div class="info"><div class="sw" id="sw"></div><div class="t"><b id="iName">색을 골라보세요</b><span id="iSub">칸을 누르면 이름과 코드가 여기 나와요</span></div></div>
+  <section class="har">
+    <h2>어울리는 색 추천</h2>
+    <div class="tabs" id="tabs"></div>
+    <div id="sws"><p class="empty">격자에서 색을 하나 누르면 그 색과 어울리는 조합이 여기 나와요.</p></div>
+    <div class="combo" id="combo"></div>
+  </section>
   <div class="foot"><span>→ 가로: 색상 (빨강 → 보라)</span><span>↓ 세로: 밝기 (밝음 → 어두움)</span><span>실제 색 이름이 있는 색은 그 이름을, 나머지는 감성 닉네임을 붙였어요</span><span id="last"></span></div>
 </div>
 <div class="pop" id="pop"><b id="hex"></b><span class="kr" id="kr"></span><span class="en" id="en"></span><small id="msg"></small></div>
@@ -90,11 +109,35 @@ grid.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const 
 grid.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});
 grid.addEventListener('click',async e=>{
   const el=e.target.closest('.c');if(!el)return;
-  const hx=cells[+el.dataset.i];show(el,'복사 중…');
+  const hx=cells[+el.dataset.i];show(el,'복사 중…');sel=+el.dataset.i;renderHar();
   const r=await copy(hx);if(cur===el)msg.textContent=r;
   if(r==='복사됨!')last.textContent='마지막 복사: '+hx+' ('+names[+el.dataset.i].kr+')';
 });
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.grid'))hide()});
+const TYPES=[
+  ['ana','유사색','Analogous','옆 색끼리 — 자연스럽고 편안해요',(r,c)=>[[r,c-2],[r,c],[r,c+2]]],
+  ['comp','보색','Complementary','반대 색 — 눈에 확 띄어요',(r,c)=>[[r,c],[r,c+15]]],
+  ['split','분할 보색','Split','보색보다 부드러운 대비',(r,c)=>[[r,c],[r,c+13],[r,c+17]]],
+  ['tri','삼각 배색','Triadic','세 색이 균형 있게 — 발랄해요',(r,c)=>[[r,c],[r,c+10],[r,c+20]]],
+  ['sq','사각 배색','Square','네 색 — 화려하고 신나요',(r,c)=>[[r,c],[r,c+7],[r,c+15],[r,c+22]]],
+  ['mono','단색 조합','Monochromatic','같은 색, 밝기만 다르게 — 깔끔해요',(r,c)=>{const st=Math.max(0,Math.min(r-6,N-13));return [0,3,6,9,12].map(k=>[st+k,c])}]];
+let type='ana',sel=null;
+const tabs=document.getElementById('tabs'),swsEl=document.getElementById('sws'),combo=document.getElementById('combo');
+tabs.innerHTML=TYPES.map(t=>`<button type="button" data-t="${t[0]}" aria-pressed="${t[0]===type}">${t[1]} <small>${t[2]}</small></button>`).join('');
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;type=b.dataset.t;for(const x of tabs.children)x.setAttribute('aria-pressed',x.dataset.t===type);renderHar()});
+function renderHar(){
+  document.querySelectorAll('.c.pick').forEach(x=>x.classList.remove('pick'));
+  if(sel===null)return;
+  const t=TYPES.find(x=>x[0]===type),r=Math.floor(sel/N),c=sel%N;
+  const idx=t[4](r,c).map(([rr,cc])=>rr*N+((cc%N)+N)%N);
+  swsEl.innerHTML=`<p class="empty" style="margin-bottom:8px">${t[3]}</p><div class="sws">`+idx.map(i=>`<button type="button" class="hs${i===sel?' base':''}" data-i="${i}" style="background:${cells[i]};color:${lum(cells[i])>.35?'#111':'#fff'}"><b>${cells[i]}</b><span>${names[i].kr}</span><i>${names[i].en}</i></button>`).join('')+'</div>';
+  idx.forEach(i=>grid.children[i].classList.add('pick'));
+  const txt=idx.map(i=>names[i].kr).join(' + ');
+  combo.innerHTML='';const s=document.createElement('span');s.textContent=txt;const b=document.createElement('button');b.type='button';b.textContent='조합 복사';
+  b.addEventListener('click',async()=>{const r=await copy(txt+'\n'+idx.map(i=>cells[i]).join(', '));b.textContent=r==='복사됨!'?'복사됨!':'복사 안 됨';setTimeout(()=>b.textContent='조합 복사',1500)});
+  combo.append(s,b);
+}
+swsEl.addEventListener('click',async e=>{const b=e.target.closest('.hs');if(!b)return;const i=+b.dataset.i;const r=await copy(cells[i]);const tag=b.querySelector('i'),old=names[i].en;tag.textContent=r;setTimeout(()=>tag.textContent=old,1200)});
 addEventListener('scroll',()=>{if(pop.classList.contains('show'))hide()},{passive:true});
 }
 </script>
