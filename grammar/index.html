@@ -4663,7 +4663,7 @@ function renderBoard(){
 function updateLive(){
   const pl=players();
   const lc=$('#lobbyCount');
-  if(lc&&g.ph==='lobby') lc.textContent=room?('같은 레벨 '+pl.length+'명이 들어와 있어요.'):'수업 시간에 배운 실력을 마음껏 발휘해 봐요!';
+  if(lc&&g.ph==='lobby') lc.textContent=room?('같은 레벨 '+pl.length+'명이 들어와 있어요.'):'수업 시간에 배운 대로 실력을 마음껏 발휘해 봐요!';
   const st=$('#stat');
   if(st&&g.ph==='q'){
     const done=pl.filter(answeredNow).length;
