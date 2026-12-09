@@ -64,7 +64,7 @@
     cx.lineCap='round'; cx.lineJoin='round';
     strokes.forEach(function(s){
       if(!s.pts.length) return;
-      cx.strokeStyle=s.c; cx.lineWidth=5; cx.beginPath();
+      cx.strokeStyle=s.c; cx.lineWidth=3.5; cx.beginPath();
       s.pts.forEach(function(p,i){ if(i) cx.lineTo(p.x,p.y); else cx.moveTo(p.x,p.y); });
       if(s.pts.length===1) cx.lineTo(s.pts[0].x+.1,s.pts[0].y);
       cx.stroke();
