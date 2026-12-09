@@ -6,7 +6,7 @@
 (function(){
   'use strict';
   if(window.__penLoaded) return; window.__penLoaded=true;
-  const COLORS=[['#CF3A20','빨강'],['#285FF4','파랑'],['#FDFB67','노랑'],['#F2AE3D','주황'],['#729B44','초록'],['#ADADAD','회색'],['#474747','진회색']];
+  const COLORS=[['#CF3A20','빨강'],['#285FF4','파랑'],['#FDFB67','노랑'],['#F2AE3D','주황'],['#729B44','초록'],['#ADADAD','회색'],['#474747','진회색'],['rainbow','무지개']];
 
   const css=document.createElement('style');
   css.textContent=
@@ -47,7 +47,7 @@
   let on=false, strokes=[], cur=null, raf=0, hov=null, col=COLORS[0][0], block=0;
   COLORS.forEach(function(c){
     const b=el('button',{type:'button','aria-label':c[1],title:c[1],'aria-pressed':String(c[0]===col)});
-    b.style.background=c[0];
+    b.style.background=c[0]==='rainbow'?'linear-gradient(135deg,#ff3b30,#ff9500,#ffcc00,#34c759,#007aff,#af52de)':c[0];
     b.addEventListener('click',function(){
       if(!pal.classList.contains('open')){ pal.classList.add('open'); return; }
       col=c[0];
@@ -64,6 +64,18 @@
     cx.lineCap='round'; cx.lineJoin='round';
     strokes.forEach(function(s){
       if(!s.pts.length) return;
+      /* 무지개: 그은 길이에 따라 색이 빨→주→노→초→파→보로 계속 바뀌어요 */
+      if(s.c==='rainbow'){
+        cx.lineWidth=3.5; let d=0;
+        if(s.pts.length===1){ cx.strokeStyle='hsl(0 90% 55%)'; cx.beginPath(); cx.moveTo(s.pts[0].x,s.pts[0].y); cx.lineTo(s.pts[0].x+.1,s.pts[0].y); cx.stroke(); return; }
+        for(let i=1;i<s.pts.length;i++){
+          const a=s.pts[i-1], b=s.pts[i];
+          cx.strokeStyle='hsl('+Math.round(d*0.8%360)+' 90% 55%)';
+          cx.beginPath(); cx.moveTo(a.x,a.y); cx.lineTo(b.x,b.y); cx.stroke();
+          d+=Math.hypot(b.x-a.x,b.y-a.y);
+        }
+        return;
+      }
       cx.strokeStyle=s.c; cx.lineWidth=3.5; cx.beginPath();
       s.pts.forEach(function(p,i){ if(i) cx.lineTo(p.x,p.y); else cx.moveTo(p.x,p.y); });
       if(s.pts.length===1) cx.lineTo(s.pts[0].x+.1,s.pts[0].y);
@@ -71,7 +83,7 @@
     });
     /* 펜을 화면에 대고 쓰는 중에는 점을 안 보여요. 살짝 띄웠을 때만 작은 점으로 위치를 알려줘요 */
     if(hov&&!cur){
-      cx.fillStyle=col; cx.strokeStyle=col==='#474747'?'#fff':'rgba(0,0,0,.35)'; cx.lineWidth=1;
+      cx.fillStyle=col==='rainbow'?'hsl(280 80% 60%)':col; cx.strokeStyle=col==='#474747'?'#fff':'rgba(0,0,0,.35)'; cx.lineWidth=1;
       cx.beginPath(); cx.arc(hov.x,hov.y,3,0,Math.PI*2); cx.fill(); cx.stroke();
     }
   }

@@ -4757,12 +4757,12 @@ function enterGame(res){
   const clr=$('#ptrClr'), btn=$('#ptrBtn'), layer=$('#ptrLayer'), cv=$('#ptrCv'), cx=cv.getContext('2d');
   /* 글씨는 펜을 넌 뒤 HOLD(20초) 동안 남고, 마지막 OUT(1.5초) 동안 서서히 사라져요. 호버(닿지 않은 상태)는 점만 보여요. */
   /* 글씨는 지우기 버튼을 누르거나 펜을 끌 때까지 그대로 남아요. 색은 COLORS에서 바꿔요. */
-  const COLORS=[['#CF3A20','빨강'],['#285FF4','파랑'],['#FDFB67','노랑'],['#F2AE3D','주황'],['#729B44','초록'],['#ADADAD','회색'],['#474747','진회색']];
+  const COLORS=[['#CF3A20','빨강'],['#285FF4','파랑'],['#FDFB67','노랑'],['#F2AE3D','주황'],['#729B44','초록'],['#ADADAD','회색'],['#474747','진회색'],['rainbow','무지개']];
   let on=false, strokes=[], cur=null, raf=0, hov=null, col=COLORS[0][0];
   const pal=$('#ptrPal');
   COLORS.forEach(function(c){
     const b=h('button',{type:'button','aria-label':c[1],title:c[1],'aria-pressed':String(c[0]===col)});
-    b.style.background=c[0];
+    b.style.background=c[0]==='rainbow'?'linear-gradient(135deg,#ff3b30,#ff9500,#ffcc00,#34c759,#007aff,#af52de)':c[0];
     /* 접힌 상태에서는 지금 색 하나만 보여요. 누르면 펼쳐지고, 색을 고르거나 글씨를 쓰면 다시 접혀요. */
     b.addEventListener('click',function(){
       if(!pal.classList.contains('open')){ pal.classList.add('open'); return; }
@@ -4779,6 +4779,18 @@ function enterGame(res){
     cx.lineCap='round'; cx.lineJoin='round'; cx.shadowBlur=0;
     strokes.forEach(function(s){
       if(!s.pts.length) return;
+      /* 무지개: 그은 길이에 따라 색이 빨→주→노→초→파→보로 계속 바뀌어요 */
+      if(s.c==='rainbow'){
+        cx.lineWidth=3.5; let d=0;
+        if(s.pts.length===1){ cx.strokeStyle='hsl(0 90% 55%)'; cx.beginPath(); cx.moveTo(s.pts[0].x,s.pts[0].y); cx.lineTo(s.pts[0].x+.1,s.pts[0].y); cx.stroke(); return; }
+        for(let i=1;i<s.pts.length;i++){
+          const a=s.pts[i-1], b=s.pts[i];
+          cx.strokeStyle='hsl('+Math.round(d*0.8%360)+' 90% 55%)';
+          cx.beginPath(); cx.moveTo(a.x,a.y); cx.lineTo(b.x,b.y); cx.stroke();
+          d+=Math.hypot(b.x-a.x,b.y-a.y);
+        }
+        return;
+      }
       cx.strokeStyle=s.c; cx.lineWidth=3.5;
       cx.beginPath();
       s.pts.forEach(function(p,i){ if(i) cx.lineTo(p.x,p.y); else cx.moveTo(p.x,p.y); });
@@ -4787,7 +4799,7 @@ function enterGame(res){
     });
     /* 펜을 화면에 대고 쓰는 중에는 점을 안 보여요. 살짝 띄웠을 때만 작은 점으로 위치를 알려줘요 */
     if(hov&&!cur){
-      cx.fillStyle=col; cx.strokeStyle=col==='#474747'?'#fff':'rgba(0,0,0,.35)'; cx.lineWidth=1;
+      cx.fillStyle=col==='rainbow'?'hsl(280 80% 60%)':col; cx.strokeStyle=col==='#474747'?'#fff':'rgba(0,0,0,.35)'; cx.lineWidth=1;
       cx.beginPath(); cx.arc(hov.x,hov.y,3,0,Math.PI*2); cx.fill(); cx.stroke();
     }
   }
