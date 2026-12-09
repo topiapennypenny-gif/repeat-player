@@ -20,8 +20,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter","Appl
 </head>
 <body>
 <style>
-.wrap{max-width:980px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,12px)}
-h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+.wrap{max-width:1400px;margin:0 auto;padding:clamp(14px,2.4vw,28px) max(3vw,12px)}
+.main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.side .info{margin-top:0}
+@media(min-width:1000px){.main{grid-template-columns:auto minmax(260px,340px);justify-content:center}.grid{width:min(calc(100vw - 6vw - 360px),calc(100vh - 130px),900px)!important}.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}.side .har{margin-top:12px}.side .sws{grid-template-columns:1fr}.side .hs{min-height:64px;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap}.side .hs b{min-width:5.2em}}
+h1{font-size:clamp(24px,3.4vw,34px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
 .hint{margin:0 0 16px;color:var(--sub);font-size:15px}
 .grid{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:0.5mm;background:var(--line);border:0.5mm solid var(--line);width:100%;aspect-ratio:1;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .c{cursor:pointer;outline:none}
@@ -54,7 +57,9 @@ h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0 0 6px;text-wrap:bala
 <div class="wrap">
   <h1>Color Code Finder</h1>
   <p class="hint">칸에 마우스를 올리거나 탭하면 색상 코드가 보여요. 탭(클릭)하면 코드가 자동 복사돼요.</p>
+  <div class="main">
   <div class="grid" id="grid" aria-label="900가지 색상 격자"></div>
+  <aside class="side">
   <div class="info"><div class="sw" id="sw"></div><div class="t"><b id="iName">색을 골라보세요</b><span id="iSub">칸을 누르면 이름과 코드가 여기 나와요</span></div></div>
   <section class="har">
     <h2>어울리는 색 추천</h2>
@@ -62,6 +67,8 @@ h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0 0 6px;text-wrap:bala
     <div id="sws"><p class="empty">격자에서 색을 하나 누르면 그 색과 어울리는 조합이 여기 나와요.</p></div>
     <div class="combo" id="combo"></div>
   </section>
+  </aside>
+  </div>
   <div class="foot"><span>→ 가로: 색상 (빨강 → 보라)</span><span>↓ 세로: 밝기 (밝음 → 어두움)</span><span>실제 색 이름이 있는 색은 그 이름을, 나머지는 감성 닉네임을 붙였어요</span><span id="last"></span></div>
 </div>
 <div class="pop" id="pop"><b id="hex"></b><span class="kr" id="kr"></span><span class="en" id="en"></span><small id="msg"></small></div>
