@@ -6,7 +6,7 @@
 (function(){
   'use strict';
   if(window.__penLoaded) return; window.__penLoaded=true;
-  const COLORS=[['#CF3A20','빨강'],['#285FF4','파랑'],['#FDFB67','노랑'],['#F2AE3D','주황'],['#729B44','초록'],['#ADADAD','회색'],['#474747','진회색'],['rainbow','무지개']];
+  const COLORS=[['#CF3A20','빨강'],['#F2AE3D','주황'],['#FDFB67','노랑'],['#729B44','초록'],['#285FF4','파랑'],['#ADADAD','회색'],['#474747','진회색'],['rainbow','무지개']];
 
   const css=document.createElement('style');
   css.textContent=
@@ -15,9 +15,9 @@
     '.pen-b[aria-pressed="true"]{background:#E0242B}.pen-b[aria-pressed="true"] span{background:#fff;box-shadow:0 0 10px #fff}'+
     '.pen-c{position:fixed;right:max(16px,env(safe-area-inset-right,0px));z-index:2147483001;width:56px;height:36px;border-radius:99px;border:1.5px solid #fff;background:#14213D;color:#fff;font:700 12px/1 system-ui,-apple-system,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;padding:0}'+
     '.pen-c:active{background:#E0242B}'+
-    '.pen-p{position:fixed;right:max(16px,env(safe-area-inset-right,0px));z-index:2147483001;display:flex;flex-direction:column;align-items:center;gap:8px;width:56px;padding:8px 0;border-radius:99px;background:rgba(20,33,61,.9);box-shadow:0 4px 12px rgba(0,0,0,.25)}'+
+    '.pen-p{position:fixed;right:max(16px,env(safe-area-inset-right,0px));z-index:2147483001;display:flex;flex-direction:column;align-items:center;gap:8px;width:56px;padding:10px 0;border-radius:16px;background:rgba(20,33,61,.9);box-shadow:0 4px 12px rgba(0,0,0,.25)}'+
     '.pen-p:not(.open) button[aria-pressed="false"]{display:none}'+
-    '.pen-p button{width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.6);cursor:pointer;padding:0}'+
+    '.pen-p button{width:36px;height:36px;border-radius:8px;border:2px solid rgba(255,255,255,.6);cursor:pointer;padding:0}'+
     '.pen-p button[aria-pressed="true"]{outline:3px solid #fff;outline-offset:2px;border-color:#14213D}'+
     '.pen-l{position:fixed;inset:0;z-index:2147483000;pointer-events:none}.pen-l canvas{width:100%;height:100%;display:block}'+
     '[hidden].pen-b,[hidden].pen-c,[hidden].pen-p,[hidden].pen-l{display:none!important}'+

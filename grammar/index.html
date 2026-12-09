@@ -271,9 +271,9 @@ button,input,select{font-family:inherit}
 .ptrc{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:95;width:56px;height:36px;border-radius:99px;border:1.5px solid #fff;background:#14213D;color:#fff;font:700 12px/1 var(--font-ui);box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;padding:0}
 .ptrc:active{background:#E0242B}
 html.ptr-on,html.ptr-on *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
-.ptrpal{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(126px + env(safe-area-inset-bottom,0px));z-index:95;display:flex;flex-direction:column;align-items:center;gap:8px;width:56px;padding:8px 0;border-radius:99px;background:rgba(20,33,61,.9);box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.ptrpal{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(126px + env(safe-area-inset-bottom,0px));z-index:95;display:flex;flex-direction:column;align-items:center;gap:8px;width:56px;padding:10px 0;border-radius:16px;background:rgba(20,33,61,.9);box-shadow:0 4px 12px rgba(0,0,0,.25)}
 .ptrpal:not(.open) button[aria-pressed="false"]{display:none}
-.ptrpal button{width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.6);cursor:pointer;padding:0}
+.ptrpal button{width:36px;height:36px;border-radius:8px;border:2px solid rgba(255,255,255,.6);cursor:pointer;padding:0}
 .ptrpal button[aria-pressed="true"]{outline:3px solid #fff;outline-offset:2px;border-color:#14213D}
 #ptrLayer{position:fixed;inset:0;z-index:90;pointer-events:none}
 #ptrLayer canvas{width:100%;height:100%;display:block}
@@ -4799,7 +4799,7 @@ function enterGame(res){
   const clr=$('#ptrClr'), btn=$('#ptrBtn'), layer=$('#ptrLayer'), cv=$('#ptrCv'), cx=cv.getContext('2d');
   /* 글씨는 펜을 넌 뒤 HOLD(20초) 동안 남고, 마지막 OUT(1.5초) 동안 서서히 사라져요. 호버(닿지 않은 상태)는 점만 보여요. */
   /* 글씨는 지우기 버튼을 누르거나 펜을 끌 때까지 그대로 남아요. 색은 COLORS에서 바꿔요. */
-  const COLORS=[['#CF3A20','빨강'],['#285FF4','파랑'],['#FDFB67','노랑'],['#F2AE3D','주황'],['#729B44','초록'],['#ADADAD','회색'],['#474747','진회색'],['rainbow','무지개']];
+  const COLORS=[['#CF3A20','빨강'],['#F2AE3D','주황'],['#FDFB67','노랑'],['#729B44','초록'],['#285FF4','파랑'],['#ADADAD','회색'],['#474747','진회색'],['rainbow','무지개']];
   let on=false, strokes=[], cur=null, raf=0, hov=null, col=COLORS[0][0];
   const pal=$('#ptrPal');
   COLORS.forEach(function(c){
