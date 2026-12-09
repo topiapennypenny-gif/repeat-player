@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>색상 코드 찾기</title>
+<title>Color Code Finder</title>
 <meta name="claude:search" content="A 30 by 30 grid of 900 different colors arranged as a gradient, hue across and brightness down. Hovering or tapping a square pops up a 3cm swatch showing its six-digit hex color code and a name, either a real color name like Royal Blue or a poetic nickname like Misty Sunset, and the code is copied to the clipboard on tap. Works like a color picker or swatch chart.">
 <style>
 /* VOICE: calm, tool-like; the colors are the show
@@ -39,7 +39,7 @@ h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0 0 6px;text-wrap:bala
 .foot{margin-top:10px;font-size:14px;color:var(--sub);display:flex;flex-wrap:wrap;gap:6px 18px}
 </style>
 <div class="wrap">
-  <h1>색상 코드 찾기</h1>
+  <h1>Color Code Finder</h1>
   <p class="hint">칸에 마우스를 올리거나 탭하면 색상 코드가 보여요. 탭(클릭)하면 코드가 자동 복사돼요.</p>
   <div class="grid" id="grid" aria-label="900가지 색상 격자"></div>
   <div class="info"><div class="sw" id="sw"></div><div class="t"><b id="iName">색을 골라보세요</b><span id="iSub">칸을 누르면 이름과 코드가 여기 나와요</span></div></div>
