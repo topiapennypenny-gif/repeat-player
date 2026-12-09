@@ -6,7 +6,7 @@
 (function(){
   'use strict';
   if(window.__penLoaded) return; window.__penLoaded=true;
-  const COLORS=[['#FF2A2A','빨강'],['#FFFFFF','흰색'],['#111111','검정'],['#FFD400','노랑'],['#00C853','초록']];
+  const COLORS=[['#CF3A20','빨강'],['#285FF4','파랑'],['#FDFB67','노랑'],['#F2AE3D','주황'],['#729B44','초록'],['#ADADAD','회색'],['#474747','진회색']];
 
   const css=document.createElement('style');
   css.textContent=
@@ -71,7 +71,7 @@
     });
     /* 펜을 화면에 대고 쓰는 중에는 점을 안 보여요. 살짝 띄웠을 때만 작은 점으로 위치를 알려줘요 */
     if(hov&&!cur){
-      cx.fillStyle=col; cx.strokeStyle=col==='#111111'?'#fff':'rgba(0,0,0,.35)'; cx.lineWidth=1;
+      cx.fillStyle=col; cx.strokeStyle=col==='#474747'?'#fff':'rgba(0,0,0,.35)'; cx.lineWidth=1;
       cx.beginPath(); cx.arc(hov.x,hov.y,3,0,Math.PI*2); cx.fill(); cx.stroke();
     }
   }

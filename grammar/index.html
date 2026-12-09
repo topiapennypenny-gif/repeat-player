@@ -4757,7 +4757,7 @@ function enterGame(res){
   const clr=$('#ptrClr'), btn=$('#ptrBtn'), layer=$('#ptrLayer'), cv=$('#ptrCv'), cx=cv.getContext('2d');
   /* 글씨는 펜을 넌 뒤 HOLD(20초) 동안 남고, 마지막 OUT(1.5초) 동안 서서히 사라져요. 호버(닿지 않은 상태)는 점만 보여요. */
   /* 글씨는 지우기 버튼을 누르거나 펜을 끌 때까지 그대로 남아요. 색은 COLORS에서 바꿔요. */
-  const COLORS=[['#FF2A2A','빨강'],['#FFFFFF','흰색'],['#111111','검정'],['#FFD400','노랑'],['#00C853','초록']];
+  const COLORS=[['#CF3A20','빨강'],['#285FF4','파랑'],['#FDFB67','노랑'],['#F2AE3D','주황'],['#729B44','초록'],['#ADADAD','회색'],['#474747','진회색']];
   let on=false, strokes=[], cur=null, raf=0, hov=null, col=COLORS[0][0];
   const pal=$('#ptrPal');
   COLORS.forEach(function(c){
@@ -4785,9 +4785,10 @@ function enterGame(res){
       if(s.pts.length===1) cx.lineTo(s.pts[0].x+.1,s.pts[0].y);
       cx.stroke();
     });
-    if(hov){
-      cx.fillStyle=col; cx.strokeStyle=col==='#111111'?'#fff':'rgba(0,0,0,.45)'; cx.lineWidth=2;
-      cx.beginPath(); cx.arc(hov.x,hov.y,8,0,Math.PI*2); cx.fill(); cx.stroke();
+    /* 펜을 화면에 대고 쓰는 중에는 점을 안 보여요. 살짝 띄웠을 때만 작은 점으로 위치를 알려줘요 */
+    if(hov&&!cur){
+      cx.fillStyle=col; cx.strokeStyle=col==='#474747'?'#fff':'rgba(0,0,0,.35)'; cx.lineWidth=1;
+      cx.beginPath(); cx.arc(hov.x,hov.y,3,0,Math.PI*2); cx.fill(); cx.stroke();
     }
   }
   function loop(){ if(!raf) raf=requestAnimationFrame(draw); }
