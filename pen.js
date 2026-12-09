@@ -2,6 +2,7 @@
    - 오른쪽 아래 동그란 버튼으로 켜고 꺼요. 켜면 색 팔레트와 "지우기" 버튼이 나와요.
    - 애플펜슬로만 써져요. 손가락은 펜이 꺼진 것처럼 버튼을 누르고 스크롤해요.
    - 글씨는 "지우기"를 누르거나 펜을 끌 때까지 남아요.
+   - 동그라미 + 돼지꼬리를 그리면 동그라미 안이나 동그라미에 닿은 글씨만 지워져요.
    다른 페이지에 넣으려면 </body> 바로 앞에 <script src="(경로)/pen.js"></script> 한 줄만 추가하면 돼요. */
 (function(){
   'use strict';
@@ -100,7 +101,29 @@
     if(last&&last.cx&&last.end&&last.c===col&&performance.now()-last.end<250){ cur=last; cur.end=0; cur.cx=0; }
     else { cur={pts:[],end:0,c:col}; strokes.push(cur); }
   }
-  function end(){ if(cur){ cur.end=performance.now(); cur=null; } }
+  /* 지우기 표시: 동그라미를 그리고 끝에 돼지꼬리(작은 고리)를 붙이면, 동그라미에 겹치거나 안에 든 글씨가 지워져요.
+     동그라미가 아무 글씨에도 안 닿으면 그냥 그린 선으로 남아요. */
+  function lassoErase(s,all){
+    const P=s.pts; if(P.length<12) return null;
+    const R=[P[0]]; P.forEach(function(p){ const l=R[R.length-1]; if(Math.hypot(p.x-l.x,p.y-l.y)>=4) R.push(p); });
+    const n=R.length; if(n<14) return null;
+    function cr(a,b,c){ return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x); }
+    function hitSeg(a,b,c,d){ const d1=cr(c,d,a),d2=cr(c,d,b),d3=cr(a,b,c),d4=cr(a,b,d); return ((d1>0)!==(d2>0))&&((d3>0)!==(d4>0)); }
+    function area(q){ let t=0; for(let i=0;i<q.length;i++){ const a=q[i],b=q[(i+1)%q.length]; t+=a.x*b.y-b.x*a.y; } return Math.abs(t)/2; }
+    const loops=[];
+    for(let j=2;j<n-1;j++) for(let i=0;i<j-1;i++){ if(hitSeg(R[i],R[i+1],R[j],R[j+1])) loops.push({i:i,j:j,a:area(R.slice(i+1,j+1))}); }
+    let big=null; for(const L of loops){ if(L.a>=2500){ big=L; break; } }
+    if(!big) return null;
+    const tail=loops.some(function(L){ return L.i>=big.j&&L.a>=15&&L.a<big.a*0.3; });
+    if(!tail) return null;
+    const poly=R.slice(big.i+1,big.j+1);
+    function inside(p){ let c=false; for(let i=0,k=poly.length-1;i<poly.length;k=i++){ const a=poly[i],b=poly[k]; if(((a.y>p.y)!==(b.y>p.y))&&(p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)) c=!c; } return c; }
+    function near(p){ for(let i=0;i<poly.length;i++){ const a=poly[i],b=poly[(i+1)%poly.length],dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy; let t=l?((p.x-a.x)*dx+(p.y-a.y)*dy)/l:0; t=Math.max(0,Math.min(1,t)); if(Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)<6) return true; } return false; }
+    const gone=all.filter(function(o){ return o!==s&&o.pts.some(function(p){ return inside(p)||near(p); }); });
+    if(!gone.length) return null;
+    return all.filter(function(o){ return o!==s&&gone.indexOf(o)<0; });
+  }
+  function end(){ if(cur){ const s=cur; cur.end=performance.now(); cur=null; if(!s.cx){ const r=lassoErase(s,strokes); if(r) strokes=r; } } }
   function set(v){
     on=v; layer.hidden=!on; clr.hidden=!on; pal.hidden=!on; pal.classList.toggle('open',on);
     document.documentElement.classList.toggle('pen-on',on);
