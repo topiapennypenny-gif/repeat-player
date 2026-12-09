@@ -4499,6 +4499,47 @@ const PRAISE={
   normal:'{t}문제 중 {c}문제를 맞혔어요. 끝까지 해낸 {name} 학생, 멋져요!'
 };
 function fillMsg(m,v){ return m.replace(/\{(\w+)\}/g,function(_,k){ return v[k]!=null?v[k]:''; }); }
+/* 점수 전송: SCORE_URL(구글 Apps Script 웹앱 주소)이 비어 있으면 꺼져 있어요.
+   학생 이름은 보내지 않고 학생 식별값(k)만 보내요. 이름은 선생님 시트에서 연결해요. */
+const SCORE_URL='';
+function scoreOn(){
+  if(!/^https:\/\/script\.google\.com\//.test(SCORE_URL)) return false;
+  try{ if(localStorage.getItem('gr-scoretest')==='1') return true; }catch(e){}
+  return /(^|\.)github\.io$/.test(location.hostname);
+}
+function outGet(){ try{ const a=JSON.parse(localStorage.getItem('gr-outbox')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function outPut(a){ try{ localStorage.setItem('gr-outbox',JSON.stringify(a.slice(-60))); }catch(e){} }
+let outBusy=false;
+async function scoreFlush(){
+  if(outBusy||!scoreOn()) return;
+  outBusy=true;
+  try{
+    let q=outGet();
+    while(q.length){
+      const row=q[0];
+      try{
+        await fetch(SCORE_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(row),keepalive:true});
+      }catch(e){ break; }
+      q=outGet().filter(function(x){ return x.id!==row.id; });
+      outPut(q);
+    }
+  }finally{ outBusy=false; }
+}
+function scoreReport(c,t){
+  if(!scoreOn()||!me||!me.k||me.t) return;
+  let ul='';
+  try{
+    const U=UNITS[me.lv], R=revOf(me.lv,g.u);
+    ul=(U&&g.u&&U[g.u])||(R&&R.n)||'';
+  }catch(e){}
+  const q=outGet();
+  const id=me.k+':'+g.gid;
+  if(q.some(function(x){ return x.id===id; })) return;
+  q.push({id:id,k:me.k,lv:me.lv,u:g.u||0,ul:String(ul).slice(0,60),n:t,c:c,sc:Math.round(me.score*10)/10});
+  outPut(q);
+  scoreFlush();
+}
+setTimeout(scoreFlush,3000);
 function buildEnd(){
   const t=hist.length, c=hist.filter(function(x){return x.ok;}).length;
   const s=sLoad();
@@ -4521,6 +4562,7 @@ function buildEnd(){
     if(new Date().getMonth()===11&&!s.one.xmas) s.one.xmas=Date.now();
     sSave(s);
     nb=diffNew(bt,s,ob);
+    try{ scoreReport(c,t); }catch(e){}
   }
   countedGid=g.gid;
   const n=s.done;
