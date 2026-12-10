@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Color Code Finder</title>
-<meta name="claude:search" content="A 30 by 30 grid of 900 different colors arranged as a gradient, hue across and brightness down. Hovering or tapping a square pops up a 3cm swatch showing its six-digit hex color code and a name, either a real color name like Royal Blue or a poetic nickname like Misty Sunset, and the code is copied to the clipboard on tap. A matching-colors panel suggests analogous, complementary, triadic and other color schemes from the same chart. Works like a color picker or swatch chart.">
+<meta name="claude:search" content="A 36 by 40 grid of 1,440 different colors: 30 hues plus 6 neutrals across, and 10 brightness levels times 4 saturation levels (vivid, bright, soft, muted) down. Personal color season chips (spring, summer, autumn, winter tones) highlight matching colors. Hovering or tapping a square pops up a 3cm swatch showing its six-digit hex color code and a name, either a real color name like Royal Blue or a poetic nickname like Misty Sunset, and the code is copied to the clipboard on tap. A matching-colors panel suggests analogous, complementary, triadic and other color schemes from the same chart. Works like a color picker or swatch chart.">
 <style>
 /* VOICE: calm, tool-like; the colors are the show
    IDEA: a printer's swatch chart / paint chip board
@@ -23,17 +23,18 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter","Appl
 .wrap{max-width:1400px;margin:0 auto;padding:clamp(14px,2.4vw,28px) max(3vw,12px)}
 .main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 .side .info{margin-top:0}
-@media(min-width:1000px){.main{grid-template-columns:auto minmax(260px,340px);justify-content:center}.grid{width:min(calc(100vw - 6vw - 360px),calc(100vh - 130px),900px)!important}.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}.side .har{margin-top:12px}.side .sws{grid-template-columns:1fr}.side .hs{min-height:64px;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap}.side .hs b{min-width:5.2em}}
+@media(min-width:1000px){.main{grid-template-columns:auto minmax(260px,340px);justify-content:center}.grid{width:min(calc(100vw - 6vw - 360px),calc((100vh - 120px)*0.9),900px)!important}.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}.side .har{margin-top:12px}.side .sws{grid-template-columns:1fr}.side .hs{min-height:64px;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap}.side .hs b{min-width:5.2em}}
 h1{font-size:clamp(24px,3.4vw,34px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
 .hint{margin:0 0 16px;color:var(--sub);font-size:15px}
-.grid{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:0.5mm;background:var(--line);border:0.5mm solid var(--line);width:100%;aspect-ratio:1;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.grid{display:grid;grid-template-columns:repeat(36,minmax(0,1fr));gap:0.5mm;background:var(--line);border:0.5mm solid var(--line);width:100%;aspect-ratio:36/40;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .c{cursor:pointer;outline:none}
 .c.on{box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 3px #000}
-.pop{position:fixed;width:3cm;height:3cm;padding:6px;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 2px #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;pointer-events:none;opacity:0;transform:scale(.6);transition:opacity .12s,transform .12s;z-index:10}
+.pop{position:fixed;width:3cm;height:3cm;padding:5px;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 2px #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;pointer-events:none;opacity:0;transform:scale(.6);transition:opacity .12s,transform .12s;z-index:10}
 .pop.show{opacity:1;transform:scale(1)}
-.pop b{font:700 16px/1.1 "Inter",monospace;letter-spacing:.02em}
-.pop .kr{font:700 13px/1.2 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all}
+.pop b{font:700 15px/1.1 "Inter",monospace;letter-spacing:.02em}
+.pop .kr{font:700 12px/1.15 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all}
 .pop .en{font:500 11px/1.15 "Inter",sans-serif;opacity:.85}
+.pop .tg{font:600 10px/1.2 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;opacity:.9;word-break:keep-all}
 .pop small{font:600 11px/1.2 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;opacity:.85;min-height:13px}
 .info{margin-top:14px;display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 14px;border:1px solid var(--line);border-radius:12px}
 .info .sw{width:44px;height:44px;border-radius:8px;flex:none;background:var(--line)}
@@ -53,14 +54,24 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.05;margin:0 0 6px;text-wrap:ba
 .combo{margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:14px;color:var(--sub)}
 .combo button{font:600 14px/1 inherit;font-family:inherit;min-height:40px;padding:0 14px;border-radius:8px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
 .empty{color:var(--sub);font-size:15px;margin:4px 0}
+.flt{padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
+.flt h2{font-size:16px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.flt h2 button{font:600 13px/1 inherit;font-family:inherit;min-height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.fr{display:grid;grid-template-columns:2.6em repeat(4,minmax(0,1fr));gap:4px;align-items:center;margin-top:4px}
+.fr span{font-size:13px;font-weight:700;color:var(--sub)}
+.fr button{font:600 12px/1.1 inherit;font-family:inherit;min-height:36px;padding:2px 4px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;word-break:keep-all}
+.fr button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid.fl .c:not(.hit){opacity:.12}
+.flt p{margin:8px 0 0;font-size:12px;color:var(--sub)}
 .foot{margin-top:10px;font-size:14px;color:var(--sub);display:flex;flex-wrap:wrap;gap:6px 18px}
 </style>
 <div class="wrap">
   <h1>Color Code Finder</h1>
   <p class="hint">칸에 마우스를 올리거나 탭하면 색상 코드가 보여요. 탭(클릭)하면 코드가 자동 복사돼요.</p>
   <div class="main">
-  <div class="grid" id="grid" aria-label="900가지 색상 격자"></div>
+  <div class="grid" id="grid" aria-label="1,440가지 색상 격자"></div>
   <aside class="side">
+  <section class="flt"><h2>퍼스널 컬러로 보기 <button type="button" id="fAll">전체 보기</button></h2><div id="fRows"></div><p>색 자체의 온도·밝기·채도로 나눈 참고용이에요.</p></section>
   <div class="info"><div class="sw" id="sw"></div><div class="t"><b id="iName">색을 골라보세요</b><span id="iSub">칸을 누르면 이름과 코드가 여기 나와요</span></div></div>
   <section class="har">
     <h2>어울리는 색 추천</h2>
@@ -71,27 +82,59 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.05;margin:0 0 6px;text-wrap:ba
   </section>
   </aside>
   </div>
-  <div class="foot"><span>→ 가로: 색상 (빨강 → 보라)</span><span>↓ 세로: 밝기 (밝음 → 어두움)</span><span>실제 색 이름이 있는 색은 그 이름을, 나머지는 감성 닉네임을 붙였어요</span><span id="last"></span></div>
+  <div class="foot"><span>→ 가로: 색상 (빨강 → 보라) + 뉴트럴 6줄</span><span>↓ 세로: 밝기 10단계 × 채도 4단계 (비비드·브라이트·소프트·뮤트)</span><span>실제 색 이름이 있는 색은 그 이름을, 나머지는 감성 닉네임을 붙였어요</span><span id="last"></span></div>
 </div>
-<div class="pop" id="pop"><b id="hex"></b><span class="kr" id="kr"></span><span class="en" id="en"></span><small id="msg"></small></div>
+<div class="pop" id="pop"><b id="hex"></b><span class="kr" id="kr"></span><span class="en" id="en"></span><span class="tg" id="tg"></span><small id="msg"></small></div>
 <script>
 {
-const N=30,grid=document.getElementById('grid'),pop=document.getElementById('pop'),hexEl=document.getElementById('hex'),msg=document.getElementById('msg'),last=document.getElementById('last');
+const C=36,RN=40,N=C,grid=document.getElementById('grid'),pop=document.getElementById('pop'),hexEl=document.getElementById('hex'),msg=document.getElementById('msg'),last=document.getElementById('last');
 const toHex=(h,s,l)=>{s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return '#'+[0,8,4].map(n=>Math.round(f(n)*255).toString(16).padStart(2,'0')).join('').toUpperCase()};
-const cells=[],seen=new Set();
-for(let r=0;r<N;r++){for(let c=0;c<N;c++){
-  const h=c*12,l=93-r*(84/(N-1)),s=88-r*0.6;
-  let hex=toHex(h,s,l),bump=0;
-  while(seen.has(hex)){bump+=0.4;hex=toHex(h,s,l-bump)}
-  seen.add(hex);cells.push(hex);
+/* 세로 40줄 = 밝기 10단계 × 채도 4단계(비비드·브라이트·소프트·뮤트). 21번째 줄이 밝기 50% 비비드라 원색이 정확히 들어가요 */
+const CH=[100,78,50,24],CHN=['비비드','브라이트','소프트','뮤트'];
+const rowL=r=>r<=20?96-r*(46/20):50-(r-20)*(42/19);
+/* 가로 36줄 = 색상 30줄 + 뉴트럴 6줄 [이름, 영어, 색상각, 기본 채도, 온도] */
+const NEU=[['돌','Stone',0,0,'n'],['모래','Sand',35,12,'w'],['구름','Cloud',215,12,'c'],['리넨','Linen',35,40,'w'],['이끼','Moss',72,30,'w'],['커피','Coffee',24,45,'w']];
+const cells=[],meta=[],seen=new Set();
+for(let r=0;r<RN;r++){for(let c=0;c<C;c++){
+  const sub=r%4,l=rowL(r);let h,s;
+  let ll=l;if(c<30){h=c*12;s=CH[sub]}else{const q=NEU[c-30];h=q[2];s=q[3]*CH[sub]/100;if(c===30)ll=100-r*(100/(RN-1))}
+  let hex=toHex(h,s,ll),bump=0;
+  while(seen.has(hex)){bump+=0.4;hex=toHex(h,s,ll-bump)}
+  seen.add(hex);cells.push(hex);meta.push({h,s,l:ll,c,sub});
 }}
-const HUE=[['장미','Rose'],['동백','Camellia'],['노을','Sunset'],['감귤','Citrus'],['호박','Pumpkin'],['꿀','Honey'],['해바라기','Sunflower'],['레몬','Lemon'],['새싹','Sprout'],['풋사과','Green Apple'],['초원','Meadow'],['숲','Forest'],['대나무','Bamboo'],['박하','Mint'],['비취','Jade'],['석호','Lagoon'],['빙하','Glacier'],['바다','Ocean'],['하늘','Sky'],['물결','Wave'],['청금석','Lapis'],['수국','Hydrangea'],['제비꽃','Violet'],['라벤더','Lavender'],['포도','Grape'],['자두','Plum'],['난초','Orchid'],['모란','Peony'],['진달래','Azalea'],['체리','Cherry']];
-const MOOD=[['눈꽃','Snowy'],['안개 속','Misty'],['솜사탕','Cotton'],['아침','Morning'],['봄빛','Spring'],['햇살','Sunlit'],['꽃잎','Petal'],['비단','Silken'],['수채화','Watercolor'],['오후의','Afternoon'],['산들바람','Breezy'],['맑은','Clear'],['선명한','Vivid'],['한낮의','Midday'],['축제','Festival'],['열정의','Passionate'],['깊은','Deep'],['해질녘','Dusk'],['저녁','Evening'],['빗속','Rainy'],['그늘 속','Shaded'],['가을밤','Autumn Night'],['벨벳','Velvet'],['잉크빛','Inky'],['폭풍 속','Stormy'],['고요한','Silent'],['그림자','Shadow'],['한밤','Midnight'],['별 없는','Starless'],['칠흑','Pitch-dark']];
-const KNOWN=[['#4169E1','로열 블루','Royal Blue'],['#0F52BA','사파이어 블루','Sapphire Blue'],['#000080','네이비','Navy'],['#191970','미드나잇 블루','Midnight Blue'],['#0047AB','코발트 블루','Cobalt Blue'],['#007FFF','애저','Azure'],['#007BA7','세룰리안','Cerulean'],['#87CEEB','스카이 블루','Sky Blue'],['#40E0D0','터키석','Turquoise'],['#008080','틸','Teal'],['#00FFFF','아쿠아','Aqua'],['#4B0082','인디고','Indigo'],['#CCCCFF','페리윙클','Periwinkle'],['#E6E6FA','라벤더 미스트','Lavender Mist'],['#8F00FF','바이올렛','Violet'],['#9966CC','자수정','Amethyst'],['#8E4585','플럼','Plum'],['#DA70D6','오키드','Orchid'],['#FF00FF','마젠타','Magenta'],['#FF69B4','핫핑크','Hot Pink'],['#F4C2C2','베이비 핑크','Baby Pink'],['#E0115F','루비','Ruby'],['#DE3163','체리 레드','Cerise'],['#DC143C','크림슨','Crimson'],['#FF2400','스칼렛','Scarlet'],['#800020','버건디','Burgundy'],['#800000','마룬','Maroon'],['#722F37','와인','Wine'],['#FF6347','토마토','Tomato'],['#FF7F50','코랄','Coral'],['#FA8072','살몬','Salmon'],['#E2725B','테라코타','Terracotta'],['#B7410E','러스트','Rust'],['#7B3F00','초콜릿','Chocolate'],['#FFDAB9','피치','Peach'],['#F28500','탠저린','Tangerine'],['#FFBF00','앰버','Amber'],['#FFD700','골드','Gold'],['#FFDB58','머스타드','Mustard'],['#FFF44F','레몬 옐로','Lemon Yellow'],['#808000','올리브','Olive'],['#7FFF00','샤르트뢰즈','Chartreuse'],['#32CD32','라임 그린','Lime Green'],['#98FF98','민트 그린','Mint Green'],['#50C878','에메랄드','Emerald'],['#228B22','포레스트 그린','Forest Green'],['#00A86B','제이드','Jade'],['#013220','다크 그린','Dark Green']];
+const HUE=[['장미','Rose'],['동백','Camellia'],['노을','Sunset'],['감귤','Citrus'],['호박','Pumpkin'],['꿀','Honey'],['해바라기','Sunflower'],['레몬','Lemon'],['새싹','Sprout'],['풋사과','Green Apple'],['초원','Meadow'],['숲','Forest'],['대나무','Bamboo'],['박하','Mint'],['비취','Jade'],['석호','Lagoon'],['빙하','Glacier'],['바다','Ocean'],['하늘','Sky'],['물결','Wave'],['청금석','Lapis'],['수국','Hydrangea'],['제비꽃','Violet'],['라벤더','Lavender'],['포도','Grape'],['자두','Plum'],['난초','Orchid'],['모란','Peony'],['진달래','Azalea'],['체리','Cherry']].concat(NEU.map(q=>[q[0],q[1]]));
+const MOOD=[['눈부신','Dazzling'],['햇살','Sunlit'],['솜사탕','Cotton'],['눈꽃','Snowy'],
+ ['봄빛','Spring'],['아침','Morning'],['꽃잎','Petal'],['안개 속','Misty'],
+ ['축제','Festival'],['맑은','Clear'],['비단','Silken'],['새벽','Dawn'],
+ ['선명한','Vivid'],['산들바람','Breezy'],['수채화','Watercolor'],['빛바랜','Faded'],
+ ['열정의','Passionate'],['생기 있는','Lively'],['부드러운','Soft'],['먼지 낀','Dusty'],
+ ['한낮의','Midday'],['상큼한','Fresh'],['포근한','Cozy'],['빈티지','Vintage'],
+ ['깊은','Deep'],['해질녘','Dusk'],['차분한','Calm'],['비 온 뒤','After-rain'],
+ ['벨벳','Velvet'],['저녁','Evening'],['가을밤','Autumn Night'],['빗속','Rainy'],
+ ['잉크빛','Inky'],['폭풍 속','Stormy'],['고요한','Silent'],['그림자','Shadow'],
+ ['한밤','Midnight'],['별 없는','Starless'],['칠흑','Pitch-dark'],['그을린','Smoky']];
+const KNOWN=[['#FF0000','원색 빨강','Pure Red'],['#FFFF00','원색 노랑','Pure Yellow'],['#00FF00','원색 초록','Pure Green'],['#0000FF','원색 파랑','Pure Blue'],['#00FFFF','시안','Cyan'],['#FF00FF','마젠타','Magenta'],['#FFFFFF','화이트','White'],['#000000','블랙','Black'],['#808080','그레이','Gray'],['#36454F','차콜','Charcoal'],['#F5F5DC','베이지','Beige'],['#C3B091','카키','Khaki'],['#C19A6B','카멜','Camel'],['#483C32','토프','Taupe'],['#FFFDD0','크림','Cream'],['#B2AC88','세이지','Sage'],['#D8A7B1','더스티 로즈','Dusty Rose'],['#E0B0FF','모브','Mauve'],['#4169E1','로열 블루','Royal Blue'],['#0F52BA','사파이어 블루','Sapphire Blue'],['#000080','네이비','Navy'],['#191970','미드나잇 블루','Midnight Blue'],['#0047AB','코발트 블루','Cobalt Blue'],['#007FFF','애저','Azure'],['#007BA7','세룰리안','Cerulean'],['#87CEEB','스카이 블루','Sky Blue'],['#40E0D0','터키석','Turquoise'],['#008080','틸','Teal'],['#4B0082','인디고','Indigo'],['#CCCCFF','페리윙클','Periwinkle'],['#E6E6FA','라벤더 미스트','Lavender Mist'],['#8F00FF','바이올렛','Violet'],['#9966CC','자수정','Amethyst'],['#8E4585','플럼','Plum'],['#DA70D6','오키드','Orchid'],['#FF69B4','핫핑크','Hot Pink'],['#F4C2C2','베이비 핑크','Baby Pink'],['#E0115F','루비','Ruby'],['#DE3163','체리 레드','Cerise'],['#DC143C','크림슨','Crimson'],['#FF2400','스칼렛','Scarlet'],['#800020','버건디','Burgundy'],['#800000','마룬','Maroon'],['#722F37','와인','Wine'],['#FF6347','토마토','Tomato'],['#FF7F50','코랄','Coral'],['#FA8072','살몬','Salmon'],['#E2725B','테라코타','Terracotta'],['#B7410E','러스트','Rust'],['#7B3F00','초콜릿','Chocolate'],['#FFDAB9','피치','Peach'],['#F28500','탠저린','Tangerine'],['#FFBF00','앰버','Amber'],['#FFD700','골드','Gold'],['#FFDB58','머스타드','Mustard'],['#FFF44F','레몬 옐로','Lemon Yellow'],['#808000','올리브','Olive'],['#7FFF00','샤르트뢰즈','Chartreuse'],['#32CD32','라임 그린','Lime Green'],['#98FF98','민트 그린','Mint Green'],['#50C878','에메랄드','Emerald'],['#228B22','포레스트 그린','Forest Green'],['#00A86B','제이드','Jade'],['#013220','다크 그린','Dark Green']];
 const rgb=hx=>[1,3,5].map(i=>parseInt(hx.slice(i,i+2),16));
 const dist=(a,b)=>{const x=rgb(a),y=rgb(b);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])};
-const names=cells.map((_,i)=>{const r=Math.floor(i/N),c=i%N;return {kr:`${MOOD[r][0]} ${HUE[c][0]}`,en:`${MOOD[r][1]} ${HUE[c][1]}`}});
-for(const [hx,kr,en] of KNOWN){let best=-1,bd=1e9;cells.forEach((c,i)=>{const d=dist(hx,c);if(d<bd){bd=d;best=i}});if(bd<45&&!names[best].real)names[best]={kr,en,real:true}}
+const names=cells.map((_,i)=>{const r=Math.floor(i/C),c=i%C;return {kr:`${MOOD[r][0]} ${HUE[c][0]}`,en:`${MOOD[r][1]} ${HUE[c][1]}`}});
+for(const [hx,kr,en] of KNOWN){let best=-1,bd=1e9;cells.forEach((c,i)=>{const d=dist(hx,c);if(d<bd){bd=d;best=i}});if(bd<40&&!names[best].real)names[best]={kr,en,real:true}}
+/* 퍼스널 컬러 태그: 색 자체의 온도·밝기·채도로 추정한 참고용이에요 */
+const TONES=[['봄',['페일','라이트','브라이트','비비드']],['여름',['페일','라이트','브라이트','뮤트']],['가을',['뮤트','스트롱','딥','다크']],['겨울',['비비드','클리어','딥','다크']]];
+function tagOf(m){
+  let warm,trueT;
+  if(m.c>=30){const t=NEU[m.c-30][4];warm=t==='w';trueT=t!=='n'&&m.s>=15}
+  else{const h=m.h;warm=h>=10&&h<150;trueT=(h>=20&&h<=70)||(h>=190&&h<=290)}
+  const L=m.l,S=m.s;let t;
+  if(warm){
+    if(L<45)t=L<20?'가을 다크':L<32?'가을 딥':S>=50?'가을 스트롱':'가을 뮤트';
+    else if(L>=80)t='봄 페일';else if(S<40)t='가을 뮤트';else if(L>=65)t='봄 라이트';else if(S>=90)t='봄 비비드';else t='봄 브라이트';
+  }else{
+    if(L<45)t=L<20?'겨울 다크':(S<40&&L>=32)?'여름 뮤트':'겨울 딥';
+    else if(L>=80)t='여름 페일';else if(S<40)t='여름 뮤트';else if(L>=65)t='여름 라이트';else if(S>=90)t='겨울 비비드';else if(S>=70)t='겨울 클리어';else t='여름 브라이트';
+  }
+  return {tone:t,tn:trueT?'트루':'뉴트럴',gm:S>=60?'글로시':'매트'};
+}
+const tags=meta.map(tagOf);
 grid.innerHTML=cells.map((hx,i)=>`<div class="c" data-i="${i}" style="background:${hx}" role="button" tabindex="-1" aria-label="${hx} ${names[i].kr}"></div>`).join('');
 const lum=hx=>{const v=[1,3,5].map(i=>parseInt(hx.slice(i,i+2),16)/255).map(x=>x<=.03928?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]};
 let cur=null,hideT;
@@ -101,7 +144,7 @@ function show(el,note){
   pop.style.background=hx;pop.style.color=lum(hx)>.35?'#111':'#fff';
   const nm=names[+el.dataset.i];
   hexEl.textContent=hx;document.getElementById('kr').textContent=nm.kr;document.getElementById('en').textContent=nm.en;msg.textContent=note||'';
-  document.getElementById('sw').style.background=hx;document.getElementById('iName').textContent=nm.kr+' · '+nm.en;document.getElementById('iSub').textContent=hx+(nm.real?' · 실제 색 이름':' · 감성 닉네임');
+  document.getElementById('sw').style.background=hx;document.getElementById('iName').textContent=nm.kr+' · '+nm.en;const tg=tags[+el.dataset.i];document.getElementById('tg').textContent=tg.tone+' · '+tg.tn+' · '+tg.gm;document.getElementById('iSub').textContent=hx+' · '+tg.tone+' · '+tg.tn+' · '+tg.gm+(nm.real?' · 실제 색 이름':'');
   const b=el.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight,m=8;
   let x=b.left+b.width/2-pw/2,y=b.top-ph-10;
   if(y<m)y=b.bottom+10;
@@ -129,7 +172,7 @@ const TYPES=[
   ['split','분할 보색','Split','보색보다 부드러운 대비',(r,c)=>[[r,c],[r,c+13],[r,c+17]]],
   ['tri','삼각 배색','Triadic','세 색이 균형 있게 — 발랄해요',(r,c)=>[[r,c],[r,c+10],[r,c+20]]],
   ['sq','사각 배색','Square','네 색 — 화려하고 신나요',(r,c)=>[[r,c],[r,c+7],[r,c+15],[r,c+22]]],
-  ['mono','단색 조합','Monochromatic','같은 색, 밝기만 다르게 — 깔끔해요',(r,c)=>{const n=monoN;let a=Math.floor((n-1)/2);while(r-3*a<0)a--;while(r+3*(n-1-a)>N-1)a++;return Array.from({length:n},(_,k)=>[r+3*(k-a),c])}]];
+  ['mono','단색 조합','Monochromatic','같은 색, 밝기만 다르게 — 깔끔해요',(r,c)=>{const n=monoN;let a=Math.floor((n-1)/2);while(r-4*a<0)a--;while(r+4*(n-1-a)>RN-1)a++;return Array.from({length:n},(_,k)=>[r+4*(k-a),c])}]];
 let monoN=3;
 let type='ana',sel=null;
 const tabs=document.getElementById('tabs'),swsEl=document.getElementById('sws'),combo=document.getElementById('combo');
@@ -141,15 +184,24 @@ tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
 function renderHar(){
   document.querySelectorAll('.c.pick').forEach(x=>x.classList.remove('pick'));
   if(sel===null)return;
-  const t=TYPES.find(x=>x[0]===type),r=Math.floor(sel/N),c=sel%N;
-  const idx=t[4](r,c).map(([rr,cc])=>rr*N+((cc%N)+N)%N);
-  swsEl.innerHTML=`<p class="empty" style="margin-bottom:8px">${t[3]}</p><div class="sws">`+idx.map(i=>`<button type="button" class="hs${i===sel?' base':''}" data-i="${i}" style="background:${cells[i]};color:${lum(cells[i])>.35?'#111':'#fff'}"><b>${cells[i]}</b><span>${names[i].kr}</span><i>${names[i].en}</i></button>`).join('')+'</div>';
+  const t=TYPES.find(x=>x[0]===type),r=Math.floor(sel/C),c0=sel%C;
+  const NH=[null,3,18,3,6,2];let note='';
+  if(c0===30&&type!=='mono'){note='회색은 어떤 색과도 잘 어울려요. 단색 조합으로 밝기를 골라보세요.'}
+  const c=c0>=30?(NH[c0-30]??0):c0;
+  let idx=(c0===30&&type!=='mono')?[sel]:t[4](r,c).map(([rr,cc])=>rr*C+(c0>=30&&type==='mono'?c0:((cc%30)+30)%30));
+  if(c0>=30&&type!=='mono'&&c0!==30)idx=idx.map(i=>i%C===c?sel:i);
+  swsEl.innerHTML=`<p class="empty" style="margin-bottom:8px">${note||t[3]}</p><div class="sws">`+idx.map(i=>`<button type="button" class="hs${i===sel?' base':''}" data-i="${i}" style="background:${cells[i]};color:${lum(cells[i])>.35?'#111':'#fff'}"><b>${cells[i]}</b><span>${names[i].kr}</span><i>${names[i].en}</i></button>`).join('')+'</div>';
   idx.forEach(i=>grid.children[i].classList.add('pick'));
   const txt=idx.map(i=>names[i].kr).join(' + ');
   combo.innerHTML='';const s=document.createElement('span');s.textContent=txt;const b=document.createElement('button');b.type='button';b.textContent='조합 복사';
   b.addEventListener('click',async()=>{const r=await copy(txt+'\n'+idx.map(i=>cells[i]).join(', '));b.textContent=r==='복사됨!'?'복사됨!':'복사 안 됨';setTimeout(()=>b.textContent='조합 복사',1500)});
   combo.append(s,b);
 }
+const fRows=document.getElementById('fRows'),fAll=document.getElementById('fAll');let fTone=null;
+fRows.innerHTML=TONES.map(([sea,arr])=>`<div class="fr"><span>${sea}</span>`+arr.map(a=>`<button type="button" data-f="${sea} ${a}" aria-pressed="false">${a}</button>`).join('')+'</div>').join('');
+function applyF(){grid.classList.toggle('fl',!!fTone);tags.forEach((t,i)=>grid.children[i].classList.toggle('hit',t.tone===fTone));for(const b of fRows.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.f===fTone)}
+fRows.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fTone=fTone===b.dataset.f?null:b.dataset.f;applyF()});
+fAll.addEventListener('click',()=>{fTone=null;applyF()});
 swsEl.addEventListener('click',async e=>{const b=e.target.closest('.hs');if(!b)return;const i=+b.dataset.i;const r=await copy(cells[i]);const tag=b.querySelector('i'),old=names[i].en;tag.textContent=r;setTimeout(()=>tag.textContent=old,1200)});
 addEventListener('scroll',()=>{if(pop.classList.contains('show'))hide()},{passive:true});
 }
