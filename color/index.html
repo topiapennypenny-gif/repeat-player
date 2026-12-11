@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Color Code Finder</title>
-<meta name="claude:search" content="A 30 by 30 grid of 900 different colors arranged as a gradient, hue across and brightness down. Hovering or tapping a square pops up a 3cm swatch showing its six-digit hex color code and a name, either a real color name like Royal Blue or a poetic nickname like Misty Sunset, and the code is copied to the clipboard on tap. A matching-colors panel suggests analogous, complementary, triadic and other color schemes from the same chart. Works like a color picker or swatch chart.">
+<meta name="claude:search" content="A 30 by 30 grid of 900 different colors arranged as a gradient, hue across and brightness down. Hovering or tapping a square pops up a 3cm swatch showing its six-digit hex color code and a name, either a real color name like Royal Blue or a poetic nickname like Misty Sunset, and the code is copied to the clipboard on tap. A matching-colors panel suggests analogous, complementary, triadic and other color schemes from the same chart. A color wheel mode lets you drag to pick any of millions of colors, adjust brightness, or type a hex code. Works like a color picker or swatch chart.">
 <style>
 /* VOICE: calm, tool-like; the colors are the show
    IDEA: a printer's swatch chart / paint chip board
@@ -23,7 +23,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter","Appl
 .wrap{max-width:1400px;margin:0 auto;padding:clamp(14px,2.4vw,28px) max(3vw,12px)}
 .main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 .side .info{margin-top:0}
-@media(min-width:1000px){.main{grid-template-columns:auto minmax(260px,340px);justify-content:center}.grid{width:min(calc(100vw - 6vw - 360px),calc(100vh - 130px),900px)!important}.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}.side .har{margin-top:12px}.side .sws{grid-template-columns:1fr}.side .hs{min-height:64px;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap}.side .hs b{min-width:5.2em}}
+@media(min-width:1000px){.main{grid-template-columns:auto minmax(260px,340px);justify-content:center}.left{width:min(calc(100vw - 6vw - 360px),calc(100vh - 190px),900px)}.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}.side .har{margin-top:12px}.side .sws{grid-template-columns:1fr}.side .hs{min-height:64px;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap}.side .hs b{min-width:5.2em}}
 h1{font-size:clamp(24px,3.4vw,34px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
 .hint{margin:0 0 16px;color:var(--sub);font-size:15px}
 .grid{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:0.5mm;background:var(--line);border:0.5mm solid var(--line);width:100%;aspect-ratio:1;touch-action:manipulation;user-select:none;-webkit-user-select:none}
@@ -54,12 +54,45 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.05;margin:0 0 6px;text-wrap:ba
 .combo button{font:600 14px/1 inherit;font-family:inherit;min-height:40px;padding:0 14px;border-radius:8px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
 .empty{color:var(--sub);font-size:15px;margin:4px 0}
 .foot{margin-top:10px;font-size:14px;color:var(--sub);display:flex;flex-wrap:wrap;gap:6px 18px}
+[hidden]{display:none!important}
+.modes{margin-bottom:12px}
+.wheelp{display:flex;flex-direction:column;gap:14px}
+.wheelbox{position:relative;width:min(100%,calc(100vh - 300px));min-width:min(100%,300px);margin:0 auto;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 .5mm var(--line);touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.wheelbox canvas{display:block;width:100%;height:100%;border-radius:50%}
+.mark{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #000,0 3px 10px rgba(0,0,0,.45);pointer-events:none}
+.wctl{display:flex;flex-direction:column;gap:12px;width:min(100%,560px);margin:0 auto}
+.wl{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--sub)}.wl span{flex:none}
+.vr{-webkit-appearance:none;appearance:none;flex:1;height:30px;margin:0;background:transparent;cursor:pointer}
+.vr::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(90deg,#000,var(--vc,#fff));box-shadow:0 0 0 1px var(--line)}
+.vr::-moz-range-track{height:14px;border-radius:7px;background:linear-gradient(90deg,#000,var(--vc,#fff));box-shadow:0 0 0 1px var(--line)}
+.vr::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-7px;border-radius:50%;background:#fff;border:3px solid #111;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.vr::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #111;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.wrow{display:flex;gap:8px}
+.hexin{flex:1;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 16px/1 "Inter",monospace;text-transform:uppercase;letter-spacing:.04em}
+.wrow button{flex:none;font:600 14px/1 "Inter","Apple SD Gothic Neo","Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+.wnote{margin:0;font-size:13px;color:var(--sub)}
+.filters{margin:12px 0 0}
+.filters button{display:inline-flex;align-items:center}
+.dots{display:inline-flex;gap:2px;margin-right:7px}
+.dots i{display:block;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
 </style>
 <div class="wrap">
   <h1>Color Code Finder</h1>
-  <p class="hint">칸에 마우스를 올리거나 탭하면 색상 코드가 보여요. 탭(클릭)하면 코드가 자동 복사돼요.</p>
+  <p class="hint">색상표 칸을 탭하거나, 컬러 휠에서 더 많은 색 중에 골라보세요. 탭(클릭)하면 코드가 자동 복사돼요.</p>
   <div class="main">
+  <div class="left">
+  <div class="tabs modes" id="modes"><button type="button" data-m="grid" aria-pressed="true">색상표 <small>900색</small></button><button type="button" data-m="wheel" aria-pressed="false">컬러 휠 <small>더 많은 색</small></button></div>
   <div class="grid" id="grid" aria-label="900가지 색상 격자"></div>
+  <div class="tabs filters gridonly" id="filters" aria-label="색상 필터"></div>
+  <div class="wheelp" id="wheelp" hidden>
+    <div class="wheelbox" id="wbox" aria-label="컬러 휠 — 드래그해서 색 고르기"><canvas id="wheel" width="520" height="520"></canvas><div class="mark" id="mark"></div></div>
+    <div class="wctl">
+      <label class="wl"><span>어둡게</span><input type="range" class="vr" id="vr" min="0" max="100" value="90" aria-label="밝기"><span>밝게</span></label>
+      <div class="wrow"><input id="hexin" class="hexin" maxlength="7" spellcheck="false" autocomplete="off" aria-label="색상 코드 입력"><button type="button" id="wcopy">코드 복사</button></div>
+      <p class="wnote">휠을 드래그해서 색을 고르고 손을 떼면 코드가 복사돼요. 가운데는 흰색(또는 회색), 바깥쪽일수록 진한 색이에요. 코드를 직접 입력해도 돼요.</p>
+    </div>
+  </div>
+  </div>
   <aside class="side">
   <div class="info"><div class="sw" id="sw"></div><div class="t"><b id="iName">색을 골라보세요</b><span id="iSub">칸을 누르면 이름과 코드가 여기 나와요</span></div></div>
   <section class="har">
@@ -71,7 +104,7 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.05;margin:0 0 6px;text-wrap:ba
   </section>
   </aside>
   </div>
-  <div class="foot"><span>→ 가로: 색상 (빨강 → 보라)</span><span>↓ 세로: 밝기 (밝음 → 어두움)</span><span>실제 색 이름이 있는 색은 그 이름을, 나머지는 감성 닉네임을 붙였어요</span><span id="last"></span></div>
+  <div class="foot"><span class="gridonly">→ 가로: 색상 (빨강 → 보라)</span><span class="gridonly">↓ 세로: 밝기 (밝음 → 어두움)</span><span id="fnote">실제 색 이름이 있는 색은 그 이름을, 나머지는 감성 닉네임을 붙였어요</span><span id="last"></span></div>
 </div>
 <div class="pop" id="pop"><b id="hex"></b><span class="kr" id="kr"></span><span class="en" id="en"></span><small id="msg"></small></div>
 <script>
@@ -91,7 +124,9 @@ const KNOWN=[['#4169E1','로열 블루','Royal Blue'],['#0F52BA','사파이어 �
 const rgb=hx=>[1,3,5].map(i=>parseInt(hx.slice(i,i+2),16));
 const dist=(a,b)=>{const x=rgb(a),y=rgb(b);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])};
 const names=cells.map((_,i)=>{const r=Math.floor(i/N),c=i%N;return {kr:`${MOOD[r][0]} ${HUE[c][0]}`,en:`${MOOD[r][1]} ${HUE[c][1]}`}});
+const nick=names.map(n=>({kr:n.kr,en:n.en}));
 for(const [hx,kr,en] of KNOWN){let best=-1,bd=1e9;cells.forEach((c,i)=>{const d=dist(hx,c);if(d<bd){bd=d;best=i}});if(bd<45&&!names[best].real)names[best]={kr,en,real:true}}
+const baseCells=cells.slice(),baseNames=names.slice();
 grid.innerHTML=cells.map((hx,i)=>`<div class="c" data-i="${i}" style="background:${hx}" role="button" tabindex="-1" aria-label="${hx} ${names[i].kr}"></div>`).join('');
 const lum=hx=>{const v=[1,3,5].map(i=>parseInt(hx.slice(i,i+2),16)/255).map(x=>x<=.03928?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]};
 let cur=null,hideT;
@@ -118,7 +153,7 @@ grid.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const 
 grid.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});
 grid.addEventListener('click',async e=>{
   const el=e.target.closest('.c');if(!el)return;
-  const hx=cells[+el.dataset.i];show(el,'복사 중…');sel=+el.dataset.i;renderHar();
+  const hx=cells[+el.dataset.i];show(el,'복사 중…');sel=+el.dataset.i;gridDirty=true;renderHar();
   const r=await copy(hx);if(cur===el)msg.textContent=r;
   if(r==='복사됨!')last.textContent='마지막 복사: '+hx+' ('+names[+el.dataset.i].kr+')';
 });
@@ -131,26 +166,141 @@ const TYPES=[
   ['sq','사각 배색','Square','네 색 — 화려하고 신나요',(r,c)=>[[r,c],[r,c+7],[r,c+15],[r,c+22]]],
   ['mono','단색 조합','Monochromatic','같은 색, 밝기만 다르게 — 깔끔해요',(r,c)=>{const n=monoN;let a=Math.floor((n-1)/2);while(r-3*a<0)a--;while(r+3*(n-1-a)>N-1)a++;return Array.from({length:n},(_,k)=>[r+3*(k-a),c])}]];
 let monoN=3;
-let type='ana',sel=null;
+let type='ana',sel=null,mode='grid',gridDirty=false;
 const tabs=document.getElementById('tabs'),swsEl=document.getElementById('sws'),combo=document.getElementById('combo');
 tabs.innerHTML=TYPES.map(t=>`<button type="button" data-t="${t[0]}" aria-pressed="${t[0]===type}">${t[1]} <small>${t[2]}</small></button>`).join('');
 const cnt=document.getElementById('cnt');
 cnt.insertAdjacentHTML('beforeend',[2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-pressed="${n===monoN}">${n}</button>`).join(''));
 cnt.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;monoN=+b.dataset.n;for(const x of cnt.querySelectorAll('button'))x.setAttribute('aria-pressed',+x.dataset.n===monoN);renderHar()});
 tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;type=b.dataset.t;for(const x of tabs.children)x.setAttribute('aria-pressed',x.dataset.t===type);cnt.hidden=type!=='mono';renderHar()});
+/* ---- 색 계산 도구 (휠용) ---- */
+const hsvHex=(h,s,v)=>{const l=v*(1-s/2),sl=(l===0||l===1)?0:(v-l)/Math.min(l,1-l);return toHex(h,sl*100,l*100)};
+function hexHsv(hx){const [r,g,b]=rgb(hx).map(x=>x/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){if(mx===r)h=((g-b)/d+6)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60}return [h,mx?d/mx:0,mx]}
+function hexHsl(hx){const [r,g,b]=rgb(hx).map(x=>x/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,l=(mx+mn)/2;let h=0,s=0;if(d){s=d/(1-Math.abs(2*l-1));if(mx===r)h=((g-b)/d+6)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60}return [h,s*100,l*100]}
+function nameOf(hx){
+  const i=baseCells.indexOf(hx);if(i>=0)return baseNames[i];
+  let bk=null,bd=1e9;for(const k of KNOWN){const d=dist(hx,k[0]);if(d<bd){bd=d;bk=k}}
+  if(bd<36)return {kr:bk[1],en:bk[2],real:true,near:true};
+  let best=0;bd=1e9;baseCells.forEach((c,j)=>{const d=dist(hx,c);if(d<bd){bd=d;best=j}});
+  return {...baseNames[best],near:true};
+}
+function setInfo(hx,nm){
+  document.getElementById('sw').style.background=hx;
+  document.getElementById('iName').textContent=nm.kr+' · '+nm.en;
+  document.getElementById('iSub').textContent=hx+' · '+(nm.real?'실제 색 이름':'감성 닉네임')+(nm.near?' (가까운 이름)':'');
+}
+/* ---- 어울리는 색 추천 (색상표 / 휠 공통) ---- */
+const EMPTY='<p class="empty">격자에서 색을 하나 누르면 그 색과 어울리는 조합이 여기 나와요.</p>';
+const WOFF={ana:[-30,0,30],comp:[0,180],split:[0,150,210],tri:[0,120,240],sq:[0,90,180,270]};
+function harmonyList(){
+  if(mode==='grid'){
+    if(sel===null)return null;
+    const t=TYPES.find(x=>x[0]===type),r=Math.floor(sel/N),c=sel%N;
+    return t[4](r,c).map(([rr,cc])=>rr*N+((cc%N)+N)%N).map(i=>({hex:cells[i],nm:names[i],base:i===sel,i}));
+  }
+  const [H,S,L]=hexHsl(curHex);
+  if(type==='mono'){
+    const n=monoN,step=14;let a=Math.floor((n-1)/2);
+    while(L-step*a<8&&a>-n)a--;
+    while(L+step*(n-1-a)>94&&a<n)a++;
+    return Array.from({length:n},(_,k)=>{const hx=k===a?curHex:toHex(H,S,Math.max(3,Math.min(97,L+step*(k-a))));return {hex:hx,nm:nameOf(hx),base:k===a}});
+  }
+  return WOFF[type].map(off=>{const hx=off===0?curHex:toHex((H+off+360)%360,S,L);return {hex:hx,nm:nameOf(hx),base:off===0}});
+}
 function renderHar(){
   document.querySelectorAll('.c.pick').forEach(x=>x.classList.remove('pick'));
-  if(sel===null)return;
-  const t=TYPES.find(x=>x[0]===type),r=Math.floor(sel/N),c=sel%N;
-  const idx=t[4](r,c).map(([rr,cc])=>rr*N+((cc%N)+N)%N);
-  swsEl.innerHTML=`<p class="empty" style="margin-bottom:8px">${t[3]}</p><div class="sws">`+idx.map(i=>`<button type="button" class="hs${i===sel?' base':''}" data-i="${i}" style="background:${cells[i]};color:${lum(cells[i])>.35?'#111':'#fff'}"><b>${cells[i]}</b><span>${names[i].kr}</span><i>${names[i].en}</i></button>`).join('')+'</div>';
-  idx.forEach(i=>grid.children[i].classList.add('pick'));
-  const txt=idx.map(i=>names[i].kr).join(' + ');
+  const list=harmonyList();
+  if(!list){swsEl.innerHTML=EMPTY;combo.innerHTML='';return}
+  const desc=TYPES.find(x=>x[0]===type)[3];
+  swsEl.innerHTML=`<p class="empty" style="margin-bottom:8px">${desc}</p><div class="sws">`+list.map(o=>`<button type="button" class="hs${o.base?' base':''}" data-hex="${o.hex}" style="background:${o.hex};color:${lum(o.hex)>.35?'#111':'#fff'}"><b>${o.hex}</b><span>${o.nm.kr}</span><i>${o.nm.en}</i></button>`).join('')+'</div>';
+  if(mode==='grid')list.forEach(o=>grid.children[o.i].classList.add('pick'));
+  const txt=list.map(o=>o.nm.kr).join(' + ');
   combo.innerHTML='';const s=document.createElement('span');s.textContent=txt;const b=document.createElement('button');b.type='button';b.textContent='조합 복사';
-  b.addEventListener('click',async()=>{const r=await copy(txt+'\n'+idx.map(i=>cells[i]).join(', '));b.textContent=r==='복사됨!'?'복사됨!':'복사 안 됨';setTimeout(()=>b.textContent='조합 복사',1500)});
+  b.addEventListener('click',async()=>{const r=await copy(txt+'\n'+list.map(o=>o.hex).join(', '));b.textContent=r==='복사됨!'?'복사됨!':'복사 안 됨';setTimeout(()=>b.textContent='조합 복사',1500)});
   combo.append(s,b);
 }
-swsEl.addEventListener('click',async e=>{const b=e.target.closest('.hs');if(!b)return;const i=+b.dataset.i;const r=await copy(cells[i]);const tag=b.querySelector('i'),old=names[i].en;tag.textContent=r;setTimeout(()=>tag.textContent=old,1200)});
+swsEl.addEventListener('click',async e=>{const b=e.target.closest('.hs');if(!b)return;const r=await copy(b.dataset.hex);const tag=b.querySelector('i'),old=tag.textContent;tag.textContent=r;setTimeout(()=>tag.textContent=old,1200)});
+/* ---- 컬러 휠 ---- */
+const modesEl=document.getElementById('modes'),wheelp=document.getElementById('wheelp'),wbox=document.getElementById('wbox'),wcv=document.getElementById('wheel'),wmark=document.getElementById('mark'),vr=document.getElementById('vr'),hexin=document.getElementById('hexin'),wcopy=document.getElementById('wcopy');
+let wh=215,ws=.7,wv=.9,curHex=hsvHex(215,.7,.9),dragging=false;
+function drawWheel(){
+  const W=wcv.width,ctx=wcv.getContext('2d'),img=ctx.createImageData(W,W),d=img.data,R=W/2,v=wv;
+  for(let y=0;y<W;y++){for(let x=0;x<W;x++){
+    const dx=x+.5-R,dy=y+.5-R,ds=Math.hypot(dx,dy);if(ds>R)continue;
+    const h=((Math.atan2(dx,-dy)*180/Math.PI+360)%360)/60,s=Math.min(ds/R,1),i=Math.floor(h)%6,f=h-Math.floor(h),p=v*(1-s),q=v*(1-s*f),t=v*(1-s*(1-f));
+    let r,g,b;switch(i){case 0:r=v;g=t;b=p;break;case 1:r=q;g=v;b=p;break;case 2:r=p;g=v;b=t;break;case 3:r=p;g=q;b=v;break;case 4:r=t;g=p;b=v;break;default:r=v;g=p;b=q}
+    const o=(y*W+x)*4;d[o]=r*255;d[o+1]=g*255;d[o+2]=b*255;d[o+3]=Math.min(255,(R-ds)*255);
+  }}
+  ctx.putImageData(img,0,0);
+}
+function applyWheel(keepHex,fromInput){
+  if(!keepHex)curHex=hsvHex(wh,ws,wv);
+  const th=wh*Math.PI/180;
+  wmark.style.left=(50+50*ws*Math.sin(th))+'%';wmark.style.top=(50-50*ws*Math.cos(th))+'%';wmark.style.background=curHex;
+  vr.style.setProperty('--vc',hsvHex(wh,ws,1));vr.value=Math.round(wv*100);
+  if(!fromInput)hexin.value=curHex;
+  setInfo(curHex,nameOf(curHex));
+  renderHar();
+}
+function wheelAt(e){
+  const b=wbox.getBoundingClientRect(),dx=e.clientX-(b.left+b.width/2),dy=e.clientY-(b.top+b.height/2);
+  wh=(Math.atan2(dx,-dy)*180/Math.PI+360)%360;ws=Math.min(Math.hypot(dx,dy)/(b.width/2),1);applyWheel(false,false);
+}
+async function copyWheel(){
+  const r=await copy(curHex);wcopy.textContent=r;setTimeout(()=>wcopy.textContent='코드 복사',1500);
+  if(r==='복사됨!')last.textContent='마지막 복사: '+curHex+' ('+nameOf(curHex).kr+')';
+}
+wbox.addEventListener('pointerdown',e=>{dragging=true;try{wbox.setPointerCapture(e.pointerId)}catch(_){}wheelAt(e);e.preventDefault()});
+wbox.addEventListener('pointermove',e=>{if(dragging)wheelAt(e)});
+wbox.addEventListener('pointerup',e=>{if(!dragging)return;dragging=false;copyWheel()});
+wbox.addEventListener('pointercancel',()=>{dragging=false});
+vr.addEventListener('input',()=>{wv=vr.value/100;drawWheel();applyWheel(false,false)});
+hexin.addEventListener('input',()=>{let t=hexin.value.trim();if(t[0]!=='#')t='#'+t;if(!/^#[0-9a-f]{6}$/i.test(t))return;curHex=t.toUpperCase();[wh,ws,wv]=hexHsv(curHex);drawWheel();applyWheel(true,true)});
+wcopy.addEventListener('click',copyWheel);
+function setMode(m){
+  mode=m;for(const b of modesEl.children)b.setAttribute('aria-pressed',b.dataset.m===m);
+  grid.hidden=m!=='grid';wheelp.hidden=m!=='wheel';document.querySelectorAll('.gridonly').forEach(x=>x.hidden=m!=='grid');hide();
+  if(m==='wheel'){
+    if(gridDirty&&sel!==null){curHex=cells[sel];[wh,ws,wv]=hexHsv(curHex);gridDirty=false}
+    drawWheel();applyWheel(true,false);
+  }else{
+    if(sel!==null){setInfo(cells[sel],names[sel])}
+    else{document.getElementById('sw').style.background='';document.getElementById('iName').textContent='색을 골라보세요';document.getElementById('iSub').textContent='칸을 누르면 이름과 코드가 여기 나와요'}
+    renderHar();
+  }
+}
+modesEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.m!==mode)setMode(b.dataset.m)});
+/* ---- 필터 (채도·명도를 바꿔서 분위기별로 보기) ---- */
+const clampN=(x,a,b)=>Math.max(a,Math.min(b,x));
+const pull=(H,t,k)=>H*(1-k)+t*k;
+const FILTERS=[
+  {id:'base',kr:'기본',en:'Default',fn:null},
+  {id:'pastel',kr:'파스텔',en:'Pastel',fn:(H,S,L)=>[H,S*.85,68+L*.27]},
+  {id:'vivid',kr:'비비드',en:'Vivid',fn:(H,S,L)=>[H,100,50+(L-50)*.7]},
+  {id:'muted',kr:'머트',en:'Muted',fn:(H,S,L)=>[H,S*.38,8+L*.85]},
+  {id:'vintage',kr:'빈티지',en:'Vintage',fn:(H,S,L)=>[pull(H,35,.12),S*.5,22+L*.6]},
+  {id:'deep',kr:'딥',en:'Deep',fn:(H,S,L)=>[H,100,14+L*.4]},
+  {id:'neon',kr:'네온',en:'Neon',fn:(H,S,L)=>[H,100,42+L*.25]},
+  {id:'earth',kr:'어스톤',en:'Earthy',fn:(H,S,L)=>[pull(H,35,.3),S*.35,6+L*.8]},
+  {id:'softgray',kr:'연한 회색톤',en:'Soft Gray',fn:(H,S,L)=>[H,S*.15,45+L*.5]},
+  {id:'dark',kr:'어두운 톤',en:'Dark',fn:(H,S,L)=>[H,S*.45,L*.4]}
+];
+const filterHex=(f,hx)=>{if(!f.fn)return hx;const [H,S,L]=hexHsl(hx),[h,s,l]=f.fn(H,S,L);return toHex(h,clampN(s,0,100),clampN(l,2,98))};
+const filtersEl=document.getElementById('filters'),fnote=document.getElementById('fnote'),FNOTE0=fnote.textContent;
+filtersEl.innerHTML=FILTERS.map(f=>`<button type="button" data-f="${f.id}" aria-pressed="${f.id==='base'}"><span class="dots">${[12*N,12*N+10,12*N+18].map(i=>`<i style="background:${filterHex(f,baseCells[i])}"></i>`).join('')}</span>${f.kr}</button>`).join('');
+function applyFilter(id){
+  const f=FILTERS.find(x=>x.id===id);
+  for(const b of filtersEl.children)b.setAttribute('aria-pressed',b.dataset.f===id);
+  for(let i=0;i<cells.length;i++){
+    cells[i]=filterHex(f,baseCells[i]);
+    names[i]=f.fn?{kr:f.kr+' '+nick[i].kr,en:f.en+' '+nick[i].en}:baseNames[i];
+    const el=grid.children[i];el.style.background=cells[i];el.setAttribute('aria-label',cells[i]+' '+names[i].kr);
+  }
+  hide();fnote.textContent=f.fn?'필터를 쓰면 이름 앞에 필터 이름이 붙어요 (실제 색 이름은 기본에서만 나와요)':FNOTE0;
+  if(sel!==null)setInfo(cells[sel],names[sel]);
+  renderHar();
+}
+filtersEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b)applyFilter(b.dataset.f)});
 addEventListener('scroll',()=>{if(pop.classList.contains('show'))hide()},{passive:true});
 }
 </script>
