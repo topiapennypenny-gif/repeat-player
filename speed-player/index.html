@@ -14,7 +14,7 @@ body{margin:0;background:#111318;color:#f4f4f5;font-family:system-ui,sans-serif;
 h1{font-size:20px;margin:0 0 12px}
 button,input,.file{font:inherit;border-radius:12px;border:1px solid #333845;background:#1b1e26;color:inherit;padding:12px}
 button{cursor:pointer;background:#466E3F;border-color:#466E3F;color:#fff}
-#tabYt:not(.on),#tabFile:not(.on){background:#1b1e26;border-color:#333845}
+#tabYt:not(.on),#tabFile:not(.on),#shuffle:not(.on){background:#1b1e26;border-color:#333845}
 button.on{font-weight:700}
 .row{display:flex;gap:8px;margin-bottom:10px}.row>*{flex:1;min-width:0}
 #url{flex:3}
@@ -54,6 +54,7 @@ p,#msg,#real{font-size:13px;color:#a1a1aa;line-height:1.5}
 <input id="speed" type="range" min="1" max="1.2" step="0.05" aria-label="배속">
 <div class="ticks"><span>1.0×</span><span>1.1×</span><span>1.2×</span></div>
 <div class="row ctl"><button id="prev" aria-label="이전 곡">⏮</button><button id="play" aria-label="재생/정지">⏯</button><button id="next" aria-label="다음 곡">⏭</button></div>
+<div class="row"><button id="shuffle" aria-pressed="false">셔플 꺼짐</button></div>
 <div id="msg" role="status"></div>
 
 <script>
@@ -61,6 +62,22 @@ const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let mode='yt', speed=Math.round(Math.min(1.2,Math.max(1,Number(store.get('speed'))||1.1))*50)/50, player=null, ready=false, pending=null, files=[], index=0;
 const audio=$('audio');
+let shuf=store.get('shuffle')==='1', needShuffle=false, order=[];
+function makeOrder(first){
+  order=files.map((_,i)=>i);
+  if(!shuf) return;
+  for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+  if(first!==undefined){order.splice(order.indexOf(first),1);order.unshift(first)}
+}
+function step(d){
+  if(!files.length){playFile(0);return}
+  const n=order.length;
+  playFile(order[(order.indexOf(index)+d+n)%n]);
+}
+function drawShuffle(){
+  $('shuffle').textContent=shuf?'셔플 켜짐':'셔플 꺼짐';
+  $('shuffle').className=shuf?'on':''; $('shuffle').setAttribute('aria-pressed',shuf);
+}
 const say=t=>$('msg').textContent=t;
 
 function apply(){
@@ -91,13 +108,14 @@ function open(){
   store.set('url',$('url').value);
   if(!ready){pending=t;say('플레이어를 불러오는 중…');return}
   say('');
+  needShuffle=!!t.list&&shuf;
   if(t.list) player.loadPlaylist({listType:'playlist',list:t.list});
   else player.loadVideoById(t.id);
 }
 window.onYouTubeIframeAPIReady=()=>{
   player=new YT.Player('player',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{
     onReady(){ready=true;apply();if(pending){pending=null;open()}},
-    onStateChange(e){ if(e.data===1){apply();keepAwake()} },
+    onStateChange(e){ if(e.data===1){ if(needShuffle){needShuffle=false;player.setShuffle(true)} apply();keepAwake()} },
     onPlaybackRateChange(){ showReal(); },
     onError(e){ say('이 곡은 여기서 재생할 수 없어요 (오류 '+e.data+'). 다음 곡으로 넘겨 주세요.'); }
   }});
@@ -125,18 +143,24 @@ function setMode(m){
 $('tabYt').onclick=()=>setMode('yt');
 $('tabFile').onclick=()=>setMode('file');
 $('load').onclick=open;
-$('pick').onchange=e=>{files=[...e.target.files];if(files.length)playFile(0)};
-audio.onended=()=>playFile(index+1);
+$('pick').onchange=e=>{files=[...e.target.files];if(files.length){makeOrder();playFile(order[0])}};
+audio.onended=()=>step(1);
+$('shuffle').onclick=()=>{
+  shuf=!shuf; store.set('shuffle',shuf?'1':'0'); drawShuffle(); makeOrder(index);
+  if(ready&&player.getPlaylist&&player.getPlaylist()){needShuffle=false;player.setShuffle(shuf)}
+  else needShuffle=shuf;
+};
+drawShuffle();
 $('play').onclick=()=>{
   if(mode==='yt'){ if(ready) player.getPlayerState()===1?player.pauseVideo():player.playVideo(); }
   else if(!audio.src) say('먼저 음악 파일을 골라 주세요.');
   else audio.paused?audio.play():audio.pause();
 };
-$('prev').onclick=()=>mode==='yt'?ready&&player.previousVideo():playFile(index-1);
-$('next').onclick=()=>mode==='yt'?ready&&player.nextVideo():playFile(index+1);
+$('prev').onclick=()=>mode==='yt'?ready&&player.previousVideo():step(-1);
+$('next').onclick=()=>mode==='yt'?ready&&player.nextVideo():step(1);
 if(navigator.mediaSession){
-  navigator.mediaSession.setActionHandler('previoustrack',()=>playFile(index-1));
-  navigator.mediaSession.setActionHandler('nexttrack',()=>playFile(index+1));
+  navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));
+  navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));
 }
 $('url').value=store.get('url')||'';
 if($('url').value) pending=parse($('url').value);
