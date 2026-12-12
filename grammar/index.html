@@ -277,6 +277,14 @@ button,input,select{font-family:inherit}
 .uopt:hover{background:var(--surface-2)}
 .uopt.on{background:var(--surface-2);box-shadow:inset 0 0 0 2px var(--focus)}
 .ugroup{margin:10px 14px 4px;font:700 13px/1.4 var(--font-ui);color:var(--ink-2)}
+/* 점수 구간 색: 100 비비드 햇살호박 / 80~99 초록 / 60~79 주황 / 그 아래 연분홍 */
+.uopt.b100,.usel.b100{background:#EBC83E;color:#14213D}
+.uopt.b80,.usel.b80{background:#9AF79A;color:#14213D}
+.uopt.b60,.usel.b60{background:#F9DEB5;color:#14213D}
+.uopt.b0,.usel.b0{background:#FBC2C2;color:#14213D}
+.uopt.b100:hover,.uopt.b80:hover,.uopt.b60:hover,.uopt.b0:hover{filter:brightness(.96)}
+.uopt.b100 .usc,.uopt.b80 .usc,.uopt.b60 .usc,.uopt.b0 .usc,.usel.b100 .usc,.usel.b80 .usc,.usel.b60 .usc,.usel.b0 .usc{color:#A31515}
+.usel.b100 .uarr,.usel.b80 .uarr,.usel.b60 .uarr,.usel.b0 .uarr{color:#14213D}
 @keyframes uglow{0%,100%{box-shadow:0 0 10px rgba(255,210,63,.35)}50%{box-shadow:0 0 0 6px rgba(255,210,63,.25),0 0 28px rgba(255,210,63,.85)}}
 /* 레이저 포인터 (선생님 전용) */
 .ptrb{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(60px + env(safe-area-inset-bottom,0px));z-index:95;width:56px;height:56px;border-radius:50%;border:2px solid #fff;background:#14213D;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer;display:grid;place-items:center;padding:0}
@@ -4222,6 +4230,7 @@ function unitBest(lv,u){
   if(b==null&&s.units&&s.units[k]) b=100;
   return b;
 }
+function unitBand(b){ return b==null?'':b>=100?' b100':b>=80?' b80':b>=60?' b60':' b0'; }
 function closeUnitList(){
   uOpen=false;
   const l=document.querySelector('.ulist'), b=document.getElementById('usel');
@@ -4233,11 +4242,11 @@ function unitPicker(U){
   const name=function(k){ return U[k]||(revOf(lv,k)||{}).n||''; };
   const sc=function(k){ const b=unitBest(lv,k); return b==null?null:h('b',{class:'usc',text:String(b)}); };
   const list=h('div',{class:'ulist',role:'listbox','aria-label':'유닛',hidden:!uOpen});
-  const btn=h('button',{id:'usel',type:'button',class:'usel'+(g.u?'':' need'),'aria-haspopup':'listbox','aria-expanded':String(uOpen)},
+  const btn=h('button',{id:'usel',type:'button',class:'usel'+(g.u?unitBand(unitBest(lv,g.u)):' need'),'aria-haspopup':'listbox','aria-expanded':String(uOpen)},
     h('span',{class:'ut',text:g.u?name(g.u):'유닛을 골라 주세요'}),g.u?sc(g.u):null,h('span',{class:'uarr','aria-hidden':'true',text:'▾'}));
   function opt(k){
     const on=Number(k)===g.u;
-    return h('button',{type:'button',role:'option',class:'uopt'+(on?' on':''),'aria-selected':String(on),
+    return h('button',{type:'button',role:'option',class:'uopt'+(on?' on':'')+unitBand(unitBest(lv,k)),'aria-selected':String(on),
       onclick:function(){ uOpen=false; setG({gid:g.gid,r:-1,ph:'lobby',n:g.n,u:Number(k)}); }},
       h('span',{class:'ut',text:name(k)}),sc(k));
   }
