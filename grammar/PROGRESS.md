@@ -41,3 +41,4 @@
 - 2026-12-13: E3 문제 새로 제작 — E3 유닛테스트 16개 유닛 + 엑스트라 기준, 유닛당 20문제(총 320). 유닛테스트에 나온 단어·형태 범위 안에서만 출제(현재진행형 -ing 철자는 14유닛부터). 이전 E3 20문제(유닛 구분 없음)는 대체됨. E3 Student Book 본문은 못 읽어서 유닛테스트 기준
 - 2026-12-13: V1 문제를 V1 Workbook(Grammar Stage 1) 기준으로 점검. 교재에 없는 어색한 파생어 보기(bigly, bluely, redness, beautify, lengthen 등)를 Adjectives 유닛에서 제거. V1은 E3 다음 단계라 -ing 보기는 그대로 둠
 - 2026-12-13: V2 문제를 V2 Workbook 기준으로 점검(범위 대체로 일치). 아직 안 배운 긴 형용사 비교급(more difficult/more exciting) 문제 2개를 짧은 형용사(-er) 문제 2개로 교체
+- 2026-12-13: V3 문제를 V3 Workbook 기준으로 점검(16개 유닛 구성·수준 대체로 일치). 교재에 없는 용기 단어(bar/sheet/tube/bowl of ...) 문제 4개를 교재의 bag/glass/piece/cup of ... 문제로 교체
