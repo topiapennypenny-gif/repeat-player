@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2b221e">
+<title>Penny Bakery</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0 auto;max-width:480px;padding:10px;background:#2b221e;color:#f1e7dc;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+h1{font-size:20px;margin:0}#coins,#energy{font-weight:800;font-size:18px}#energy{margin-right:10px}
+button{font:inherit;border:0;border-radius:12px;color:#fff;background:#466E3F;padding:10px;cursor:pointer}
+button:disabled{background:#4a403a;color:#a89c92}
+#orders{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.order{background:#3a2f29;border-radius:12px;padding:6px;text-align:center;font-size:12px}
+.order svg,.order img{width:44px;height:44px}.order button{width:100%;padding:6px;margin-top:4px}
+#board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;touch-action:none}
+.cell{aspect-ratio:1;background:#4a3b33;border-radius:8px;position:relative;padding:1px}
+.cell.sel{outline:3px solid #f1e7dc;outline-offset:-3px}
+.cell.want{background:#466E3F}
+.cell svg,.ghost svg,.cell img,.ghost img{width:100%;height:100%;pointer-events:none;display:block}
+.cell b{position:absolute;right:2px;bottom:0;font-size:9px;text-shadow:0 0 3px #000}
+.ghost{position:fixed;width:56px;height:56px;margin:-44px 0 0 -28px;pointer-events:none;z-index:9}
+#info{min-height:22px;text-align:center;font-size:14px;margin:8px 0}
+.bar{display:flex;gap:8px}#oven{flex:3;font-size:18px;padding:14px;background:#85564C}#trash{flex:1}
+#recipe{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:12px}
+#recipe div{width:56px;text-align:center;font-size:10px;color:#c9bbb0}#recipe svg,#recipe img{width:36px;height:36px}
+#recipe .locked svg,#recipe .locked img{filter:brightness(0) opacity(.45)}
+</style>
+</head>
+<body>
+<header><h1>Penny Bakery</h1><span><b id="energy"></b> <span id="coins"></span></span></header>
+<div id="orders"></div>
+<div id="board"></div>
+<div id="info" role="status">오븐을 눌러 빵을 구워보세요</div>
+<div class="bar"><button id="oven">🔥 오븐 굽기</button><button id="trash" disabled>치우기</button></div>
+<div id="recipe"></div>
+<script>
+const svg=b=>'<svg viewBox="0 0 48 48" aria-hidden="true">'+b+'</svg>';
+const c=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const e=(x,y,a,b,f,t)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" transform="rotate(${t||0} ${x} ${y})"/>`;
+const p=(d,f,s,w)=>`<path d="${d}" fill="${f}" stroke="${s||'none'}" stroke-width="${w||0}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const baguette=e(24,24,23,8,'#cf9349',-35)+p('M13 29l6 3M20 23l7 4M28 18l6 4','none','#f4d59a',3);
+const cake=(body,top)=>p('M7 22h34v18H7z',body)+p('M7 30h34v3H7z','#fff4e6')+p('M7 22q0-8 17-8t17 8q-4 5-8 0q-4 6-9 0q-4 6-9 0q-4 5-8 0z',top);
+const ITEMS=[
+ ['버터쿠키',c(24,24,18,'#e9b95f')+c(24,24,12,'#f6d489')+c(24,24,4,'#e9b95f')],
+ ['초코쿠키',c(24,24,18,'#b9783f')+[[17,17],[30,15],[24,26],[15,30],[32,30]].map(a=>c(a[0],a[1],3.5,'#3f2215')).join('')],
+ ['식빵',p('M10 42V22C2 17 8 6 18 8q6-4 12 0c10-2 16 9 8 14v20z','#f7e2b5','#b7773a',3)],
+ ['소세지빵',e(24,26,22,14,'#d99a4e')+e(24,23,19,6,'#a8432f')+p('M9 24q4-6 8 0t8 0t8 0t7-1','none','#f2d03c',2.5)],
+ ['감자빵',e(24,26,19,15,'#c7a46c',-10)+[[15,22],[27,19],[32,29],[19,33],[25,27]].map(a=>c(a[0],a[1],1.8,'#7d5c36')).join('')+p('M24 12q-1-7 7-7q0 7-7 7z','#6f9a4c')],
+ ['소금빵',p('M3 31Q10 12 24 12t21 19q-8 9-21 9T3 31z','#d9a055')+p('M15 16q4 10 1 22M30 15q5 11 3 23','none','#a96d2e',2.5)+[[21,19],[25,23],[23,28],[27,17]].map(a=>`<rect x="${a[0]}" y="${a[1]}" width="3" height="3" fill="#fff"/>`).join('')],
+ ['크로아상',p('M3 36Q5 10 24 10t21 26q-7 3-12-7q-9 5-18 0q-5 10-12 7z','#e0923a','#99561d',2)+p('M15 29l-2-14M24 31V11M33 29l2-14','none','#99561d',2)],
+ ['바게뜨',baguette],
+ ['명란 바게뜨',baguette+[[15,28],[19,27],[23,23],[27,21],[31,17],[22,26],[29,18]].map(a=>c(a[0],a[1],2.6,'#e8607a')).join('')],
+ ['계란샌드위치',p('M5 40L24 7l19 33z','#f7e2b5','#b7773a',3)+p('M11 34h26v-7H15z','#ffd23f')+c(20,31,3,'#fff')+c(29,31,3,'#fff')],
+ ['말차케이크',cake('#8fae62','#57783a')+c(24,13,5,'#c9d99a')],
+ ['곰돌이 케이크',c(12,13,7,'#a86f45')+c(36,13,7,'#a86f45')+c(24,27,18,'#bd8356')+e(24,33,9,7,'#f3dcc0')+c(17,23,2.5,'#2b1a10')+c(31,23,2.5,'#2b1a10')+e(24,30,3,2,'#2b1a10')+c(24,9,4,'#e8607a')]
+];
+const N=64, $=id=>document.getElementById(id), MAX=ITEMS.length;
+const DRAWN=6; // levels with Penny's own drawings
+const icon=l=>l<=DRAWN?`<img src="img/${l}.png" alt="" draggable="false">`:svg(ITEMS[l-1][1]), name=l=>ITEMS[l-1][0];
+const reward=l=>5*2**(l-1);
+let S={board:Array(N).fill(0),coins:0,best:1,orders:[]}, sel=null, drag=null;
+try{const v=JSON.parse(localStorage.getItem('pennyBakery'));if(v&&v.board&&v.board.length===N)S=v}catch(err){}
+const EMAX=100, ESTEP=30000;
+// refill by elapsed time, so it also charges while the app is closed
+function refill(){
+  if(typeof S.energy!=='number'){S.energy=EMAX;S.last=Date.now()}
+  const n=Math.floor((Date.now()-S.last)/ESTEP);
+  if(n>0){S.energy=Math.min(EMAX,S.energy+n);S.last+=n*ESTEP}
+  if(S.energy>=EMAX)S.last=Date.now();
+}
+function drawEnergy(){
+  refill();
+  const w=Math.max(0,Math.ceil((S.last+ESTEP-Date.now())/1000));
+  $('energy').textContent='⚡'+S.energy+(S.energy<EMAX?' ('+w+'초)':'');
+}
+const save=()=>{try{localStorage.setItem('pennyBakery',JSON.stringify(S))}catch(err){}};
+const say=t=>$('info').textContent=t;
+function newOrder(){
+  const top=Math.min(MAX,Math.max(3,S.best));
+  return 1+Math.max(1,Math.floor(Math.random()*top));
+}
+const fix=()=>{while(S.orders.length<3)S.orders.push(Math.min(MAX,newOrder()))};
+function draw(){
+  fix();
+  $('coins').textContent='🪙 '+S.coins.toLocaleString();
+  [...$('board').children].forEach((el,i)=>{
+    const l=S.board[i];
+    el.innerHTML=l?icon(l)+'<b>'+l+'</b>':'';
+    el.className='cell'+(sel===i?' sel':'')+(l&&S.orders.includes(l)?' want':'');
+    el.setAttribute('aria-label',l?name(l):'빈 칸');
+  });
+  $('orders').replaceChildren(...S.orders.map((l,k)=>{
+    const d=document.createElement('div');d.className='order';
+    d.innerHTML=icon(l)+'<div>'+name(l)+'</div><div>🪙 '+reward(l)+'</div>';
+    const b=document.createElement('button');b.textContent='드리기';b.disabled=!S.board.includes(l);
+    b.onclick=()=>serve(k);d.append(b);return d;
+  }));
+  $('recipe').innerHTML=ITEMS.map((it,i)=>`<div class="${i<S.best?'':'locked'}">${icon(i+1)}<br>${i<S.best?it[0]:'?'}</div>`).join('');
+  $('trash').disabled=sel===null;
+  drawEnergy();
+  save();
+}
+function serve(k){
+  const l=S.orders[k], i=S.board.indexOf(l);
+  if(i<0)return;
+  S.board[i]=0;S.coins+=reward(l);S.orders.splice(k,1);sel=null;
+  say(name(l)+' 판매! +'+reward(l)+' 코인');draw();
+}
+function move(a,b){
+  const x=S.board[a],y=S.board[b];
+  if(!x||a===b)return;
+  if(x===y&&x<MAX){S.board[b]=x+1;S.board[a]=0;S.best=Math.max(S.best,x+1);say(name(x+1)+' 완성!')}
+  else{S.board[b]=x;S.board[a]=y}
+  sel=null;
+}
+function bake(){
+  const free=S.board.map((v,i)=>v?-1:i).filter(i=>i>=0);
+  if(!free.length){say('자리가 없어요! 합치거나 치워주세요');return}
+  refill();
+  if(!S.energy){say('번개가 없어요! 30초마다 1개씩 충전돼요');return}
+  S.energy--;
+  const i=free[Math.floor(Math.random()*free.length)], l=Math.random()<.2?2:1;
+  S.board[i]=l;S.best=Math.max(S.best,l);say(name(l)+' 구웠어요');draw();
+}
+for(let i=0;i<N;i++){const d=document.createElement('div');d.className='cell';d.dataset.i=i;$('board').append(d)}
+const at=ev=>{const el=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.cell');return el?Number(el.dataset.i):null};
+function endDrag(){drag?.ghost?.remove();drag=null}
+$('board').onpointerdown=ev=>{
+  const i=at(ev);if(i===null||drag)return;
+  drag={i,x:ev.clientX,y:ev.clientY,ghost:null};
+  $('board').setPointerCapture(ev.pointerId);
+};
+$('board').onpointermove=ev=>{
+  if(!drag||!S.board[drag.i])return;
+  if(!drag.ghost){
+    if(Math.hypot(ev.clientX-drag.x,ev.clientY-drag.y)<8)return;
+    drag.ghost=document.createElement('div');drag.ghost.className='ghost';drag.ghost.innerHTML=icon(S.board[drag.i]);document.body.append(drag.ghost);
+  }
+  drag.ghost.style.left=ev.clientX+'px';drag.ghost.style.top=ev.clientY+'px';
+};
+$('board').onpointerup=ev=>{
+  if(!drag)return;
+  const from=drag.i,dragged=!!drag.ghost,to=at(ev);endDrag();
+  if(dragged){if(to!==null)move(from,to)}
+  else if(sel!==null&&sel!==from&&S.board[sel]===S.board[from]&&S.board[from])move(sel,from);
+  else if(sel!==null&&!S.board[from])move(sel,from);
+  else{sel=S.board[from]&&sel!==from?from:null;if(sel!==null)say(S.board[sel]+'단계 '+name(S.board[sel]))}
+  draw();
+};
+$('board').onpointercancel=endDrag;
+$('oven').onclick=bake;
+$('trash').onclick=()=>{if(sel===null)return;say(name(S.board[sel])+' 치웠어요');S.board[sel]=0;sel=null;draw()};
+draw();
+setInterval(()=>{drawEnergy();save()},1000);
+</script>
+</body>
+</html>
