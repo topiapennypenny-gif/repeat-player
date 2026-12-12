@@ -4219,7 +4219,7 @@ let uOpen=false, uScrollTop=0, uBound=false;
 function unitBest(lv,u){
   const s=sLoad(), k=lv+':'+u;
   let b=(s.ub&&s.ub[k]!=null)?s.ub[k]:null;
-  if(s.units&&s.units[k]&&(b==null||b<100)) b=100;
+  if(b==null&&s.units&&s.units[k]) b=100;
   return b;
 }
 function closeUnitList(){
@@ -4611,7 +4611,7 @@ function buildEnd(){
     }
     if(t&&g.u&&g.n<=pool(g.u).length){
       const uk=me.lv+':'+g.u, pc=Math.round(c/t*100);
-      if(!(s.ub[uk]>=pc)) s.ub[uk]=pc;
+      s.ub[uk]=pc;
     }
     if(hist[0]&&hist[0].ok&&hist[0].ms!=null&&hist[0].ms<=1000&&!s.one.h1st) s.one.h1st=Date.now();
     if(new Date().getMonth()===11&&!s.one.xmas) s.one.xmas=Date.now();
