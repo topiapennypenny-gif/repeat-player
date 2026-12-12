@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A Clash of Kings 단어 퀴즈</title>
+<style>
+:root{--bg:#eef1f3;--card:#fff;--ink:#14212a;--muted:#5a6a75;--line:#d3dce1;--ac:#0e6b78;--on:#fff;--good:#1b8a4c;--bad:#c23a30}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a20;--card:#17252d;--ink:#e8eff2;--muted:#9aaab4;--line:#2a3b45;--ac:#4fc3d1;--on:#04262b;--good:#4cc47f;--bad:#ff7a70}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:12px}
+button,input{font:inherit;min-height:46px;border-radius:10px;border:1px solid var(--line)}
+button{background:var(--card);color:var(--ink);padding:0 16px;cursor:pointer}
+button.on{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:700}
+input{width:100%;padding:0 14px;font-size:1.2rem;background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.big{font-size:1.5rem;font-weight:700;margin:8px 0 14px}
+.muted{color:var(--muted);font-size:.9rem}
+.ok{color:var(--good)}.no{color:var(--bad)}
+li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+var W=`idly|별생각 없이, 한가롭게|without any particular purpose or effort
+grisly|섬뜩한, 소름 끼치는|causing horror because it involves death or violence
+turret|작은 탑|a small tower on the corner of a building or castle
+grins|활짝 웃음|wide smiles that show the teeth
+alcove|벽이 움푹 들어간 공간|a small space set back into the wall of a room
+dandled|무릎에 앉혀 어르며 놀았다|bounced someone gently up and down on the knee
+buxom|가슴이 풍만한|having a full, rounded figure, said of a woman
+lap it off|핥아 먹다|to lick a liquid up from a surface with the tongue
+cinched|(허리를) 꽉 조여 맨|tied or pulled tight, especially around the waist
+groin|사타구니|the area where the legs meet the lower body
+groped|손으로 더듬어 찾았다|searched blindly by feeling with the hands
+pitch-black|칠흑같이 어두운|completely dark, with no light at all
+rung|사다리의 가로대|one of the horizontal steps of a ladder
+slanting|비스듬한, 경사진|sloping at an angle, not level or straight
+dirk|단검|a short dagger
+fickle|변덕스러운|often changing and not reliable
+becomes you|너에게 잘 어울린다|suits you or looks good on you
+smallclothes|속옷|an old word for underwear
+skulking|몰래 숨어 다니는|hiding or moving secretly, often for a bad reason
+hirelings|고용된 앞잡이들|people paid to do work, especially unpleasant work
+sloppy|허술한, 엉성한|careless and not done properly
+lust|욕정, 강한 욕망|a very strong desire, especially a sexual one
+naught|무(無), 헛수고|an old word meaning nothing
+whickered|(말이) 낮게 히힝거렸다|made a soft, low sound like a horse
+stall|마구간 칸|a compartment for one animal in a stable
+peg|벽에 박은 걸이못|a short piece of wood or metal on a wall for hanging things
+roughspun|거칠게 짠 천의|made of coarse, simple, homemade cloth
+cowl|(망토에 달린) 두건|a large loose hood, like the one on a monk's robe
+fussed|부산스럽게 매만졌다|paid nervous, careful attention to small details`.split('\n').map(function(l){var p=l.split('|');return{w:p[0],ko:p[1],en:p[2]}});
+var app=document.getElementById('app'),set=0,mode=1,list=null,i=0,done=null,score=0,missed=[],timer;
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function say(t){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+function home(){
+  clearTimeout(timer);list=null;
+  var chips='';for(var n=0;n<Math.ceil(W.length/10);n++)chips+='<button data-set="'+n+'" class="'+(n===set?'on':'')+'">'+(n*10+1)+'–'+Math.min(W.length,n*10+10)+'</button>';
+  app.innerHTML='<h2>A Clash of Kings 단어 퀴즈</h2><div class="card"><div class="row" style="margin:0 0 12px">'+chips+'</div><div class="row"><button class="on" data-a="m1">1. 한글 뜻 보고 쓰기</button><button class="on" data-a="m2">2. 영영뜻 보고 쓰기</button></div></div><div class="card"><b>단어 목록</b><ol start="'+(set*10+1)+'">'+W.slice(set*10,set*10+10).map(function(x){return'<li><b>'+esc(x.w)+'</b> '+esc(x.ko)+'</li>'}).join('')+'</ol></div>';
+}
+function start(words){list=words;i=0;score=0;missed=[];ask()}
+function ask(){
+  clearTimeout(timer);
+  if(i>=list.length){return result()}
+  done=null;draw();
+  var x=list[i];
+  if(mode===1)say(x.w);else timer=setTimeout(function(){var a=document.getElementById('ans');if(a&&!a.value)say(x.w)},3000);
+}
+function draw(){
+  var x=list[i],h='<div class="card"><div class="muted">'+(i+1)+' / '+list.length+' · 맞은 개수 '+score+'</div>';
+  h+='<div class="big">'+esc(mode===1?x.ko:x.en)+'</div>';
+  if(mode===2)h+='<div class="muted">첫 글자 '+esc(x.w[0])+' · 총 '+x.w.replace(/[^a-z]/gi,'').length+'글자</div>';
+  if(done===null)h+='<input id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="영어로 쓰세요"><div class="row"><button class="on" data-a="check">확인</button><button data-a="say">발음 듣기</button><button data-a="skip">건너뛰기</button><button data-a="home">그만하기</button></div>';
+  else h+='<div class="big '+(done?'ok':'no')+'">'+(done?'정답! ':'정답: ')+esc(x.w)+'</div><div>'+esc(x.ko)+'</div><div class="row"><button class="on" data-a="next">다음</button><button data-a="say">발음 듣기</button></div>';
+  app.innerHTML=h+'</div>';
+  var a=document.getElementById('ans');if(a)a.focus();
+}
+function check(){
+  var a=document.getElementById('ans');if(!a||!a.value.trim())return;
+  clearTimeout(timer);
+  done=a.value.trim().toLowerCase().replace(/\s+/g,' ')===list[i].w;
+  if(done)score++;else missed.push(list[i]);
+  draw();
+}
+function result(){
+  app.innerHTML='<div class="card"><div class="big">'+score+' / '+list.length+'</div>'+(missed.length?'<b>틀리거나 건너뛴 단어</b><ul>'+missed.map(function(x){return'<li><b>'+esc(x.w)+'</b> '+esc(x.ko)+'</li>'}).join('')+'</ul>':'<div>모두 맞혔어요!</div>')+'<div class="row">'+(missed.length?'<button class="on" data-a="redo">다시 풀기</button>':'')+'<button data-a="home">처음으로</button></div></div>';
+}
+app.addEventListener('click',function(e){
+  var t=e.target.closest('button');if(!t)return;
+  if(t.dataset.set){set=+t.dataset.set;return home()}
+  var a=t.dataset.a;
+  if(a==='m1'||a==='m2'){mode=a==='m1'?1:2;if(mode===2)say(' ');start(W.slice(set*10,set*10+10))}
+  else if(a==='check')check();
+  else if(a==='say')say(list[i].w);
+  else if(a==='skip'){missed.push(list[i]);i++;ask()}
+  else if(a==='next'){i++;ask()}
+  else if(a==='redo')start(missed.slice());
+  else home();
+});
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter'||e.repeat||e.isComposing||!list||i>=list.length||e.target.tagName==='BUTTON')return;
+  e.preventDefault();
+  if(done===null)check();else{i++;ask()}
+});
+home();
+</script>
+</body>
+</html>
