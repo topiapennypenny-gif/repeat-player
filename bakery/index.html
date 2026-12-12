@@ -196,7 +196,7 @@ function test(){
       const pass=ok>=8;
       if(pass){S.rank++;S.since=Date.now()}
       show(`<h2>${pass?'합격! '+name(S.rank)+' 승급':'다시 도전!'}</h2><p>${ok} / ${qs.length}</p><button id="x">확인</button>`);
-      $('x').onclick=()=>{closePop();draw()};return;
+      $('x').onclick=()=>{closePop();draw();newRound()};return;
     }
     const[w,k]=qs[n];
     show(`<p>${n+1} / ${qs.length}</p><h2>${k}</h2><div id="opts"></div>`);
@@ -208,8 +208,10 @@ function test(){
 $('testbtn').onclick=test;
 
 // ---- 워드서치: 단어 3개 = 번개 1개, 16개 모이면 머지 창 ----
-const H=4, MAXW=8, GOAL=16;
-let W=8;
+// E1~E3은 4줄(영어+한글), V1부터는 8×8(한글만)
+const MAXW=8, GOAL=16;
+const easy=()=>tier(S.rank)===0;
+let W=8, H=4;
 const DIRS=[[1,0],[0,1],[1,1]];
 let letters=[], targets=[], path=[];
 function place(words){
@@ -228,7 +230,7 @@ function place(words){
 }
 function newRound(){
   let pick;
-  do{pick=shuffle(bank().filter(a=>a[0].length<=MAXW)).slice(0,3);W=Math.max(5,...pick.map(a=>a[0].length));letters=place(pick.map(a=>a[0]))}while(!letters);
+  do{pick=shuffle(bank().filter(a=>a[0].length<=MAXW)).slice(0,3);H=easy()?4:8;W=easy()?Math.max(5,...pick.map(a=>a[0].length)):8;letters=place(pick.map(a=>a[0]))}while(!letters);
   targets=pick.map(([w,k])=>({w,k,done:false}));path=[];
   $('grid').style.gridTemplateColumns=`repeat(${W},minmax(0,1fr))`;
   $('grid').style.maxWidth=W*50+'px';
@@ -238,7 +240,7 @@ function newRound(){
 function drawStudy(){
   $('gobar').hidden=!S.entered;
   $('goal').textContent=S.energy<GOAL?`번개 ${S.energy} / ${GOAL} 모으는 중`:`번개 ${S.energy}개 보유`;
-  $('meaning').replaceChildren(...targets.map(t=>{const d=document.createElement('div');d.className=t.done?'done':'';d.innerHTML='<span>'+t.w+'</span><small>'+t.k+'</small>';return d}));
+  $('meaning').replaceChildren(...targets.map(t=>{const d=document.createElement('div');d.className=t.done?'done':'';d.innerHTML=easy()?'<span>'+t.w+'</span><small>'+t.k+'</small>':t.k+'<small>'+(t.done?t.w:t.w.length+'글자')+'</small>';return d}));
   drawEnergy();
 }
 function screen(name){
