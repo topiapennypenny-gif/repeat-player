@@ -19,48 +19,79 @@ input{width:100%;padding:0 14px;font-size:1.2rem;background:var(--bg);color:var(
 .big{font-size:1.5rem;font-weight:700;margin:8px 0 14px}
 .muted{color:var(--muted);font-size:.9rem}
 .ok{color:var(--good)}.no{color:var(--bad)}
-li{margin-bottom:6px}
+li{margin-bottom:8px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .h{font-size:.8rem;color:var(--muted);padding:4px 0}
+.cal button{min-height:44px;padding:0;position:relative;border-color:transparent;background:transparent}
+.cal button.has{border-color:var(--line);background:var(--bg);font-weight:700}
+.cal button.has::after{content:attr(data-n);position:absolute;right:4px;top:2px;font-size:.65rem;color:var(--ac)}
+.cal button.sel{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.cal button.sel::after{color:var(--on)}
+.cal button.today{outline:2px solid var(--ac);outline-offset:-2px}
+.cal button:disabled{color:var(--muted);opacity:.45;cursor:default}
+.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mh b{font-size:1.1rem}
+.cx{display:block;color:var(--muted);font-size:.88rem}
 </style>
 </head>
 <body>
 <main id="app"></main>
 <script>
-var W=`idly|별생각 없이, 한가롭게|without any particular purpose or effort
-grisly|섬뜩한, 소름 끼치는|causing horror because it involves death or violence
-turret|작은 탑|a small tower on the corner of a building or castle
-grins|활짝 웃음|wide smiles that show the teeth
-alcove|벽이 움푹 들어간 공간|a small space set back into the wall of a room
-dandled|무릎에 앉혀 어르며 놀았다|bounced someone gently up and down on the knee
-buxom|가슴이 풍만한|having a full, rounded figure, said of a woman
-lap it off|핥아 먹다|to lick a liquid up from a surface with the tongue
-cinched|(허리를) 꽉 조여 맨|tied or pulled tight, especially around the waist
-groin|사타구니|the area where the legs meet the lower body
-groped|손으로 더듬어 찾았다|searched blindly by feeling with the hands
-pitch-black|칠흑같이 어두운|completely dark, with no light at all
-rung|사다리의 가로대|one of the horizontal steps of a ladder
-slanting|비스듬한, 경사진|sloping at an angle, not level or straight
-dirk|단검|a short dagger
-fickle|변덕스러운|often changing and not reliable
-becomes you|너에게 잘 어울린다|suits you or looks good on you
-smallclothes|속옷|an old word for underwear
-skulking|몰래 숨어 다니는|hiding or moving secretly, often for a bad reason
-hirelings|고용된 앞잡이들|people paid to do work, especially unpleasant work
-sloppy|허술한, 엉성한|careless and not done properly
-lust|욕정, 강한 욕망|a very strong desire, especially a sexual one
-naught|무(無), 헛수고|an old word meaning nothing
-whickered|(말이) 낮게 히힝거렸다|made a soft, low sound like a horse
-stall|마구간 칸|a compartment for one animal in a stable
-peg|벽에 박은 걸이못|a short piece of wood or metal on a wall for hanging things
-roughspun|거칠게 짠 천의|made of coarse, simple, homemade cloth
-cowl|(망토에 달린) 두건|a large loose hood, like the one on a monk's robe
-fussed|부산스럽게 매만졌다|paid nervous, careful attention to small details`.split('\n').map(function(l){var p=l.split('|');return{w:p[0],ko:p[1],en:p[2]}});
+// 형식: 날짜|영어|한글 뜻|영영 뜻|문맥 해석 (새 단어는 맨 아래에 이어서)
+var ALL=`2026-12-12|idly|별생각 없이, 한가롭게|without any particular purpose or effort|그는 무심히 커튼을 몇 인치 젖히고 거리를 내다보았다.
+2026-12-12|grisly|섬뜩한, 소름 끼치는|causing horror because it involves death or violence|검은 귀 부하들의 목에는 섬뜩한 목걸이가 둘려 있었다.
+2026-12-12|turret|작은 탑|a small tower on the corner of a building or castle|건물 한쪽 모서리에 둥근 작은 탑이 솟아 있었다.
+2026-12-12|grins|활짝 웃음|wide smiles that show the teeth|검은 귀 부하들은 모두 씩 웃고 있었다.
+2026-12-12|alcove|벽이 움푹 들어간 공간|a small space set back into the wall of a room|푹신한 쿠션이 놓인 움푹한 공간에 술 취한 티로시인이 앉아 있었다.
+2026-12-12|dandled|무릎에 앉혀 어르며 놀았다|bounced someone gently up and down on the knee|보라색 수염의 술 취한 티로시인이 가슴 풍만한 젊은 여자를 무릎 위에서 어르고 있었다.
+2026-12-12|buxom|가슴이 풍만한|having a full, rounded figure, said of a woman|보라색 수염의 술 취한 티로시인이 가슴 풍만한 젊은 여자를 무릎 위에서 어르고 있었다.
+2026-12-12|lap it off|핥아 먹다|to lick a liquid up from a surface with the tongue|그는 그녀의 가슴 위로 포도주를 가늘게 흘려 핥아 마시려고 잔을 기울이고 있었다.
+2026-12-12|cinched|(허리를) 꽉 조여 맨|tied or pulled tight, especially around the waist|그들은 구슬 달린 허리띠로 허리를 꽉 조인 하늘하늘한 비단옷을 입고 있었다.
+2026-12-12|groin|사타구니|the area where the legs meet the lower body|티리온은 사타구니가 꿈틀거리는 것을 느꼈다.
+2026-12-12|groped|손으로 더듬어 찾았다|searched blindly by feeling with the hands|그는 뒤판을 더듬어 찾았고, 판이 미끄러지는 것을 느꼈다.
+2026-12-12|pitch-black|칠흑같이 어두운|completely dark, with no light at all|벽 뒤의 빈 공간은 칠흑같이 캄캄했다.
+2026-12-12|rung|사다리의 가로대|one of the horizontal steps of a ladder|그의 손이 사다리 가로대를 움켜쥐었다.
+2026-12-12|slanting|비스듬한, 경사진|sloping at an angle, not level or straight|통로는 비스듬한 흙 터널로 이어졌다.
+2026-12-12|dirk|단검|a short dagger|
+2026-12-12|fickle|변덕스러운|often changing and not reliable|이 변덕스럽고 믿을 수 없는 세상에서 저는 아무것도 확신하지 않습니다.
+2026-12-12|becomes you|너에게 잘 어울린다|suits you or looks good on you|가죽옷이 당신에게 잘 어울리는군.
+2026-12-12|smallclothes|속옷|an old word for underwear|내 누이라면 놀라서 속옷을 버렸을 걸세.
+2026-12-12|skulking|몰래 숨어 다니는|hiding or moving secretly, often for a bad reason|누이의 첩자들이 나를 따라 슬금슬금 숨어 다니는 건 못 봤네.
+2026-12-12|hirelings|고용된 앞잡이들|people paid to do work, especially unpleasant work|당신 누이의 앞잡이 중 일부는 제 사람이기도 합니다.
+2026-12-12|sloppy|허술한, 엉성한|careless and not done properly|그들이 들킬 만큼 허술해졌다고는 생각하고 싶지 않군요.
+2026-12-12|lust|욕정, 강한 욕망|a very strong desire, especially a sexual one|욕정에 시달리며 옷장을 기어 올라온 게 다 헛수고라면 싫겠군.
+2026-12-12|naught|무(無), 헛수고|an old word meaning nothing|욕정에 시달리며 옷장을 기어 올라온 게 다 헛수고라면 싫겠군.
+2026-12-12|whickered|(말이) 낮게 히힝거렸다|made a soft, low sound like a horse|티리온이 문을 쾅 닫자 말 한 마리가 칸 안에서 낮게 히힝 울었다.
+2026-12-12|stall|마구간 칸|a compartment for one animal in a stable|티리온이 문을 쾅 닫자 말 한 마리가 칸 안에서 낮게 히힝 울었다.
+2026-12-12|peg|벽에 박은 걸이못|a short piece of wood or metal on a wall for hanging things|환관은 못에 걸린 망토를 집어 들었다.
+2026-12-12|roughspun|거칠게 짠 천의|made of coarse, simple, homemade cloth|그것은 거칠게 짠 데다 빛이 바래고 올이 드러난 망토였다.
+2026-12-12|cowl|(망토에 달린) 두건|a large loose hood, like the one on a monk's robe|망토에는 앞으로 당겨 얼굴을 그늘에 묻을 수 있는 두건이 달려 있었다.
+2026-12-12|fussed|부산스럽게 매만졌다|paid nervous, careful attention to small details|그는 망토를 매만지고 잡아당기며 부산을 떨었다.`.split('\n').map(function(l){var p=l.split('|');return{d:p[0],w:p[1],ko:p[2],en:p[3],cx:p[4]||''}});
+var W=[];
+var DAYS={};ALL.forEach(function(x){(DAYS[x.d]=DAYS[x.d]||[]).push(x)});
+var dates=Object.keys(DAYS).sort(),sel=dates[dates.length-1]||'',vm=sel?sel.slice(0,7):new Date().toISOString().slice(0,7);W=DAYS[sel]||[];
+function pad(n){return(n<10?'0':'')+n}
+function todayStr(){var t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())}
+function cal(){
+  var y=+vm.slice(0,4),mo=+vm.slice(5,7),first=new Date(y,mo-1,1).getDay(),n=new Date(y,mo,0).getDate(),td=todayStr();
+  var c='<div class="mh"><button data-a="pm" aria-label="이전 달">◀</button><b>'+y+'년 '+mo+'월</b><button data-a="nm" aria-label="다음 달">▶</button></div><div class="cal">';
+  '일월화수목금토'.split('').forEach(function(d){c+='<div class="h">'+d+'</div>'});
+  for(var k=0;k<first;k++)c+='<div></div>';
+  for(var d=1;d<=n;d++){var ds=y+'-'+pad(mo)+'-'+pad(d),w=DAYS[ds];c+='<button data-day="'+ds+'"'+(w?' data-n="'+w.length+'"':' disabled')+' class="'+(w?'has ':'')+(ds===sel?'sel ':'')+(ds===td?'today':'')+'">'+d+'</button>'}
+  return c+'</div>';
+}
 var app=document.getElementById('app'),set=0,mode=1,list=null,i=0,done=null,score=0,missed=[],timer;
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 function say(t){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
 function home(){
   clearTimeout(timer);list=null;
-  var chips='';for(var n=0;n<Math.ceil(W.length/10);n++)chips+='<button data-set="'+n+'" class="'+(n===set?'on':'')+'">'+(n*10+1)+'–'+Math.min(W.length,n*10+10)+'</button>';
-  app.innerHTML='<h2>A Clash of Kings 단어 퀴즈</h2><div class="card"><div class="row" style="margin:0 0 12px">'+chips+'</div><div class="row"><button class="on" data-a="m1">1. 한글 뜻 보고 쓰기</button><button class="on" data-a="m2">2. 영영뜻 보고 쓰기</button></div></div><div class="card"><b>단어 목록</b><ol start="'+(set*10+1)+'">'+W.slice(set*10,set*10+10).map(function(x){return'<li><b>'+esc(x.w)+'</b> '+esc(x.ko)+'</li>'}).join('')+'</ol></div>';
+  var h='<h2>A Clash of Kings 단어 퀴즈</h2><div class="card">'+cal()+'</div>';
+  if(!W.length){app.innerHTML=h+'<div class="card muted">공부한 단어가 있는 날짜(숫자가 굵은 날)를 눌러 주세요.</div>';return}
+  var chips='';if(W.length>10)for(var n=0;n<Math.ceil(W.length/10);n++)chips+='<button data-set="'+n+'" class="'+(n===set?'on':'')+'">'+(n*10+1)+'–'+Math.min(W.length,n*10+10)+'</button>';
+  var lab=+sel.slice(5,7)+'월 '+(+sel.slice(8))+'일';
+  h+='<div class="card"><b>'+lab+' 공부한 단어 '+W.length+'개</b>'+(chips?'<div class="row" style="margin:12px 0 0">'+chips+'</div>':'')+'<div class="row"><button class="on" data-a="m1">1. 한글 뜻 보고 쓰기</button><button class="on" data-a="m2">2. 영영뜻 보고 쓰기</button></div></div>';
+  h+='<div class="card"><b>단어 목록</b><ol start="'+(set*10+1)+'">'+W.slice(set*10,set*10+10).map(function(x){return'<li><b>'+esc(x.w)+'</b> '+esc(x.ko)+(x.cx?'<span class="cx">'+esc(x.cx)+'</span>':'')+'</li>'}).join('')+'</ol></div>';
+  app.innerHTML=h;
 }
 function start(words){list=words;i=0;score=0;missed=[];ask()}
 function ask(){
@@ -91,7 +122,9 @@ function result(){
 }
 app.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t)return;
+  if(t.dataset.day){sel=t.dataset.day;W=DAYS[sel]||[];set=0;return home()}
   if(t.dataset.set){set=+t.dataset.set;return home()}
+  if(t.dataset.a==='pm'||t.dataset.a==='nm'){var y=+vm.slice(0,4),mo=+vm.slice(5,7)+(t.dataset.a==='nm'?1:-1);if(mo<1){mo=12;y--}if(mo>12){mo=1;y++}vm=y+'-'+pad(mo);return home()}
   var a=t.dataset.a;
   if(a==='m1'||a==='m2'){mode=a==='m1'?1:2;if(mode===2)say(' ');start(W.slice(set*10,set*10+10))}
   else if(a==='check')check();
