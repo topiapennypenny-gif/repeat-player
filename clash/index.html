@@ -14,6 +14,9 @@ main{max-width:640px;margin:auto;padding:16px}
 button,input{font:inherit;min-height:46px;border-radius:10px;border:1px solid var(--line)}
 button{background:var(--card);color:var(--ink);padding:0 16px;cursor:pointer}
 button.on{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:700}
+button.chip.sel{outline:3px solid var(--ac);outline-offset:2px;font-weight:700}
+button.chip.p1{background:#F0B965;border-color:#F0B965;color:#2a1d05}
+button.chip.p2{background:#F7E49A;border-color:#F7E49A;color:#2a1d05}
 input{width:100%;padding:0 14px;font-size:1.2rem;background:var(--bg);color:var(--ink)}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .big{font-size:1.5rem;font-weight:700;margin:8px 0 14px}
@@ -131,12 +134,15 @@ function home(){
   clearTimeout(timer);list=null;
   var h='<h2>A Clash of Kings 단어 퀴즈</h2><div class="card">'+cal()+'</div>';
   if(!W.length){app.innerHTML=h+'<div class="card muted">공부한 단어가 있는 날짜(숫자가 굵은 날)를 눌러 주세요.</div>';return}
-  var chips='';if(W.length>10)for(var n=0;n<Math.ceil(W.length/10);n++)chips+='<button data-set="'+n+'" class="'+(n===set?'on':'')+'">'+(n*10+1)+'–'+Math.min(W.length,n*10+10)+'</button>';
+  var chips='';if(W.length>10)for(var n=0;n<Math.ceil(W.length/10);n++)chips+='<button data-set="'+n+'" class="chip '+(n===set?'sel ':'')+(function(b){return b===3?'p2':b?'p1':''})(PROG[sel+'#'+n]||0)+'">'+(n*10+1)+'–'+Math.min(W.length,n*10+10)+'</button>';
   var lab=+sel.slice(5,7)+'월 '+(+sel.slice(8))+'일';
   h+='<div class="card"><b>'+lab+' 공부한 단어 '+W.length+'개</b>'+(chips?'<div class="row" style="margin:12px 0 0">'+chips+'</div>':'')+'<div class="row"><button class="on" data-a="m1">1. 한글 뜻 보고 쓰기</button><button class="on" data-a="m2">2. 영영뜻 보고 쓰기</button></div></div>';
   h+='<div class="card"><b>단어 목록</b><ol start="'+(set*10+1)+'">'+W.slice(set*10,set*10+10).map(function(x){return'<li><b>'+esc(x.w)+'</b> '+esc(x.ko)+(x.cx?'<span class="cx">'+esc(x.cx)+'</span>':'')+'</li>'}).join('')+'</ol></div>';
   app.innerHTML=h;
 }
+// 공부 기록: 날짜#묶음 → 1=한글뜻 퀴즈 완료, 2=영영뜻 퀴즈 완료 (합쳐서 3=둘 다)
+var PROG={},cur=null;try{PROG=JSON.parse(localStorage.getItem('ck_prog')||'{}')}catch(e){}
+function saveProg(){try{localStorage.setItem('ck_prog',JSON.stringify(PROG))}catch(e){}}
 function start(words){list=words;i=0;score=0;missed=[];ask()}
 function ask(){
   clearTimeout(timer);
@@ -162,6 +168,7 @@ function check(){
   draw();
 }
 function result(){
+  if(cur){PROG[cur]=(PROG[cur]||0)|(mode===1?1:2);saveProg();cur=null}
   app.innerHTML='<div class="card"><div class="big">'+score+' / '+list.length+'</div>'+(missed.length?'<b>틀리거나 건너뛴 단어</b><ul>'+missed.map(function(x){return'<li><b>'+esc(x.w)+'</b> '+esc(x.ko)+'</li>'}).join('')+'</ul>':'<div>모두 맞혔어요!</div>')+'<div class="row">'+(missed.length?'<button class="on" data-a="redo">다시 풀기</button>':'')+'<button data-a="home">처음으로</button></div></div>';
 }
 app.addEventListener('click',function(e){
@@ -170,12 +177,12 @@ app.addEventListener('click',function(e){
   if(t.dataset.set){set=+t.dataset.set;return home()}
   if(t.dataset.a==='pm'||t.dataset.a==='nm'){var y=+vm.slice(0,4),mo=+vm.slice(5,7)+(t.dataset.a==='nm'?1:-1);if(mo<1){mo=12;y--}if(mo>12){mo=1;y++}vm=y+'-'+pad(mo);return home()}
   var a=t.dataset.a;
-  if(a==='m1'||a==='m2'){mode=a==='m1'?1:2;if(mode===2)say(' ');start(W.slice(set*10,set*10+10))}
+  if(a==='m1'||a==='m2'){mode=a==='m1'?1:2;cur=sel+'#'+set;if(mode===2)say(' ');start(W.slice(set*10,set*10+10))}
   else if(a==='check')check();
   else if(a==='say')say(list[i].w);
   else if(a==='skip'){missed.push(list[i]);i++;ask()}
   else if(a==='next'){i++;ask()}
-  else if(a==='redo')start(missed.slice());
+  else if(a==='redo'){cur=null;start(missed.slice())}
   else home();
 });
 document.addEventListener('keydown',function(e){
