@@ -47,3 +47,4 @@
 - 2026-12-13: E1 파닉스 — 보기를 누르는 순간 정답 단어(예: drum, cry)를 영어로 바로 읽어줌(맞든 틀리든 정답 발음)
 - 2026-12-13: O1 점검 — O1 Grammar Galaxy 1 워크북(16유닛)과 기존 O1 문제 대조. 유닛 구성은 일치. 정답이 둘로 읽히는 문제(be동사 과거에 시간 표현 없음, the/an 등), 문장이 깨진 문제(They ___ not + weren't, These ___ an exciting book), 워크북에 없는 내용(빈도부사 often/rarely, above) 22문항을 수정
 - 2026-12-13: O2 점검 — O2 Grammar Galaxy 2 워크북(16유닛)과 기존 O2 문제 대조. 유닛 구성은 일치. 워크북에 없는 내용(must/mustn't, few/little, 재귀대명사, since, 빈도부사 often, hardly, by)과 정답이 둘로 읽히거나 보기가 깨진 문제 21문항을 워크북 범위로 수정
+- 2026-12-13: O3 점검 — O3 Grammar Galaxy 3 워크북(16유닛)과 기존 O3 문제 대조. 유닛 구성은 일치. 워크북에 없는 내용(재귀대명사, 악기 the, rarely/hardly ever/ever, 전치사 뒤 동명사, Let's 부가의문, How far/long)과 시간 표현이 없어 답이 둘로 읽히는 문제, 깨진 보기 21문항 수정. O1~O3 전체 유닛당 20문제·중복 없음 확인
