@@ -23,7 +23,8 @@ button.on{background:#c6f432;color:#111318;border-color:#c6f432;font-weight:700}
 .ticks{display:flex;justify-content:space-between;font-size:15px;color:#a1a1aa;margin-bottom:14px}
 #now{font-size:40px;font-weight:800;text-align:center;color:#c6f432}
 .ctl button{font-size:22px;padding:16px}
-p,#msg{font-size:13px;color:#a1a1aa;line-height:1.5}
+#real{text-align:center;min-height:20px;margin-bottom:4px}
+p,#msg,#real{font-size:13px;color:#a1a1aa;line-height:1.5}
 .file{display:block;text-align:center;margin-bottom:10px}
 [hidden]{display:none!important}
 </style>
@@ -45,7 +46,8 @@ p,#msg{font-size:13px;color:#a1a1aa;line-height:1.5}
 </section>
 
 <div id="now">1×</div>
-<input id="speed" type="range" min="1" max="1.2" step="0.1" aria-label="배속">
+<div id="real" role="status"></div>
+<input id="speed" type="range" min="1" max="1.2" step="0.02" aria-label="배속">
 <div class="ticks"><span>1.0×</span><span>1.1×</span><span>1.2×</span></div>
 <div class="row ctl"><button id="prev" aria-label="이전 곡">⏮</button><button id="play" aria-label="재생/정지">⏯</button><button id="next" aria-label="다음 곡">⏭</button></div>
 <div id="msg" role="status"></div>
@@ -53,14 +55,19 @@ p,#msg{font-size:13px;color:#a1a1aa;line-height:1.5}
 <script>
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let mode='yt', speed=Math.round(Math.min(1.2,Math.max(1,Number(store.get('speed'))||1.1))*10)/10, player=null, ready=false, pending=null, files=[], index=0;
+let mode='yt', speed=Math.round(Math.min(1.2,Math.max(1,Number(store.get('speed'))||1.1))*50)/50, player=null, ready=false, pending=null, files=[], index=0;
 const audio=$('audio');
 const say=t=>$('msg').textContent=t;
 
 function apply(){
-  $('now').textContent=speed.toFixed(1)+'×'; $('speed').value=speed;
-  if(mode==='yt'){ if(ready) player.setPlaybackRate(speed); }
-  else { audio.preservesPitch=true; audio.defaultPlaybackRate=speed; audio.playbackRate=speed; }
+  $('now').textContent=speed.toFixed(2)+'×'; $('speed').value=speed;
+  if(mode==='yt'){ if(ready){ player.setPlaybackRate(speed); setTimeout(showReal,400); } }
+  else { $('real').textContent=''; audio.preservesPitch=true; audio.defaultPlaybackRate=speed; audio.playbackRate=speed; }
+}
+function showReal(){
+  if(mode!=='yt'||!ready||!player.getPlaybackRate) return;
+  const r=player.getPlaybackRate();
+  $('real').textContent=Math.abs(r-speed)>0.001?'유튜브 실제 재생 속도: '+r.toFixed(2)+'×':'';
 }
 function parse(text){
   try{
@@ -84,7 +91,7 @@ window.onYouTubeIframeAPIReady=()=>{
   player=new YT.Player('player',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{
     onReady(){ready=true;apply();if(pending){pending=null;open()}},
     onStateChange(e){ if(e.data===1){apply();keepAwake()} },
-    onPlaybackRateChange(e){ if(mode==='yt') $('now').textContent=(Number.isInteger(e.data*10)?e.data.toFixed(1):e.data)+'×'; },
+    onPlaybackRateChange(){ showReal(); },
     onError(e){ say('이 곡은 여기서 재생할 수 없어요 (오류 '+e.data+'). 다음 곡으로 넘겨 주세요.'); }
   }});
 };
