@@ -43,3 +43,4 @@
 - 2026-12-13: V2 문제를 V2 Workbook 기준으로 점검(범위 대체로 일치). 아직 안 배운 긴 형용사 비교급(more difficult/more exciting) 문제 2개를 짧은 형용사(-er) 문제 2개로 교체
 - 2026-12-13: V3 문제를 V3 Workbook 기준으로 점검(16개 유닛 구성·수준 대체로 일치). 교재에 없는 용기 단어(bar/sheet/tube/bowl of ...) 문제 4개를 교재의 bag/glass/piece/cup of ... 문제로 교체
 - 2026-12-13: E1(파닉스) 문제 신규 제작 — E1A Phonics Student Book 8개 유닛(bl cl fl / gl pl sl / br cr dr / fr gr pr / sk sm sn sw / sh ch / th wh / ng nk) 단어 범위에서, 빈칸 채우기·단어 고르기·소리 고르기 유닛당 20문제(총 160). 문법 대신 파닉스 수업을 하는 단계라 문법 문제 대체
+- 2026-12-13: E1 파닉스 화면 개선 — 문제 아래에 한국어 해석을 문제 글자의 절반 크기로 표시, '~ starts/ends with ___' 소리 고르기 문제는 문제가 뜨면 영어로 자동 읽어주기(브라우저 음성, 🔊 버튼으로 다시 듣기)
