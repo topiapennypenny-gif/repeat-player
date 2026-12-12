@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#2b221e">
-<title>Penny Bakery</title>
+<title>둔산토피아</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <style>
@@ -12,7 +12,7 @@
 html,body,button,#orders,#recipe{touch-action:manipulation}
 body{overscroll-behavior:none;margin:0 auto;max-width:480px;padding:10px;background:#2b221e;color:#f1e7dc;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-h1{font-size:20px;margin:0}#coins,#energy{font-weight:800;font-size:18px}#energy{margin-right:10px}
+h1{font-size:20px;margin:0}#coins,#energy{font-weight:800;font-size:16px}#energy{margin-right:8px}
 button{font:inherit;border:0;border-radius:12px;color:#fff;background:#466E3F;padding:10px;cursor:pointer}
 button:disabled{background:#4a403a;color:#a89c92}
 #orders{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
@@ -21,10 +21,11 @@ button:disabled{background:#4a403a;color:#a89c92}
 #board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:100%;aspect-ratio:1;gap:3px;touch-action:none}
 .cell{min-width:0;min-height:0;background:#4a3b33;border-radius:8px;position:relative}
 .cell.sel{outline:3px solid #f1e7dc;outline-offset:-3px}
-.cell.want{box-shadow:inset 0 0 0 2px #f1c76a}
+.cell.want{background:#6b5a3a}
 .cell svg,.ghost svg,.cell img,.ghost img{width:100%;height:100%;pointer-events:none;display:block}
 .cell svg,.cell img{position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);object-fit:contain}
 .cell b{position:absolute;right:2px;bottom:0;font-size:9px;text-shadow:0 0 3px #000}
+.cell.t0{box-shadow:inset 0 0 0 2px #ecc36c}.cell.t1{box-shadow:inset 0 0 0 2px #bb5043}.cell.t2{box-shadow:inset 0 0 0 2px #8c2a22}.cell.t3{box-shadow:inset 0 0 0 2px #3f6f8c}
 .ghost{position:fixed;left:0;top:0;width:56px;height:56px;pointer-events:none;z-index:9;will-change:transform}
 .cell.lift img,.cell.lift svg,.cell.lift b{opacity:.3}
 .cell.pop img,.cell.pop svg{animation:pop .28s ease-out}
@@ -34,56 +35,54 @@ button:disabled{background:#4a403a;color:#a89c92}
 #recipe{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:12px}
 #recipe div{width:56px;text-align:center;font-size:10px;color:#c9bbb0}#recipe svg,#recipe img{width:36px;height:36px}
 #recipe .locked svg,#recipe .locked img{filter:brightness(0) opacity(.45)}
+[hidden]{display:none!important}
+.blob{width:100%;height:100%}
+#meaning{display:flex;gap:6px;margin:8px 0}#meaning div{flex:1;background:#3a2f29;border-radius:12px;padding:8px 4px;text-align:center;font-weight:700}
+#meaning div small{display:block;color:#f1c76a;font-weight:600;min-height:17px}#meaning .done{background:#466E3F}
+#grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;touch-action:none}
+#grid span{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#fffaf0;color:#2b221e;border-radius:8px;font-size:22px;font-weight:700}
+#grid span.found{background:#b9dda8}#grid span.on{background:#6cc0ff}
+#study .bar,#merge .bar{margin-top:10px}#go{flex:1}
+.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal>div{background:#fffaf0;color:#2b221e;border-radius:18px;padding:20px;text-align:center;max-width:360px;width:100%;line-height:1.6}
+.modal button{width:100%;margin-top:8px}.modal img{width:110px;height:110px}
+#testbtn{width:100%;margin-bottom:8px;background:#466f8c}
 </style>
 </head>
 <body>
-<header><h1>Penny Bakery</h1><span><b id="energy"></b> <span id="coins"></span></span></header>
+<header><h1>둔산토피아</h1><span><b id="energy"></b> <span id="coins"></span></span></header>
+<section id="study">
+<div id="goal"></div>
+<div id="meaning"></div>
+<div id="grid"></div>
+<div id="hint" role="status" style="text-align:center;margin-top:8px">손가락으로 밀어서 영어 단어를 찾아요</div>
+<div class="bar" id="gobar"><button id="go">얼굴 합치러 가기</button></div>
+</section>
+<section id="merge" hidden>
+<button id="testbtn"></button>
 <div id="orders"></div>
 <div id="board"></div>
-<div id="info" role="status">오븐을 눌러 빵을 구워보세요</div>
-<div class="bar"><button id="oven">🔥 오븐 굽기</button><button id="trash" disabled>치우기</button></div>
+<div id="info" role="status">⚡를 써서 얼굴을 불러보세요</div>
+<div class="bar"><button id="oven">⚡ 얼굴 부르기</button><button id="trash" disabled>치우기</button></div>
+<div class="bar"><button id="back" style="flex:1">📖 단어 찾고 번개 모으기</button></div>
 <div id="recipe"></div>
+</section>
+<div class="modal" id="welcome" hidden><div><h2>등원을 축하해요!</h2><p>간단한 학습을 통해 번개를 모아보세요.<br>번개를 모으면 토피아 경험치가 쌓여요 <span style="white-space:nowrap">(얼굴 업)</span></p><button id="start">시작하기</button></div></div>
+<div class="modal" id="pop" hidden><div id="popbody"></div></div>
+<script src="words.js"></script>
 <script>
-const svg=b=>'<svg viewBox="0 0 48 48" aria-hidden="true">'+b+'</svg>';
-const c=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
-const e=(x,y,a,b,f,t)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" transform="rotate(${t||0} ${x} ${y})"/>`;
-const p=(d,f,s,w)=>`<path d="${d}" fill="${f}" stroke="${s||'none'}" stroke-width="${w||0}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const baguette=e(24,24,23,8,'#cf9349',-35)+p('M13 29l6 3M20 23l7 4M28 18l6 4','none','#f4d59a',3);
-const cake=(body,top)=>p('M7 22h34v18H7z',body)+p('M7 30h34v3H7z','#fff4e6')+p('M7 22q0-8 17-8t17 8q-4 5-8 0q-4 6-9 0q-4 6-9 0q-4 5-8 0z',top);
-const ITEMS=[
- ['버터쿠키',c(24,24,18,'#e9b95f')+c(24,24,12,'#f6d489')+c(24,24,4,'#e9b95f')],
- ['초코쿠키',c(24,24,18,'#b9783f')+[[17,17],[30,15],[24,26],[15,30],[32,30]].map(a=>c(a[0],a[1],3.5,'#3f2215')).join('')],
- ['식빵',p('M10 42V22C2 17 8 6 18 8q6-4 12 0c10-2 16 9 8 14v20z','#f7e2b5','#b7773a',3)],
- ['소세지빵',e(24,26,22,14,'#d99a4e')+e(24,23,19,6,'#a8432f')+p('M9 24q4-6 8 0t8 0t8 0t7-1','none','#f2d03c',2.5)],
- ['감자빵',e(24,26,19,15,'#c7a46c',-10)+[[15,22],[27,19],[32,29],[19,33],[25,27]].map(a=>c(a[0],a[1],1.8,'#7d5c36')).join('')+p('M24 12q-1-7 7-7q0 7-7 7z','#6f9a4c')],
- ['소금빵',p('M3 31Q10 12 24 12t21 19q-8 9-21 9T3 31z','#d9a055')+p('M15 16q4 10 1 22M30 15q5 11 3 23','none','#a96d2e',2.5)+[[21,19],[25,23],[23,28],[27,17]].map(a=>`<rect x="${a[0]}" y="${a[1]}" width="3" height="3" fill="#fff"/>`).join('')],
- ['크로아상',p('M3 36Q5 10 24 10t21 26q-7 3-12-7q-9 5-18 0q-5 10-12 7z','#e0923a','#99561d',2)+p('M15 29l-2-14M24 31V11M33 29l2-14','none','#99561d',2)],
- ['바게뜨',baguette],
- ['명란 바게뜨',baguette+[[15,28],[19,27],[23,23],[27,21],[31,17],[22,26],[29,18]].map(a=>c(a[0],a[1],2.6,'#e8607a')).join('')],
- ['계란샌드위치',p('M5 40L24 7l19 33z','#f7e2b5','#b7773a',3)+p('M11 34h26v-7H15z','#ffd23f')+c(20,31,3,'#fff')+c(29,31,3,'#fff')],
- ['말차케이크',cake('#8fae62','#57783a')+c(24,13,5,'#c9d99a')],
- ['곰돌이 케이크',c(12,13,7,'#a86f45')+c(36,13,7,'#a86f45')+c(24,27,18,'#bd8356')+e(24,33,9,7,'#f3dcc0')+c(17,23,2.5,'#2b1a10')+c(31,23,2.5,'#2b1a10')+e(24,30,3,2,'#2b1a10')+c(24,9,4,'#e8607a')]
-];
-const N=64, $=id=>document.getElementById(id), MAX=ITEMS.length;
+const LV=['E1','E2','E3','V1','V2','V3','O1','O2','O3','L1','L2','LK'];
+const SAY=['공부는 처음이야','단어 뭐 별거없네','먼슬리 테스트요?','5층에 라면먹으러','준비물 좀 잘 챙겨..','감기도 날 못막지!'];
+const N=64, $=id=>document.getElementById(id), MAX=LV.length;
 const DRAWN=6; // levels with Penny's own drawings
-const icon=l=>l<=DRAWN?`<img src="img/${l}.png" alt="" draggable="false">`:svg(ITEMS[l-1][1]), name=l=>ITEMS[l-1][0];
-const reward=l=>5*2**(l-1);
-let S={board:Array(N).fill(0),coins:0,best:1,orders:[]}, sel=null, drag=null;
-try{const v=JSON.parse(localStorage.getItem('pennyBakery'));if(v&&v.board&&v.board.length===N)S=v}catch(err){}
-const EMAX=100, ESTEP=30000;
-// refill by elapsed time, so it also charges while the app is closed
-function refill(){
-  if(typeof S.energy!=='number'){S.energy=EMAX;S.last=Date.now()}
-  const n=Math.floor((Date.now()-S.last)/ESTEP);
-  if(n>0){S.energy=Math.min(EMAX,S.energy+n);S.last+=n*ESTEP}
-  if(S.energy>=EMAX)S.last=Date.now();
-}
-function drawEnergy(){
-  refill();
-  const w=Math.max(0,Math.ceil((S.last+ESTEP-Date.now())/1000));
-  $('energy').textContent='⚡'+S.energy+(S.energy<EMAX?' ('+w+'초)':'');
-}
-const save=()=>{try{localStorage.setItem('pennyBakery',JSON.stringify(S))}catch(err){}};
+const BLOB='<svg class="blob" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="25" rx="20" ry="21" fill="#f9e4ae"/><circle cx="17" cy="22" r="2" fill="#14103a"/><circle cx="31" cy="22" r="2" fill="#14103a"/><path d="M20 31q4 3 8 0" fill="none" stroke="#14103a" stroke-width="2"/></svg>';
+const icon=l=>l<=DRAWN?`<img src="img/${l}.png" alt="" draggable="false">`:BLOB, name=l=>LV[l-1];
+const tier=l=>Math.floor((l-1)/3);
+const reward=l=>2**(l-1);
+let S={board:Array(N).fill(0),coins:0,best:1,orders:[],energy:0,rank:1,since:Date.now(),seen:false}, sel=null, drag=null;
+try{const v=JSON.parse(localStorage.getItem('dunsanTopia'));if(v&&v.board&&v.board.length===N)S=v}catch(err){}
+const drawEnergy=()=>{$('energy').textContent='⚡'+S.energy};
+const save=()=>{try{localStorage.setItem('dunsanTopia',JSON.stringify(S))}catch(err){}};
 const say=t=>$('info').textContent=t;
 function newOrder(){
   const top=Math.min(MAX,Math.max(3,S.best));
@@ -97,22 +96,25 @@ function pop(i){
 }
 function draw(){
   fix();
-  $('coins').textContent='🪙 '+S.coins.toLocaleString();
+  $('coins').textContent='📚 '+S.coins.toLocaleString()+' · 내 레벨 '+name(S.rank);
+  drawTestButton();
   [...$('board').children].forEach((el,i)=>{
     const l=S.board[i];
     if(el.lv!==l){el.lv=l;el.innerHTML=l?icon(l)+'<b>'+l+'</b>':'';el.classList.remove('pop')}
     el.classList.toggle('sel',sel===i);
+    [0,1,2,3].forEach(t=>el.classList.toggle('t'+t,!!l&&tier(l)===t));
     el.classList.toggle('want',!!l&&S.orders.includes(l));
     el.setAttribute('aria-label',l?name(l):'빈 칸');
   });
   const ok=S.orders.map(l=>l+':'+S.board.includes(l)).join();
   if(ok!==ordersKey){ordersKey=ok;$('orders').replaceChildren(...S.orders.map((l,k)=>{
     const d=document.createElement('div');d.className='order';
-    d.innerHTML=icon(l)+'<div>'+name(l)+'</div><div>🪙 '+reward(l)+'</div>';
-    const b=document.createElement('button');b.textContent='드리기';b.disabled=!S.board.includes(l);
+    const who=['G','Inte','Sp'][k];
+    d.innerHTML='<b>'+who+' 선생님</b><br>'+icon(l)+'<div>'+name(l)+' · 📚+'+reward(l)+'</div>';
+    const b=document.createElement('button');b.textContent='숙제 제출';b.disabled=!S.board.includes(l);
     b.onclick=()=>serve(k);d.append(b);return d;
   }))}
-  if(S.best!==recipeBest){recipeBest=S.best;$('recipe').innerHTML=ITEMS.map((it,i)=>`<div class="${i<S.best?'':'locked'}">${icon(i+1)}<br>${i<S.best?it[0]:'?'}</div>`).join('')}
+  if(S.best!==recipeBest){recipeBest=S.best;$('recipe').innerHTML=LV.map((n,i)=>`<div class="${i<S.best?'':'locked'}">${icon(i+1)}<br>${n}</div>`).join('')}
   $('trash').disabled=sel===null;
   drawEnergy();
   save();
@@ -120,8 +122,8 @@ function draw(){
 function serve(k){
   const l=S.orders[k], i=S.board.indexOf(l);
   if(i<0)return;
-  S.board[i]=0;S.coins+=reward(l);S.orders.splice(k,1);sel=null;
-  say(name(l)+' 판매! +'+reward(l)+' 코인');draw();
+  S.board[i]=0;S.coins+=reward(l);S.orders[k]=Math.min(MAX,newOrder());sel=null;ordersKey='';
+  say(name(l)+' 숙제 제출 완료! 📚+'+reward(l));draw();
 }
 function move(a,b){
   const x=S.board[a],y=S.board[b];
@@ -132,14 +134,15 @@ function move(a,b){
   sel=null;
   return merged;
 }
+// 2:1/10, 3:1/20, 4:1/30, 5:1/50, 나머지는 1
+function roll(){const r=Math.random();let a=0;for(const[l,q]of[[2,1/10],[3,1/20],[4,1/30],[5,1/50]]){a+=q;if(r<a)return l}return 1}
 function bake(){
   const free=S.board.map((v,i)=>v?-1:i).filter(i=>i>=0);
   if(!free.length){say('자리가 없어요! 합치거나 치워주세요');return}
-  refill();
-  if(!S.energy){say('번개가 없어요! 30초마다 1개씩 충전돼요');return}
+  if(!S.energy){say('번개가 없어요! 단어를 찾아 모아요');return}
   S.energy--;
-  const i=free[Math.floor(Math.random()*free.length)], l=Math.random()<.2?2:1;
-  S.board[i]=l;S.best=Math.max(S.best,l);say(name(l)+' 구웠어요');draw();pop(i);
+  const i=free[Math.floor(Math.random()*free.length)], l=roll();
+  S.board[i]=l;S.best=Math.max(S.best,l);say(name(l)+' 등원!');draw();pop(i);
 }
 for(let i=0;i<N;i++){const d=document.createElement('div');d.className='cell';d.dataset.i=i;$('board').append(d)}
 const at=ev=>{const el=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.cell');return el?Number(el.dataset.i):null};
@@ -164,7 +167,7 @@ $('board').onpointerup=ev=>{
   if(dragged){if(to!==null)m=move(from,to)}
   else if(sel!==null&&sel!==from&&S.board[sel]===S.board[from]&&S.board[from])m=move(sel,from);
   else if(sel!==null&&!S.board[from])m=move(sel,from);
-  else{sel=S.board[from]&&sel!==from?from:null;if(sel!==null)say(S.board[sel]+'단계 '+name(S.board[sel]))}
+  else{sel=S.board[from]&&sel!==from?from:null;if(sel!==null){const l=S.board[sel];say(name(l)+(SAY[l-1]?' 💬 '+SAY[l-1]:''))}}
   draw();
   if(m!=null)pop(m);
 };
@@ -172,8 +175,105 @@ $('board').onpointercancel=endDrag;
 $('oven').onclick=bake;
 $('trash').onclick=()=>{if(sel===null)return;say(name(S.board[sel])+' 치웠어요');S.board[sel]=0;sel=null;draw()};
 for(let l=1;l<=DRAWN;l++){const im=new Image();im.src=`img/${l}.png`}
-draw();
-setInterval(()=>{drawEnergy();save()},1000);
+
+// ---- 레벨테스트: 5개월마다 ----
+const nextTest=()=>{const d=new Date(S.since);d.setMonth(d.getMonth()+5);return d.getTime()};
+function drawTestButton(){
+  const b=$('testbtn');
+  if(S.rank>=MAX){b.disabled=true;b.textContent='🎓 LK 달성!';return}
+  const days=Math.ceil((nextTest()-Date.now())/864e5), n=name(S.rank+1);
+  b.disabled=days>0||S.best<=S.rank;
+  b.textContent=days>0?`📝 ${n} 레벨테스트 D-${days}`:S.best<=S.rank?`📝 ${n} 얼굴을 만들면 시험 가능`:`📝 ${n} 레벨테스트 보기`;
+}
+const bank=()=>WORDS[name(S.rank)]||WORDS.E1;
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function show(html){$('popbody').innerHTML=html;$('pop').hidden=false}
+const closePop=()=>$('pop').hidden=true;
+function test(){
+  const qs=shuffle(bank()).slice(0,10);let n=0,ok=0;
+  const ask=()=>{
+    if(n===qs.length){
+      const pass=ok>=8;
+      if(pass){S.rank++;S.since=Date.now()}
+      show(`<h2>${pass?'합격! '+name(S.rank)+' 승급':'다시 도전!'}</h2><p>${ok} / ${qs.length}</p><button id="x">확인</button>`);
+      $('x').onclick=()=>{closePop();draw()};return;
+    }
+    const[w,k]=qs[n];
+    show(`<p>${n+1} / ${qs.length}</p><h2>${k}</h2><div id="opts"></div>`);
+    shuffle([w,...shuffle(bank().map(a=>a[0]).filter(x=>x!==w)).slice(0,3)]).forEach(o=>{
+      const b=document.createElement('button');b.textContent=o;b.onclick=()=>{if(o===w)ok++;n++;ask()};$('opts').append(b)});
+  };
+  ask();
+}
+$('testbtn').onclick=test;
+
+// ---- 워드서치: 단어 3개 = 번개 1개, 16개 모이면 머지 창 ----
+const W=8, GOAL=16, DIRS=[[1,0],[0,1],[1,1]];
+let letters=[], targets=[], path=[];
+function place(words){
+  for(let t=0;t<300;t++){
+    const g=Array(W*W).fill('');
+    if(words.every(w=>{
+      for(let k=0;k<100;k++){
+        const[dx,dy]=DIRS[Math.floor(Math.random()*3)];
+        const x=Math.floor(Math.random()*(W-dx*(w.length-1))), y=Math.floor(Math.random()*(W-dy*(w.length-1)));
+        const cells=[...w].map((_,i)=>(y+dy*i)*W+x+dx*i);
+        if(cells.every((c,i)=>!g[c]||g[c]===w[i])){cells.forEach((c,i)=>g[c]=w[i]);return true}
+      }
+      return false;
+    }))return g.map(c=>c||'abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random()*26)]);
+  }
+}
+function newRound(){
+  let pick;
+  do{pick=shuffle(bank().filter(a=>a[0].length<=W)).slice(0,3);letters=place(pick.map(a=>a[0]))}while(!letters);
+  targets=pick.map(([w,k])=>({w,k,done:false}));path=[];
+  $('grid').replaceChildren(...letters.map(ch=>{const s=document.createElement('span');s.textContent=ch;return s}));
+  drawStudy();
+}
+function drawStudy(){
+  $('gobar').hidden=!S.entered;
+  $('goal').textContent=S.energy<GOAL?`번개 ${S.energy} / ${GOAL} 모으는 중`:`번개 ${S.energy}개 보유`;
+  $('meaning').replaceChildren(...targets.map(t=>{const d=document.createElement('div');d.className=t.done?'done':'';d.innerHTML=t.k+'<small>'+(t.done?t.w:t.w.length+'글자')+'</small>';return d}));
+  drawEnergy();
+}
+function screen(name){
+  $('study').hidden=name!=='study';$('merge').hidden=name!=='merge';
+  if(name==='merge'){S.entered=true;draw()}else drawStudy();
+  scrollTo(0,0);
+}
+const gat=ev=>{const el=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('#grid span');return el?[...$('grid').children].indexOf(el):-1};
+const paint=()=>[...$('grid').children].forEach((el,i)=>el.classList.toggle('on',path.includes(i)));
+let from=-1;
+$('grid').onpointerdown=ev=>{from=gat(ev);if(from<0)return;path=[from];$('grid').setPointerCapture(ev.pointerId);paint()};
+$('grid').onpointermove=ev=>{
+  if(from<0)return;const to=gat(ev);if(to<0)return;
+  const dx=to%W-from%W, dy=Math.floor(to/W)-Math.floor(from/W);
+  if(dx&&dy&&Math.abs(dx)!==Math.abs(dy))return;
+  const len=Math.max(Math.abs(dx),Math.abs(dy));
+  path=Array.from({length:len+1},(_,i)=>from+i*(Math.sign(dy)*W+Math.sign(dx)));paint();
+};
+$('grid').onpointerup=()=>{
+  if(from<0)return;from=-1;
+  const word=path.map(i=>letters[i]).join(''), t=targets.find(t=>!t.done&&t.w===word);
+  if(t){t.done=true;path.forEach(i=>$('grid').children[i].classList.add('found'));$('hint').textContent=t.w+' 찾았다!'}
+  path=[];paint();drawStudy();
+  if(t&&targets.every(t=>t.done)){
+    S.energy++;save();$('hint').textContent='⚡ +1';
+    const full=S.energy===GOAL;
+    targets=targets.map(t=>({...t}));drawStudy();
+    $('grid').style.pointerEvents='none';
+    setTimeout(()=>{$('grid').style.pointerEvents='';newRound();if(full){screen('merge');say('⚡16개 완성! 얼굴을 불러보세요')}},700);
+  }
+};
+$('grid').onpointercancel=()=>{from=-1;path=[];paint()};
+$('go').onclick=()=>screen('merge');
+$('back').onclick=()=>screen('study');
+$('start').onclick=()=>{$('welcome').hidden=true;S.seen=true;save()};
+draw();newRound();
+if(S.seen&&S.energy)screen('merge');
+$('welcome').hidden=S.seen;
+save();
 </script>
 </body>
 </html>
