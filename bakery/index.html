@@ -9,7 +9,7 @@
 <link rel="icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0 auto;max-width:480px;padding:10px;background:#2b221e;color:#f1e7dc;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+body{overscroll-behavior:none;margin:0 auto;max-width:480px;padding:10px;background:#2b221e;color:#f1e7dc;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 h1{font-size:20px;margin:0}#coins,#energy{font-weight:800;font-size:18px}#energy{margin-right:10px}
 button{font:inherit;border:0;border-radius:12px;color:#fff;background:#466E3F;padding:10px;cursor:pointer}
@@ -24,7 +24,10 @@ button:disabled{background:#4a403a;color:#a89c92}
 .cell svg,.ghost svg,.cell img,.ghost img{width:100%;height:100%;pointer-events:none;display:block}
 .cell svg,.cell img{position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);object-fit:contain}
 .cell b{position:absolute;right:2px;bottom:0;font-size:9px;text-shadow:0 0 3px #000}
-.ghost{position:fixed;width:56px;height:56px;margin:-44px 0 0 -28px;pointer-events:none;z-index:9}
+.ghost{position:fixed;left:0;top:0;width:56px;height:56px;pointer-events:none;z-index:9;will-change:transform}
+.cell.lift img,.cell.lift svg,.cell.lift b{opacity:.3}
+.cell.pop img,.cell.pop svg{animation:pop .28s ease-out}
+@keyframes pop{0%{transform:scale(.55)}60%{transform:scale(1.22)}100%{transform:scale(1)}}
 #info{min-height:22px;text-align:center;font-size:14px;margin:8px 0}
 .bar{display:flex;gap:8px}#oven{flex:3;font-size:18px;padding:14px;background:#85564C}#trash{flex:1}
 #recipe{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:12px}
@@ -86,22 +89,29 @@ function newOrder(){
   return 1+Math.max(1,Math.floor(Math.random()*top));
 }
 const fix=()=>{while(S.orders.length<3)S.orders.push(Math.min(MAX,newOrder()))};
+let ordersKey='', recipeBest=0;
+function pop(i){
+  const el=$('board').children[i];
+  el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');
+}
 function draw(){
   fix();
   $('coins').textContent='🪙 '+S.coins.toLocaleString();
   [...$('board').children].forEach((el,i)=>{
     const l=S.board[i];
-    el.innerHTML=l?icon(l)+'<b>'+l+'</b>':'';
-    el.className='cell'+(sel===i?' sel':'')+(l&&S.orders.includes(l)?' want':'');
+    if(el.lv!==l){el.lv=l;el.innerHTML=l?icon(l)+'<b>'+l+'</b>':'';el.classList.remove('pop')}
+    el.classList.toggle('sel',sel===i);
+    el.classList.toggle('want',!!l&&S.orders.includes(l));
     el.setAttribute('aria-label',l?name(l):'빈 칸');
   });
-  $('orders').replaceChildren(...S.orders.map((l,k)=>{
+  const ok=S.orders.map(l=>l+':'+S.board.includes(l)).join();
+  if(ok!==ordersKey){ordersKey=ok;$('orders').replaceChildren(...S.orders.map((l,k)=>{
     const d=document.createElement('div');d.className='order';
     d.innerHTML=icon(l)+'<div>'+name(l)+'</div><div>🪙 '+reward(l)+'</div>';
     const b=document.createElement('button');b.textContent='드리기';b.disabled=!S.board.includes(l);
     b.onclick=()=>serve(k);d.append(b);return d;
-  }));
-  $('recipe').innerHTML=ITEMS.map((it,i)=>`<div class="${i<S.best?'':'locked'}">${icon(i+1)}<br>${i<S.best?it[0]:'?'}</div>`).join('');
+  }))}
+  if(S.best!==recipeBest){recipeBest=S.best;$('recipe').innerHTML=ITEMS.map((it,i)=>`<div class="${i<S.best?'':'locked'}">${icon(i+1)}<br>${i<S.best?it[0]:'?'}</div>`).join('')}
   $('trash').disabled=sel===null;
   drawEnergy();
   save();
@@ -115,9 +125,11 @@ function serve(k){
 function move(a,b){
   const x=S.board[a],y=S.board[b];
   if(!x||a===b)return;
-  if(x===y&&x<MAX){S.board[b]=x+1;S.board[a]=0;S.best=Math.max(S.best,x+1);say(name(x+1)+' 완성!')}
+  let merged=null;
+  if(x===y&&x<MAX){S.board[b]=x+1;S.board[a]=0;S.best=Math.max(S.best,x+1);say(name(x+1)+' 완성!');merged=b}
   else{S.board[b]=x;S.board[a]=y}
   sel=null;
+  return merged;
 }
 function bake(){
   const free=S.board.map((v,i)=>v?-1:i).filter(i=>i>=0);
@@ -126,11 +138,11 @@ function bake(){
   if(!S.energy){say('번개가 없어요! 30초마다 1개씩 충전돼요');return}
   S.energy--;
   const i=free[Math.floor(Math.random()*free.length)], l=Math.random()<.2?2:1;
-  S.board[i]=l;S.best=Math.max(S.best,l);say(name(l)+' 구웠어요');draw();
+  S.board[i]=l;S.best=Math.max(S.best,l);say(name(l)+' 구웠어요');draw();pop(i);
 }
 for(let i=0;i<N;i++){const d=document.createElement('div');d.className='cell';d.dataset.i=i;$('board').append(d)}
 const at=ev=>{const el=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.cell');return el?Number(el.dataset.i):null};
-function endDrag(){drag?.ghost?.remove();drag=null}
+function endDrag(){if(drag){drag.ghost?.remove();$('board').children[drag.i].classList.remove('lift')}drag=null}
 $('board').onpointerdown=ev=>{
   const i=at(ev);if(i===null||drag)return;
   drag={i,x:ev.clientX,y:ev.clientY,ghost:null};
@@ -140,22 +152,25 @@ $('board').onpointermove=ev=>{
   if(!drag||!S.board[drag.i])return;
   if(!drag.ghost){
     if(Math.hypot(ev.clientX-drag.x,ev.clientY-drag.y)<8)return;
-    drag.ghost=document.createElement('div');drag.ghost.className='ghost';drag.ghost.innerHTML=icon(S.board[drag.i]);document.body.append(drag.ghost);
+    drag.ghost=document.createElement('div');drag.ghost.className='ghost';drag.ghost.innerHTML=icon(S.board[drag.i]);document.body.append(drag.ghost);$('board').children[drag.i].classList.add('lift');
   }
-  drag.ghost.style.left=ev.clientX+'px';drag.ghost.style.top=ev.clientY+'px';
+  drag.ghost.style.transform=`translate3d(${ev.clientX-28}px,${ev.clientY-44}px,0)`;
 };
 $('board').onpointerup=ev=>{
   if(!drag)return;
   const from=drag.i,dragged=!!drag.ghost,to=at(ev);endDrag();
-  if(dragged){if(to!==null)move(from,to)}
-  else if(sel!==null&&sel!==from&&S.board[sel]===S.board[from]&&S.board[from])move(sel,from);
-  else if(sel!==null&&!S.board[from])move(sel,from);
+  let m=null;
+  if(dragged){if(to!==null)m=move(from,to)}
+  else if(sel!==null&&sel!==from&&S.board[sel]===S.board[from]&&S.board[from])m=move(sel,from);
+  else if(sel!==null&&!S.board[from])m=move(sel,from);
   else{sel=S.board[from]&&sel!==from?from:null;if(sel!==null)say(S.board[sel]+'단계 '+name(S.board[sel]))}
   draw();
+  if(m!=null)pop(m);
 };
 $('board').onpointercancel=endDrag;
 $('oven').onclick=bake;
 $('trash').onclick=()=>{if(sel===null)return;say(name(S.board[sel])+' 치웠어요');S.board[sel]=0;sel=null;draw()};
+for(let l=1;l<=DRAWN;l++){const im=new Image();im.src=`img/${l}.png`}
 draw();
 setInterval(()=>{drawEnergy();save()},1000);
 </script>
