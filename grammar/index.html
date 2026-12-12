@@ -22,6 +22,7 @@
   --ok-bg:#D6F1E4;
   --bad:#C2383A;
   --bad-bg:#F9DEDD;
+  --hot:#C62828;
   --btn-bg:#14213D;
   --btn-fg:#FFFFFF;
   --focus:#2F63E0;
@@ -33,14 +34,14 @@
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --page:#2B47A8; --bg:#0E1527; --surface:#16203A; --surface-2:#1F2B4A; --ink:#E8EDF7; --ink-2:#9FACC8; --line:#2B3858;
-    --ok:#52D39A; --ok-bg:#12372B; --bad:#FF8280; --bad-bg:#43201F;
+    --ok:#52D39A; --ok-bg:#12372B; --bad:#FF8280; --bad-bg:#43201F; --hot:#FF6B6B;
     --btn-bg:#FFD23F; --btn-fg:#10182B; --focus:#8FB2FF; --shadow:0 10px 30px rgba(0,0,0,.5);
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --page:#2B47A8; --bg:#0E1527; --surface:#16203A; --surface-2:#1F2B4A; --ink:#E8EDF7; --ink-2:#9FACC8; --line:#2B3858;
-  --ok:#52D39A; --ok-bg:#12372B; --bad:#FF8280; --bad-bg:#43201F;
+  --ok:#52D39A; --ok-bg:#12372B; --bad:#FF8280; --bad-bg:#43201F; --hot:#FF6B6B;
   --btn-bg:#FFD23F; --btn-fg:#10182B; --focus:#8FB2FF; --shadow:0 10px 30px rgba(0,0,0,.5);
   color-scheme:dark;
 }
@@ -262,6 +263,20 @@ button,input,select{font-family:inherit}
 .ctrl .ulab span{font:800 20px/1.2 var(--font-ui)}
 .ctrl .ulab select{font:700 20px/1.3 var(--font-ui);min-height:72px;padding:16px 18px;border-radius:14px;border-width:2px}
 .ulab select.need{outline:3px solid #FFD23F;outline-offset:3px;animation:uglow 1.6s ease-in-out infinite}
+/* 유닛 고르기(직접 만든 드롭다운): 푼 유닛은 제목 옆에 빨간 굵은 점수 */
+.ctrl .ulab{display:flex;align-items:center}
+.uwrap{position:relative;flex:1 1 auto;min-width:0}
+.usel{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:700 20px/1.3 var(--font-ui);min-height:72px;padding:16px 18px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);cursor:pointer}
+.usel.need{outline:3px solid #FFD23F;outline-offset:3px;animation:uglow 1.6s ease-in-out infinite}
+.usel .ut,.uopt .ut{flex:1 1 auto;min-width:0}
+.uarr{flex:none;color:var(--ink-2)}
+.usc{flex:none;color:var(--hot);font-weight:800}
+.ulist{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;max-height:min(62vh,440px);overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--surface);border:2px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px}
+.ulist[hidden]{display:none}
+.uopt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:600 18px/1.35 var(--font-ui);padding:12px 14px;border:0;border-radius:10px;background:transparent;color:var(--ink);cursor:pointer;min-height:52px}
+.uopt:hover{background:var(--surface-2)}
+.uopt.on{background:var(--surface-2);box-shadow:inset 0 0 0 2px var(--focus)}
+.ugroup{margin:10px 14px 4px;font:700 13px/1.4 var(--font-ui);color:var(--ink-2)}
 @keyframes uglow{0%,100%{box-shadow:0 0 10px rgba(255,210,63,.35)}50%{box-shadow:0 0 0 6px rgba(255,210,63,.25),0 0 28px rgba(255,210,63,.85)}}
 /* 레이저 포인터 (선생님 전용) */
 .ptrb{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(60px + env(safe-area-inset-bottom,0px));z-index:95;width:56px;height:56px;border-radius:50%;border:2px solid #fff;background:#14213D;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer;display:grid;place-items:center;padding:0}
@@ -4200,6 +4215,45 @@ function sentence(text,fill,swipe){
     fill?h('span',{class:'mark'+(swipe?' swipe':''),text:fill}):h('span',{class:'blank',text:' '}),
     parts[1]||'');
 }
+let uOpen=false, uScrollTop=0, uBound=false;
+function unitBest(lv,u){
+  const s=sLoad(), k=lv+':'+u;
+  let b=(s.ub&&s.ub[k]!=null)?s.ub[k]:null;
+  if(s.units&&s.units[k]&&(b==null||b<100)) b=100;
+  return b;
+}
+function closeUnitList(){
+  uOpen=false;
+  const l=document.querySelector('.ulist'), b=document.getElementById('usel');
+  if(l) l.hidden=true;
+  if(b) b.setAttribute('aria-expanded','false');
+}
+function unitPicker(U){
+  const lv=me.lv, rv=REVIEWS[lv];
+  const name=function(k){ return U[k]||(revOf(lv,k)||{}).n||''; };
+  const sc=function(k){ const b=unitBest(lv,k); return b==null?null:h('b',{class:'usc',text:String(b)}); };
+  const list=h('div',{class:'ulist',role:'listbox','aria-label':'유닛',hidden:!uOpen});
+  const btn=h('button',{id:'usel',type:'button',class:'usel'+(g.u?'':' need'),'aria-haspopup':'listbox','aria-expanded':String(uOpen)},
+    h('span',{class:'ut',text:g.u?name(g.u):'유닛을 골라 주세요'}),g.u?sc(g.u):null,h('span',{class:'uarr','aria-hidden':'true',text:'▾'}));
+  function opt(k){
+    const on=Number(k)===g.u;
+    return h('button',{type:'button',role:'option',class:'uopt'+(on?' on':''),'aria-selected':String(on),
+      onclick:function(){ uOpen=false; setG({gid:g.gid,r:-1,ph:'lobby',n:g.n,u:Number(k)}); }},
+      h('span',{class:'ut',text:name(k)}),sc(k));
+  }
+  list.append.apply(list,[Object.keys(U).map(opt),rv?h('div',{class:'ugroup',text:'📝 리뷰 (시험 대비)'}):null,rv?Object.keys(rv).map(opt):null].flat(Infinity).filter(Boolean));
+  list.addEventListener('scroll',function(){ uScrollTop=list.scrollTop; });
+  btn.addEventListener('click',function(){
+    uOpen=!uOpen; list.hidden=!uOpen; btn.setAttribute('aria-expanded',String(uOpen));
+    if(uOpen){ const on=list.querySelector('.uopt.on'); list.scrollTop=uScrollTop||(on?Math.max(0,on.offsetTop-80):0); }
+  });
+  if(!uBound){
+    uBound=true;
+    document.addEventListener('click',function(e){ if(uOpen&&!(e.target.closest&&e.target.closest('.uwrap'))) closeUnitList(); });
+    document.addEventListener('keydown',function(e){ if(uOpen&&e.key==='Escape') closeUnitList(); });
+  }
+  return h('div',{class:'uwrap'},btn,list);
+}
 function viewLobby(){
   const pl=players(), host=hostOf(pl), iHost=!!host&&host.sameTab;
   const kids=[
@@ -4218,11 +4272,8 @@ function viewLobby(){
     }));
     const U=UNITS[me.lv];
     let usel=null;
-    if(U){
-      usel=h('select',{id:'usel',class:g.u?'':'need'},h('option',{value:'0',disabled:true,selected:!g.u,text:'유닛을 골라 주세요'}),Object.keys(U).map(function(k){ return h('option',{value:k,selected:Number(k)===g.u,text:U[k]}); }),(REVIEWS[me.lv]?h('optgroup',{label:'📝 리뷰 (시험 대비)'},Object.keys(REVIEWS[me.lv]).map(function(k){ return h('option',{value:k,selected:Number(k)===g.u,text:REVIEWS[me.lv][k].n}); })):null));
-      usel.addEventListener('change',function(){ setG({gid:g.gid,r:-1,ph:'lobby',n:g.n,u:Number(usel.value)}); });
-    }
-    kids.push(h('div',{class:'ctrl'},usel?h('label',{for:'usel',class:'ulab'},h('span',{text:'유닛'}),usel):null,sel,h('button',{class:'btn',type:'button',disabled:!!U&&!g.u,onclick:startGame,text:(!!U&&!g.u)?'먼저 위에서 유닛을 골라 주세요':'게임 시작'})));
+    if(U) usel=unitPicker(U);
+    kids.push(h('div',{class:'ctrl'},usel?h('div',{class:'ulab'},h('span',{text:'유닛'}),usel):null,sel,h('button',{class:'btn',type:'button',disabled:!!U&&!g.u,onclick:startGame,text:(!!U&&!g.u)?'먼저 위에서 유닛을 골라 주세요':'게임 시작'})));
   }else{
     const UU=UNITS[me.lv];
     kids.push(h('p',{class:'lead',text:UU?(g.u?('유닛: '+(UU[g.u]||(revOf(me.lv,g.u)||{}).n)):'방장이 유닛을 고르는 중이에요.'):'이 레벨은 유닛 구분이 준비 중이라 레벨 전체에서 출제돼요.'}));
@@ -4360,7 +4411,7 @@ function bagKey(){ return 'gr-bag|'+((me&&me.k)||('n:'+me.lv+':'+normName(me.rea
 function sLoad(){
   let o={};
   try{ o=JSON.parse(localStorage.getItem(bagKey())||'{}')||{}; }catch(e){ o={}; }
-  const d={done:0,combo:0,cur:0,perfect:0,review:0,zero:0,fast:0,units:{},one:{}};
+  const d={done:0,combo:0,cur:0,perfect:0,review:0,zero:0,fast:0,units:{},one:{},ub:{}};
   Object.keys(d).forEach(function(k){ if(o[k]==null) o[k]=d[k]; });
   return o;
 }
@@ -4557,6 +4608,10 @@ function buildEnd(){
         s.units[me.lv+':'+g.u]=1;
         if(Object.keys(U).every(function(u){return s.units[me.lv+':'+u];})) s.one['master:'+me.lv]=Date.now();
       }
+    }
+    if(t&&g.u&&g.n<=pool(g.u).length){
+      const uk=me.lv+':'+g.u, pc=Math.round(c/t*100);
+      if(!(s.ub[uk]>=pc)) s.ub[uk]=pc;
     }
     if(hist[0]&&hist[0].ok&&hist[0].ms!=null&&hist[0].ms<=1000&&!s.one.h1st) s.one.h1st=Date.now();
     if(new Date().getMonth()===11&&!s.one.xmas) s.one.xmas=Date.now();
