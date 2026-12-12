@@ -179,6 +179,7 @@ app.addEventListener('click',function(e){
   else home();
 });
 document.addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&!e.repeat&&!e.isComposing&&list&&i>=list.length&&!missed.length){e.preventDefault();return home()}
   if(e.key!=='Enter'||e.repeat||e.isComposing||!list||i>=list.length||e.target.tagName==='BUTTON')return;
   e.preventDefault();
   if(done===null)check();else{i++;ask()}
