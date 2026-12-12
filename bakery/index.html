@@ -17,11 +17,12 @@ button:disabled{background:#4a403a;color:#a89c92}
 #orders{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
 .order{background:#3a2f29;border-radius:12px;padding:6px;text-align:center;font-size:12px}
 .order svg,.order img{width:44px;height:44px}.order button{width:100%;padding:6px;margin-top:4px}
-#board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;touch-action:none}
-.cell{aspect-ratio:1;background:#4a3b33;border-radius:8px;position:relative;padding:1px}
+#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:100%;aspect-ratio:1;gap:3px;touch-action:none}
+.cell{min-width:0;min-height:0;background:#4a3b33;border-radius:8px;position:relative}
 .cell.sel{outline:3px solid #f1e7dc;outline-offset:-3px}
 .cell.want{box-shadow:inset 0 0 0 2px #f1c76a}
 .cell svg,.ghost svg,.cell img,.ghost img{width:100%;height:100%;pointer-events:none;display:block}
+.cell svg,.cell img{position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);object-fit:contain}
 .cell b{position:absolute;right:2px;bottom:0;font-size:9px;text-shadow:0 0 3px #000}
 .ghost{position:fixed;width:56px;height:56px;margin:-44px 0 0 -28px;pointer-events:none;z-index:9}
 #info{min-height:22px;text-align:center;font-size:14px;margin:8px 0}
