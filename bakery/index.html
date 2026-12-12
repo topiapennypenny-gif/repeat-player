@@ -37,9 +37,9 @@ button:disabled{background:#4a403a;color:#a89c92}
 #recipe .locked svg,#recipe .locked img{filter:brightness(0) opacity(.45)}
 [hidden]{display:none!important}
 .blob{width:100%;height:100%}
-#meaning{display:flex;gap:6px;margin:8px 0}#meaning div{flex:1;background:#3a2f29;border-radius:12px;padding:8px 4px;text-align:center;font-weight:700}
+#meaning{display:flex;gap:6px;margin:8px 0}#meaning div span{display:block;font-size:19px}#meaning div{flex:1;background:#3a2f29;border-radius:12px;padding:8px 4px;text-align:center;font-weight:700}
 #meaning div small{display:block;color:#f1c76a;font-weight:600;min-height:17px}#meaning .done{background:#466E3F}
-#grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;touch-action:none}
+#grid{display:grid;gap:3px;margin:0 auto;touch-action:none}
 #grid span{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#fffaf0;color:#2b221e;border-radius:8px;font-size:22px;font-weight:700}
 #grid span.found{background:#b9dda8}#grid span.on{background:#6cc0ff}
 #study .bar,#merge .bar{margin-top:10px}#go{flex:1}
@@ -208,15 +208,17 @@ function test(){
 $('testbtn').onclick=test;
 
 // ---- 워드서치: 단어 3개 = 번개 1개, 16개 모이면 머지 창 ----
-const W=8, GOAL=16, DIRS=[[1,0],[0,1],[1,1]];
+const H=4, MAXW=8, GOAL=16;
+let W=8;
+const DIRS=[[1,0],[0,1],[1,1]];
 let letters=[], targets=[], path=[];
 function place(words){
   for(let t=0;t<300;t++){
-    const g=Array(W*W).fill('');
+    const g=Array(W*H).fill('');
     if(words.every(w=>{
       for(let k=0;k<100;k++){
-        const[dx,dy]=DIRS[Math.floor(Math.random()*3)];
-        const x=Math.floor(Math.random()*(W-dx*(w.length-1))), y=Math.floor(Math.random()*(W-dy*(w.length-1)));
+        const dirs=DIRS.filter(([,dy])=>!dy||w.length<=H), [dx,dy]=dirs[Math.floor(Math.random()*dirs.length)];
+        const x=Math.floor(Math.random()*(W-dx*(w.length-1))), y=Math.floor(Math.random()*(H-dy*(w.length-1)));
         const cells=[...w].map((_,i)=>(y+dy*i)*W+x+dx*i);
         if(cells.every((c,i)=>!g[c]||g[c]===w[i])){cells.forEach((c,i)=>g[c]=w[i]);return true}
       }
@@ -226,15 +228,17 @@ function place(words){
 }
 function newRound(){
   let pick;
-  do{pick=shuffle(bank().filter(a=>a[0].length<=W)).slice(0,3);letters=place(pick.map(a=>a[0]))}while(!letters);
+  do{pick=shuffle(bank().filter(a=>a[0].length<=MAXW)).slice(0,3);W=Math.max(5,...pick.map(a=>a[0].length));letters=place(pick.map(a=>a[0]))}while(!letters);
   targets=pick.map(([w,k])=>({w,k,done:false}));path=[];
+  $('grid').style.gridTemplateColumns=`repeat(${W},minmax(0,1fr))`;
+  $('grid').style.maxWidth=W*50+'px';
   $('grid').replaceChildren(...letters.map(ch=>{const s=document.createElement('span');s.textContent=ch;return s}));
   drawStudy();
 }
 function drawStudy(){
   $('gobar').hidden=!S.entered;
   $('goal').textContent=S.energy<GOAL?`번개 ${S.energy} / ${GOAL} 모으는 중`:`번개 ${S.energy}개 보유`;
-  $('meaning').replaceChildren(...targets.map(t=>{const d=document.createElement('div');d.className=t.done?'done':'';d.innerHTML=t.k+'<small>'+(t.done?t.w:t.w.length+'글자')+'</small>';return d}));
+  $('meaning').replaceChildren(...targets.map(t=>{const d=document.createElement('div');d.className=t.done?'done':'';d.innerHTML='<span>'+t.w+'</span><small>'+t.k+'</small>';return d}));
   drawEnergy();
 }
 function screen(name){
