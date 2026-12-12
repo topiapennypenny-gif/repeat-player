@@ -277,14 +277,15 @@ button,input,select{font-family:inherit}
 .uopt:hover{background:var(--surface-2)}
 .uopt.on{background:var(--surface-2);box-shadow:inset 0 0 0 2px var(--focus)}
 .ugroup{margin:10px 14px 4px;font:700 13px/1.4 var(--font-ui);color:var(--ink-2)}
-/* 점수 구간 색: 100 비비드 햇살호박 / 80~99 초록 / 60~79 주황 / 그 아래 연분홍 */
-.uopt.b100,.usel.b100{background:#EBC83E;color:#14213D}
-.uopt.b80,.usel.b80{background:#9AF79A;color:#14213D}
-.uopt.b60,.usel.b60{background:#F9DEB5;color:#14213D}
-.uopt.b0,.usel.b0{background:#FBC2C2;color:#14213D}
-.uopt.b100:hover,.uopt.b80:hover,.uopt.b60:hover,.uopt.b0:hover{filter:brightness(.96)}
-.uopt.b100 .usc,.uopt.b80 .usc,.uopt.b60 .usc,.uopt.b0 .usc,.usel.b100 .usc,.usel.b80 .usc,.usel.b60 .usc,.usel.b0 .usc{color:#A31515}
-.usel.b100 .uarr,.usel.b80 .uarr,.usel.b60 .uarr,.usel.b0 .uarr{color:#14213D}
+/* 점수 구간 색(꿀 4단계, 높을수록 밝음): 100 그늘 속 꿀 / 80~99 잉크빛 꿀 / 60~79 그림자 꿀 / 그 아래 칠흑 꿀. 점수는 안개 속 꿀 알약 위 깊은 장미 빨강 */
+.uopt.b100,.usel.b100{background:#9D9D15;color:#14213D}
+.uopt.b80,.usel.b80{background:#757511;color:#fff}
+.uopt.b60,.usel.b60{background:#4E4E0C;color:#fff}
+.uopt.b0,.usel.b0{background:#272707;color:#fff}
+.uopt.b100:hover,.uopt.b80:hover,.uopt.b60:hover,.uopt.b0:hover{filter:brightness(1.1)}
+.usc{background:#FCFCD0;color:#D41A1A;border-radius:999px;padding:2px 12px}
+.usel.b100 .uarr{color:#14213D}
+.usel.b80 .uarr,.usel.b60 .uarr,.usel.b0 .uarr{color:#fff}
 @keyframes uglow{0%,100%{box-shadow:0 0 10px rgba(255,210,63,.35)}50%{box-shadow:0 0 0 6px rgba(255,210,63,.25),0 0 28px rgba(255,210,63,.85)}}
 /* 레이저 포인터 (선생님 전용) */
 .ptrb{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(60px + env(safe-area-inset-bottom,0px));z-index:95;width:56px;height:56px;border-radius:50%;border:2px solid #fff;background:#14213D;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer;display:grid;place-items:center;padding:0}
