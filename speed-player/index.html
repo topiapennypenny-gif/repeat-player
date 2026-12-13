@@ -28,7 +28,7 @@ button.on{font-weight:700}
 p,#msg,#real{font-size:13px;color:#a1a1aa;line-height:1.5}
 .file{display:block;text-align:center;margin-bottom:10px}
 .row>.x{flex:0 0 46px;padding:12px 0;background:#1b1e26;border-color:#333845}
-.hist{margin:-4px 0 10px}.hist button{display:block;width:100%;text-align:left;background:#1b1e26;border-color:#333845;font-size:14px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist{margin:-4px 0 10px}#search{width:100%;margin-bottom:10px}#found{max-height:260px;overflow-y:auto}.hist button{display:block;width:100%;text-align:left;background:#1b1e26;border-color:#333845;font-size:14px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [hidden]{display:none!important}
 #speed{-webkit-appearance:none;appearance:none}
 #speed::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:#333845}
@@ -52,6 +52,8 @@ p,#msg,#real{font-size:13px;color:#a1a1aa;line-height:1.5}
     <div class="row"><input id="folder" placeholder="드라이브 폴더 링크 붙여넣기"><button class="x" data-for="folder" aria-label="주소 지우기">✕</button><button id="dload">불러오기</button></div>
     <div class="hist" id="hist-folder" hidden></div>
   </div>
+  <input id="search" type="search" placeholder="🔍 노래 검색" hidden>
+  <div class="hist" id="found" hidden></div>
   <p id="title">선택한 파일 없음</p>
   <audio id="audio"></audio>
 </section>
@@ -149,7 +151,9 @@ async function keepAwake(){
 }
 // Google Drive folder: paste the OAuth client ID here to switch it on
 const CLIENT_ID='805406125049-11ac0u2jhb985djchgj2mo6g52f83qah.apps.googleusercontent.com';
-let token=null, tokenEnd=0, tokenClient=null, playSeq=0;
+let token=null, tokenEnd=0, playSeq=0;
+const session={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const folderId=link=>(link.match(/(?:folders\/|[?&]id=)([\w-]+)/)||[])[1];
 const cache=new Map();
 async function api(path){
   const r=await fetch('https://www.googleapis.com/drive/v3/'+path,{headers:{Authorization:'Bearer '+token}});
@@ -185,26 +189,32 @@ async function loadFolder(id){
     if(!list.length){say('이 폴더에 음악 파일이 없어요.');return}
     const link=$('folder').value;
     api('files/'+id+'?fields=name').then(r=>r.json()).then(j=>remember('folder',link,j.name)).catch(()=>{});
-    say('');files=list;cache.clear();makeOrder();playFile(order[0]);
+    say('');files=list;cache.clear();makeOrder();showSearch();playFile(order[0]);
   }catch(e){driveError(e)}
 }
 function connect(){
-  const id=($('folder').value.match(/(?:folders\/|[?&]id=)([\w-]+)/)||[])[1];
+  const id=folderId($('folder').value);
   if(!id){say('드라이브 폴더 링크를 확인해 주세요.');return}
   store.set('folder',$('folder').value);remember('folder',$('folder').value);
   if(token&&Date.now()<tokenEnd){loadFolder(id);return}
-  if(!window.google?.accounts){say('구글 연결을 준비 중이에요. 잠시 후 다시 눌러 주세요.');return}
-  tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:'https://www.googleapis.com/auth/drive.readonly',
-    callback:r=>{
-      if(!r.access_token){say('드라이브 연결이 안 됐어요.');return}
-      token=r.access_token;tokenEnd=Date.now()+(r.expires_in-60)*1000;loadFolder(id);
-    },
-    error_callback:()=>say('로그인 창이 닫혔어요. 다시 눌러 주세요.')});
-  tokenClient.requestAccessToken();
+  // sign in on this same page (no popup), then Google sends us back here
+  const state=Math.random().toString(36).slice(2)+Date.now().toString(36);
+  session.set('oauth',{state,link:$('folder').value});
+  location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:CLIENT_ID,redirect_uri:location.origin+location.pathname.replace(/index\.html$/,''),response_type:'token',scope:'https://www.googleapis.com/auth/drive.readonly',state}));
+}
+function comeBack(){
+  const h=new URLSearchParams(location.hash.slice(1)), saved=session.get('token'), o=session.get('oauth');
+  if(saved&&Date.now()<saved.end){token=saved.token;tokenEnd=saved.end}
+  if(!h.get('access_token')&&!h.get('error')) return;
+  history.replaceState(null,'',location.pathname+location.search);
+  if(!o||h.get('state')!==o.state) return;
+  session.set('oauth',null);setMode('file');$('folder').value=o.link;
+  if(h.get('error')){say('드라이브 연결이 안 됐어요.');return}
+  token=h.get('access_token');tokenEnd=Date.now()+(Number(h.get('expires_in')||3600)-60)*1000;
+  session.set('token',{token,end:tokenEnd});loadFolder(folderId(o.link));
 }
 if(CLIENT_ID){
   $('drive').hidden=false;$('folder').value=store.get('folder')||'';$('dload').onclick=connect;
-  const g=document.createElement('script');g.src='https://accounts.google.com/gsi/client';document.head.append(g);
 }
 async function playFile(i){
   if(!files.length){say('먼저 음악 파일을 골라 주세요.');return}
@@ -233,7 +243,21 @@ $('tabFile').onclick=()=>setMode('file');
 $('load').onclick=open;
 // iPad/iPhone greys out mp3s with accept="audio/*", so allow any file there
 if(/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)$('pick').removeAttribute('accept');
-$('pick').onchange=e=>{files=[...e.target.files];if(files.length){makeOrder();playFile(order[0])}};
+$('pick').onchange=e=>{files=[...e.target.files];if(files.length){makeOrder();showSearch();playFile(order[0])}};
+// search the loaded songs; NFC so Korean names made on a Mac still match
+const plain=t=>t.normalize('NFC').toLowerCase().replace(/\s+/g,'');
+function showSearch(){$('search').hidden=false;$('search').value='';$('found').hidden=true}
+$('search').oninput=()=>{
+  const q=plain($('search').value), box=$('found');
+  const hits=q?files.filter(f=>plain(f.name).includes(q)):[];
+  box.replaceChildren(...hits.slice(0,50).map(f=>{
+    const b=document.createElement('button');b.textContent=f.name;
+    b.onclick=()=>{showSearch();$('search').blur();playFile(files.indexOf(f))};
+    return b;
+  }));
+  if(q&&!hits.length){const b=document.createElement('button');b.textContent='찾는 노래가 없어요';b.disabled=true;box.append(b)}
+  box.hidden=!q;
+};
 audio.onended=()=>step(1);
 $('shuffle').onclick=()=>{
   shuf=!shuf; store.set('shuffle',shuf?'1':'0'); drawShuffle(); makeOrder(index);
@@ -281,6 +305,7 @@ $('url').value=store.get('url')||'';
 if($('url').value) pending=parse($('url').value);
 $('speed').oninput=e=>{speed=Number(e.target.value);store.set('speed',speed);apply()};
 apply();
+if(CLIENT_ID) comeBack();
 </script>
 <script src="https://www.youtube.com/iframe_api"></script>
 </body>
