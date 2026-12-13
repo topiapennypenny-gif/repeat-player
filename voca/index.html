@@ -167,7 +167,7 @@ function ask(){
   checked=false;
   $('count').textContent='Lesson '+lesson+' · '+(at+1)+' / '+list.length;
   $('answer').value='';$('answer').readOnly=false;$('result').hidden=true;$('submit').textContent='확인';
-  $('answer').focus();speak(0.95);
+  $('answer').focus();speak(0.85);
 }
 const tidy=s=>s.toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim();
 $('form').onsubmit=e=>{
@@ -190,7 +190,7 @@ function finish(){
   $('wrongList').replaceChildren(...wrong.map(w=>{const li=document.createElement('li');li.textContent=w.word+' — '+w.ko;return li}));
   $('retry').hidden=!wrong.length;show('done');
 }
-$('listen').onclick=()=>{speak(0.95);$('answer').focus()};
+$('listen').onclick=()=>{speak(0.85);$('answer').focus()};
 $('slow').onclick=()=>{speak(0.6);$('answer').focus()};
 $('quit').onclick=$('back').onclick=()=>{say('');showLessons()};
 $('retry').onclick=()=>start(wrong);
