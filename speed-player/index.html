@@ -44,7 +44,7 @@ p,#msg,#real{font-size:13px;color:#a1a1aa;line-height:1.5}
 </section>
 
 <section id="file" hidden>
-  <label class="file">🎵 핸드폰에서 음악 파일 고르기<input id="pick" type="file" accept="audio/*" multiple hidden></label>
+  <label class="file">🎵 음악 파일 고르기<input id="pick" type="file" accept="audio/*" multiple hidden></label>
   <p id="title">선택한 파일 없음</p>
   <audio id="audio"></audio>
 </section>
@@ -143,6 +143,8 @@ function setMode(m){
 $('tabYt').onclick=()=>setMode('yt');
 $('tabFile').onclick=()=>setMode('file');
 $('load').onclick=open;
+// iPad/iPhone greys out mp3s with accept="audio/*", so allow any file there
+if(/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)$('pick').removeAttribute('accept');
 $('pick').onchange=e=>{files=[...e.target.files];if(files.length){makeOrder();playFile(order[0])}};
 audio.onended=()=>step(1);
 $('shuffle').onclick=()=>{
