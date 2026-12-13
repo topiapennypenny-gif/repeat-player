@@ -23,7 +23,8 @@ button.on{font-weight:700}
 #speed{width:100%;height:44px;accent-color:#466E3F;margin:0;padding:0;border:0;background:none}
 .ticks{display:flex;justify-content:space-between;font-size:15px;color:#a1a1aa;margin-bottom:14px}
 #now{font-size:40px;font-weight:800;text-align:center;color:#d8d4d2}
-.ctl button{font-size:22px;padding:16px}
+.ctl button{font-size:22px;padding:16px 6px}
+.hw{max-width:100%;height:auto;vertical-align:middle;pointer-events:none}
 #real{text-align:center;min-height:20px;margin-bottom:4px}
 p,#msg,#real{font-size:13px;color:#a1a1aa;line-height:1.5}
 .file{display:block;text-align:center;margin-bottom:10px}
@@ -37,19 +38,19 @@ p,#msg,#real{font-size:13px;color:#a1a1aa;line-height:1.5}
 </head>
 <body>
 <h1>Penny Player</h1>
-<div class="row"><button id="tabYt" class="on">유튜브</button><button id="tabFile">내 파일</button></div>
+<div class="row"><button id="tabYt" class="on"><img class="hw" src="hw/yt.png" width="74" alt="유튜브"></button><button id="tabFile"><img class="hw" src="hw/files.png" width="74" alt="내 파일"></button></div>
 
 <section id="yt">
-  <div class="row"><input id="url" placeholder="재생목록 또는 노래 링크 붙여넣기"><button class="x" data-for="url" aria-label="주소 지우기">✕</button><button id="load">열기</button></div>
+  <div class="row"><input id="url" placeholder="재생목록 또는 노래 링크 붙여넣기"><button class="x" data-for="url" aria-label="주소 지우기">✕</button><button id="load"><img class="hw" src="hw/open.png" width="38" alt="열기"></button></div>
   <div class="hist" id="hist-url" hidden></div>
   <div class="video"><div id="player"></div></div>
   <p>공개 또는 일부 공개 재생목록만 열려요. 유튜브 모드는 화면을 켜둔 채로 들어주세요.</p>
 </section>
 
 <section id="file" hidden>
-  <label class="file">🎵 음악 파일 고르기<input id="pick" type="file" accept="audio/*" multiple hidden></label>
+  <label class="file"><img class="hw" src="hw/pick.png" width="173" alt="음악 파일 고르기"><input id="pick" type="file" accept="audio/*" multiple hidden></label>
   <div id="drive" hidden>
-    <div class="row"><input id="folder" placeholder="드라이브 폴더 링크 붙여넣기"><button class="x" data-for="folder" aria-label="주소 지우기">✕</button><button id="dload">불러오기</button></div>
+    <div class="row"><input id="folder" placeholder="드라이브 폴더 링크 붙여넣기"><button class="x" data-for="folder" aria-label="주소 지우기">✕</button><button id="dload"><img class="hw" src="hw/load.png" width="71" alt="불러오기"></button></div>
     <div class="hist" id="hist-folder" hidden></div>
   </div>
   <input id="search" type="search" placeholder="🔍 노래 검색" hidden>
@@ -62,8 +63,8 @@ p,#msg,#real{font-size:13px;color:#a1a1aa;line-height:1.5}
 <div id="real" role="status"></div>
 <input id="speed" type="range" min="1" max="1.2" step="0.05" aria-label="배속">
 <div class="ticks"><span>1.0×</span><span>1.1×</span><span>1.2×</span></div>
-<div class="row ctl"><button id="prev" aria-label="이전 곡">⏮</button><button id="play" aria-label="재생/정지">⏯</button><button id="next" aria-label="다음 곡">⏭</button></div>
-<div class="row"><button id="shuffle" aria-pressed="false">셔플 꺼짐</button><button id="one" aria-pressed="false">한곡반복 꺼짐</button></div>
+<div class="row ctl"><button id="prev" aria-label="이전 곡"><img class="hw" src="hw/prev.png" width="47" alt=""></button><button id="play" aria-label="재생/정지"><img class="hw" src="hw/play.png" width="25" alt=""></button><button id="next" aria-label="다음 곡"><img class="hw" src="hw/next.png" width="40" alt=""></button></div>
+<div class="row"><button id="shuffle" aria-pressed="false"><img class="hw" src="hw/shuffle.png" width="32" alt="셔플"> <img class="hw" src="hw/off.png" width="29" alt="꺼짐"></button><button id="one" aria-pressed="false"><img class="hw" src="hw/one.png" width="119" alt=""></button></div>
 <div id="msg" role="status"></div>
 
 <script>
@@ -94,7 +95,7 @@ function step(d){
   playFile(order[(order.indexOf(index)+d+n)%n]);
 }
 function drawShuffle(){
-  $('shuffle').textContent=shuf?'셔플 켜짐':'셔플 꺼짐';
+  $('shuffle').innerHTML='<img class="hw" src="hw/shuffle.png" width="32" alt="셔플"> '+(shuf?'<img class="hw" src="hw/on.png" width="21" alt="켜짐">':'<img class="hw" src="hw/off.png" width="29" alt="꺼짐">');
   $('shuffle').className=shuf?'on':''; $('shuffle').setAttribute('aria-pressed',shuf);
 }
 const say=t=>$('msg').textContent=t;
@@ -285,7 +286,7 @@ document.querySelectorAll('.x').forEach(b=>b.onclick=()=>{const i=$(b.dataset.fo
 let one=store.get('one')==='1';
 function drawOne(){
   audio.loop=one;
-  $('one').textContent=one?'한곡반복 켜짐':'한곡반복 꺼짐';
+  $('one').setAttribute('aria-label',one?'한곡반복 켜짐':'한곡반복 꺼짐');
   $('one').className=one?'on':''; $('one').setAttribute('aria-pressed',one);
 }
 $('one').onclick=()=>{one=!one;store.set('one',one?'1':'0');drawOne()};
