@@ -4836,7 +4836,7 @@ function unitPicker(U){
       onclick:function(){ uOpen=false; setG({gid:g.gid,r:-1,ph:'lobby',n:g.n,u:Number(k)}); }},
       h('span',{class:'ut',text:name(k)}),sc(k));
   }
-  list.append.apply(list,[h('button',{type:'button',role:'option',class:'uopt ptopt',onclick:function(){ closeUnitList(); openPlacement(); }},h('span',{class:'ut',text:'🧭 Placement Test'})),Object.keys(U).map(opt),rv?h('div',{class:'ugroup',text:'📝 리뷰 (시험 대비)'}):null,rv?Object.keys(rv).map(opt):null].flat(Infinity).filter(Boolean));
+  list.append.apply(list,[ptOn()?h('button',{type:'button',role:'option',class:'uopt ptopt',onclick:function(){ closeUnitList(); openPlacement(); }},h('span',{class:'ut',text:'🧭 Placement Test'})):null,Object.keys(U).map(opt),rv?h('div',{class:'ugroup',text:'📝 리뷰 (시험 대비)'}):null,rv?Object.keys(rv).map(opt):null].flat(Infinity).filter(Boolean));
   list.addEventListener('scroll',function(){ uScrollTop=list.scrollTop; });
   btn.addEventListener('click',function(){
     uOpen=!uOpen; list.hidden=!uOpen; btn.setAttribute('aria-expanded',String(uOpen));
@@ -4864,6 +4864,14 @@ function ptVerdict(s){
   if(t===6) return c>=4?'pass':c<=2?'fail':null;
   if(t>=8) return c>=5?'pass':c<=3?'fail':'edge';
   return null;
+}
+/* 숨김 상태: 주소 끝에 ?pt=on 을 붙여 연 기기에서만 보여요(그 기기에 기억됨). ?pt=off 로 열면 다시 숨겨요. */
+function ptOn(){
+  try{
+    const m=/[?&]pt=(on|off)\b/.exec(location.search);
+    if(m){ if(m[1]==='on') localStorage.setItem('gr-pt','1'); else localStorage.removeItem('gr-pt'); }
+    return localStorage.getItem('gr-pt')==='1';
+  }catch(e){ return /[?&]pt=on\b/.test(location.search); }
 }
 function openPlacement(){
   const old=document.getElementById('pt'); if(old) old.remove();
