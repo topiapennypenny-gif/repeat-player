@@ -26,6 +26,7 @@ select,input,.file,.wide{width:100%;margin-bottom:10px}
 #result.ok{border-color:#6fae64}#result.no{border-color:#e0605a}
 #result b{display:block;font-size:28px;margin:4px 0}
 li{margin-bottom:6px}
+.item.check b{color:#f2b94b}.item.check input{border-color:#f2b94b}summary{padding:10px 0}
 .item{display:flex;gap:6px;align-items:center;margin-bottom:6px}.item b{flex:0 0 38%;overflow-wrap:anywhere}.item input{flex:1;min-width:0;width:auto;margin:0;padding:8px}.item button{padding:8px 12px}
 #sheet{display:block;width:100%;border-radius:8px;background:#fff;margin-bottom:10px;touch-action:manipulation}
 .row input{width:auto;margin:0;text-align:center;min-width:0}
@@ -71,8 +72,11 @@ li{margin-bottom:6px}
 <section id="preview" hidden>
   <p id="found"></p>
   <button id="save" class="wide go">이대로 저장</button>
+  <button id="only" class="wide" hidden></button>
+  <button id="drop" class="wide" hidden>⚠️ 표시된 것 모두 지우기</button>
   <button id="teach" class="wide">단어가 이상해요 · 눌러서 알려주기</button>
   <button id="cancel" class="wide">취소</button>
+  <details id="trash" hidden><summary></summary><div></div></details>
   <div id="items"></div>
 </section>
 
@@ -104,8 +108,10 @@ li{margin-bottom:6px}
 </section>
 
 <script type="module">
-import {readBook,guess,headStyle} from './parse.js?v=4';
-import {ocrBook,findNumbers,findContents,bookPage,sheetOf} from './ocr.js?v=3';
+import {readBook,guess,headStyle} from './parse.js?v=5';
+import {cleanWords} from './clean.js?v=1';
+const DICT='https://cdn.jsdelivr.net/npm/an-array-of-english-words@2.0.0/index.json';
+import {ocrBook,findNumbers,findContents,bookPage,sheetOf,rereadMeanings} from './ocr.js?v=4';
 const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js';
 const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
 const CLIENT_ID='805406125049-11ac0u2jhb985djchgj2mo6g52f83qah.apps.googleusercontent.com';
@@ -134,7 +140,7 @@ async function openPdf(buffer,name){
   }catch(e){console.error(e);say('PDF를 읽지 못했어요. 인터넷을 확인하고 다시 해 주세요.')}
 }
 function keep(){
-  book={name:draft.name,words:draft.words};
+  book={name:draft.name,words:draft.words.map(({at,check,...w})=>w)};
   const rest=draft.rest;
   const i=books.findIndex(b=>b.name===book.name);
   if(i<0) books.push(book); else books[i]=book;
@@ -190,7 +196,7 @@ $('read').onclick=async()=>{
       mine.pages=pages;mine.style=headStyle(pages);mine.teach=null;mine.words=guess(pages);pageNo=from;
       if(from>1||to<n) mine.name=mine.name.replace(/\.pdf$/i,'')+' ('+start+'-'+end+'쪽).pdf';
       mine.read={from,to};
-      say('');if(mine.words.length) preparePreview(); else showTap();
+      if(mine.words.length) await preparePreview(); else{say('');showTap()}
     }
   }catch(e){console.error(e);say('글자를 읽지 못했어요. 인터넷을 확인하고 다시 해 주세요.')}
   busy=false;$('read').disabled=false;
@@ -198,11 +204,28 @@ $('read').onclick=async()=>{
 $('halt').onclick=()=>{stop=true;say('');show('home')};
 
 /* ---- after saving part of a picture PDF, read the rest while the quiz goes on ---- */
-let job=null;
-function preparePreview(){
+let job=null, dictionary=null;
+async function loadDict(){
+  if(!dictionary) try{dictionary=new Set(await (await fetch(DICT)).json())}catch(e){console.error(e)}
+  return dictionary;
+}
+async function polish(words, doc, stopped){
+  const r=cleanWords(words,await loadDict()), doubt=r.words.filter(w=>w.check&&w.at);
+  if(doubt.length){
+    try{await rereadMeanings((await import(TESS)).default,doc,doubt,stopped)}catch(e){console.error(e)}
+    const again=cleanWords(r.words,dictionary);r.words=again.words;r.removed.push(...again.removed);
+  }
+  return r;
+}
+async function preparePreview(){
+  const mine=draft, found=mine.words.map(w=>w.word.toLowerCase());
+  say('이상한 단어를 골라내는 중…');
+  const r=await polish(mine.words,mine.doc,()=>draft!==mine);
+  if(draft!==mine) return;
+  say('');mine.words=r.words;mine.removed=r.removed;
   const {from,to}=draft.read, n=draft.doc.numPages;
   draft.rest=from>1||to<n?{doc:draft.doc,pages:draft.pages,from,to,teach:draft.teach,style:draft.style,
-    seen:new Set(draft.words.map(w=>w.word.toLowerCase())),full:draft.name.replace(/ \(\d+-\d+쪽\)\.pdf$/,'.pdf')}:null;
+    seen:new Set(found),full:draft.name.replace(/ \(\d+-\d+쪽\)\.pdf$/,'.pdf')}:null;
   showPreview();
 }
 function stopFill(){if(job){job.stop=true;job=null;$('bg').textContent=''}}
@@ -210,11 +233,13 @@ let lock=null;
 const stayAwake=async()=>{try{if(job&&document.visibilityState==='visible') lock=await navigator.wakeLock.request('screen')}catch(e){}};
 document.addEventListener('visibilitychange',stayAwake);
 // only adds words: what was checked, fixed or deleted in the preview stays as it is
-function addWords(target,rest){
-  const found=guess(rest.pages,rest.teach,rest.style).filter(w=>!rest.seen.has(w.word.toLowerCase()));
+async function addWords(target,rest,stopped){
+  let found=guess(rest.pages,rest.teach,rest.style).filter(w=>!rest.seen.has(w.word.toLowerCase()));
   if(!found.length) return;
+  for(const w of found) rest.seen.add(w.word.toLowerCase());
+  found=(await polish(found,rest.doc,stopped)).words;
   let n=Math.max(0,...target.words.map(w=>w.n));
-  for(const w of found){rest.seen.add(w.word.toLowerCase());target.words.push({...w,n:++n})}
+  for(const {at,check,...w} of found) target.words.push({...w,n:++n});
   const no=w=>w.g?Number(w.g.replace(/\D/g,'')):1e6;
   target.words.sort((a,b)=>no(a)-no(b));
 }
@@ -233,7 +258,7 @@ async function fill(target,rest){
       const pages=await ocrBook(Tesseract,rest.doc,from,to,()=>{},stopped);
       if(stopped()) break;
       for(let p=from;p<=to;p++) rest.pages[p-1]=pages[p-1];
-      done+=to-from+1;addWords(target,rest);saveBooks();status();
+      done+=to-from+1;await addWords(target,rest,stopped);saveBooks();status();
       if(book===target&&!$('lessons').hidden) showLessons();
     }
     if(!stopped()){
@@ -251,13 +276,25 @@ async function fill(target,rest){
 let draft=null, picked=null, pageNo=1, scale=1, drawing=null;
 function showPreview(){
   const count=groupsOf(draft).size;
+  const doubts=draft.words.filter(w=>w.check).length, gone=draft.removed||[];
   $('found').textContent=draft.words.length+'단어 · '+count+'묶음을 찾았어요. 틀린 건 고치거나 ✕로 지워 주세요.';
+  let only=false;
+  const label=()=>$('only').textContent=only?'전체 보기':'⚠️ 확인할 것 '+doubts+'개만 보기';
+  $('only').hidden=$('drop').hidden=!doubts;label();
+  $('only').onclick=()=>{only=!only;label();for(const el of $('items').children) el.hidden=only&&!el.classList.contains('check')};
+  $('drop').onclick=()=>{draft.words=draft.words.filter(w=>!w.check);showPreview()};
+  $('trash').hidden=!gone.length;$('trash').querySelector('summary').textContent='🗑 앱이 빼놓은 것 '+gone.length+'개 (눌러서 보기)';
+  $('trash').querySelector('div').replaceChildren(...gone.map(w=>{
+    const b=document.createElement('button');b.className='wide';b.textContent='↩ '+w.word+' — '+w.ko;
+    b.onclick=()=>{gone.splice(gone.indexOf(w),1);const i=draft.words.findIndex(x=>x.n>w.n);draft.words.splice(i<0?draft.words.length:i,0,w);showPreview()};
+    return b;
+  }));
   let last='';
   $('items').replaceChildren(...[...groupsOf(draft)].flatMap(([label,words])=>[
     Object.assign(document.createElement('p'),{className:'muted',textContent:label}),
     ...words.map(w=>{
       const row=document.createElement('div'), b=document.createElement('b'), ko=document.createElement('input'), del=document.createElement('button');
-      row.className='item';b.textContent=w.word;ko.value=w.ko;ko.setAttribute('aria-label',w.word+' 뜻');ko.oninput=()=>w.ko=ko.value;
+      row.className=w.check?'item check':'item';b.textContent=(w.check?'⚠️ ':'')+w.word;ko.value=w.ko;ko.setAttribute('aria-label',w.word+' 뜻');ko.oninput=()=>w.ko=ko.value;
       del.textContent='✕';del.setAttribute('aria-label',w.word+' 지우기');
       del.onclick=()=>{draft.words.splice(draft.words.indexOf(w),1);row.remove();$('found').textContent=draft.words.length+'단어'};
       row.append(b,ko,del);return row;

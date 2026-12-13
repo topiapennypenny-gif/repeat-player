@@ -66,6 +66,23 @@ export async function ocrBook(Tesseract, doc, from, to, progress, stopped){
   return snapSizes(pages);
 }
 
+// read doubtful meanings once more, zoomed in on just that line
+export async function rereadMeanings(Tesseract, doc, items, stopped){
+  const worker=await Tesseract.createWorker(['kor','eng']), canvas=document.createElement('canvas');
+  try{
+    await worker.setParameters({tessedit_pageseg_mode:'7'});
+    for(const w of items){
+      if(stopped()) break;
+      const [p,x,y,h]=w.at, page=await doc.getPage(p), scale=4200/page.getViewport({scale:1}).width, size=Math.min(Math.max(h,8),12);
+      canvas.width=Math.round(230*scale);canvas.height=Math.round(size*1.8*scale);
+      await page.render({canvasContext:canvas.getContext('2d'),viewport:page.getViewport({scale}),transform:[1,0,0,1,-(x-4)*scale,-(y-size*1.3)*scale]}).promise;
+      const text=(await worker.recognize(canvas)).data.text.replace(/\s+/g,' ').trim();
+      const count=s=>(s.match(/[가-힣]/g)||[]).length;
+      if(count(text)>count(w.ko)) w.ko=text;
+    }
+  }finally{await worker.terminate()}
+}
+
 /* ---- printed page numbers: book page = step * sheet + shift (step 2 = two book pages per sheet) ---- */
 export function fitNumbers(samples){ // [{sheet, n, left}]
   const votes=new Map();

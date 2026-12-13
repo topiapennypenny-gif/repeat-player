@@ -55,7 +55,7 @@ function lineFrom(segs, m){
   for(const i of line){
     const gap=i.x-end;
     if(text&&(gap>30||(gap>6&&!HAN.test(i.s)&&/[A-Za-z]{3}/.test(i.s)))) break;
-    text+=(text&&gap>1?' ':'')+(i.h<7&&/^[가-힣]$/.test(i.s)?'('+i.s+')':i.s); end=i.x+i.w;
+    text+=(text&&gap>1?' ':'')+(i.h<7&&/^[명동형부전접대]$/.test(i.s)?'('+i.s+')':i.s); end=i.x+i.w;
   }
   return clean(text);
 }
@@ -142,7 +142,7 @@ export function guess(pages, teach, fixed){
       if(!m||seen.has(key)) continue;
       const ko=lineFrom(segs,m);
       if(!ko) continue;
-      seen.add(key);out.push({word:w.s,ko,g:label||undefined});
+      seen.add(key);out.push({word:w.s,ko,g:label||undefined,at:[p+1,m.x,m.y,m.h]});
     }
     while(t<marks.length) label=marks[t++].label;
   });
@@ -158,6 +158,6 @@ export async function readBook(pdfjs, data, progress, options={}){
     if(progress) progress(p,doc.numPages);
   }
   const sure=numbered.size>=30;
-  const words=sure?[...numbered.values()].sort((a,b)=>a.n-b.n):guess(pages);
+  const words=sure?[...numbered.values()].sort((a,b)=>a.n-b.n):guess(pages).map(({at,...w})=>w);
   return {words,sure,pages,doc};
 }
