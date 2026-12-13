@@ -118,7 +118,7 @@ function open(){
 window.onYouTubeIframeAPIReady=()=>{
   player=new YT.Player('player',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{
     onReady(){ready=true;apply();if(pending){pending=null;open()}},
-    onStateChange(e){ if(e.data===0&&one){const l=player.getPlaylist(); if(l&&l.length)player.playVideoAt(player.getPlaylistIndex()); else{player.seekTo(0);player.playVideo()}} if(e.data===1){ if(needShuffle){needShuffle=false;player.setShuffle(true)} apply();keepAwake()} },
+    onStateChange(e){ if(mode!=='yt'){ if(e.data===1||e.data===3) player.pauseVideo(); return } if(e.data===0&&one){const l=player.getPlaylist(); if(l&&l.length)player.playVideoAt(player.getPlaylistIndex()); else{player.seekTo(0);player.playVideo()}} if(e.data===1){ if(needShuffle){needShuffle=false;player.setShuffle(true)} apply();keepAwake()} },
     onPlaybackRateChange(){ showReal(); },
     onError(e){ say('이 곡은 여기서 재생할 수 없어요 (오류 '+e.data+'). 다음 곡으로 넘겨 주세요.'); }
   }});
