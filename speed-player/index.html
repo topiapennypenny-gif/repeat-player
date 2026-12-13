@@ -28,6 +28,7 @@ button.on{font-weight:700}
 p,#msg,#real{font-size:13px;color:#a1a1aa;line-height:1.5}
 .file{display:block;text-align:center;margin-bottom:10px}
 .row>.x{flex:0 0 46px;padding:12px 0;background:#1b1e26;border-color:#333845}
+.hist{margin:-4px 0 10px}.hist button{display:block;width:100%;text-align:left;background:#1b1e26;border-color:#333845;font-size:14px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [hidden]{display:none!important}
 #speed{-webkit-appearance:none;appearance:none}
 #speed::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:#333845}
@@ -40,6 +41,7 @@ p,#msg,#real{font-size:13px;color:#a1a1aa;line-height:1.5}
 
 <section id="yt">
   <div class="row"><input id="url" placeholder="재생목록 또는 노래 링크 붙여넣기"><button class="x" data-for="url" aria-label="주소 지우기">✕</button><button id="load">열기</button></div>
+  <div class="hist" id="hist-url" hidden></div>
   <div class="video"><div id="player"></div></div>
   <p>공개 또는 일부 공개 재생목록만 열려요. 유튜브 모드는 화면을 켜둔 채로 들어주세요.</p>
 </section>
@@ -48,6 +50,7 @@ p,#msg,#real{font-size:13px;color:#a1a1aa;line-height:1.5}
   <label class="file">🎵 음악 파일 고르기<input id="pick" type="file" accept="audio/*" multiple hidden></label>
   <div id="drive" hidden>
     <div class="row"><input id="folder" placeholder="드라이브 폴더 링크 붙여넣기"><button class="x" data-for="folder" aria-label="주소 지우기">✕</button><button id="dload">불러오기</button></div>
+    <div class="hist" id="hist-folder" hidden></div>
   </div>
   <p id="title">선택한 파일 없음</p>
   <audio id="audio"></audio>
@@ -66,6 +69,16 @@ const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let mode='yt', speed=Math.round(Math.min(1.2,Math.max(1,Number(store.get('speed'))||1.1))*50)/50, player=null, ready=false, pending=null, files=[], index=0;
 const audio=$('audio');
+let ytName=null;
+// last 5 links for each box, newest first
+function history_(k){
+  try{const l=JSON.parse(store.get('hist_'+k));if(l)return l}catch(e){}
+  return store.get(k)?[{url:store.get(k),name:''}]:[];
+}
+function remember(k,url,name){
+  const l=history_(k), old=l.find(x=>x.url===url);
+  store.set('hist_'+k,JSON.stringify([{url,name:name||old?.name||''},...l.filter(x=>x.url!==url)].slice(0,5)));
+}
 let shuf=store.get('shuffle')==='1', needShuffle=false, order=[];
 function makeOrder(first){
   order=files.map((_,i)=>i);
@@ -112,6 +125,7 @@ function open(){
   store.set('url',$('url').value);
   if(!ready){pending=t;say('플레이어를 불러오는 중…');return}
   say('');
+  remember('url',$('url').value);ytName=$('url').value;
   needShuffle=!!t.list&&shuf;
   if(t.list) player.loadPlaylist({listType:'playlist',list:t.list});
   else player.loadVideoById(t.id);
@@ -119,7 +133,7 @@ function open(){
 window.onYouTubeIframeAPIReady=()=>{
   player=new YT.Player('player',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{
     onReady(){ready=true;apply();if(pending){pending=null;open()}},
-    onStateChange(e){ if(mode!=='yt'){ if(e.data===1||e.data===3) player.pauseVideo(); return } if(e.data===0&&one){const l=player.getPlaylist(); if(l&&l.length)player.playVideoAt(player.getPlaylistIndex()); else{player.seekTo(0);player.playVideo()}} if(e.data===1){ if(needShuffle){needShuffle=false;player.setShuffle(true)} apply();keepAwake()} },
+    onStateChange(e){ if(mode!=='yt'){ if(e.data===1||e.data===3) player.pauseVideo(); return } if(e.data===1&&ytName){const t=player.getVideoData?.().title; if(t){remember('url',ytName,t);ytName=null}} if(e.data===0&&one){const l=player.getPlaylist(); if(l&&l.length)player.playVideoAt(player.getPlaylistIndex()); else{player.seekTo(0);player.playVideo()}} if(e.data===1){ if(needShuffle){needShuffle=false;player.setShuffle(true)} apply();keepAwake()} },
     onPlaybackRateChange(){ showReal(); },
     onError(e){ say('이 곡은 여기서 재생할 수 없어요 (오류 '+e.data+'). 다음 곡으로 넘겨 주세요.'); }
   }});
@@ -164,13 +178,15 @@ async function loadFolder(id){
       list.push(...j.files);page=j.nextPageToken||'';
     }while(page);
     if(!list.length){say('이 폴더에 음악 파일이 없어요.');return}
+    const link=$('folder').value;
+    api('files/'+id+'?fields=name').then(r=>r.json()).then(j=>remember('folder',link,j.name)).catch(()=>{});
     say('');files=list;cache.clear();makeOrder();playFile(order[0]);
   }catch(e){driveError(e)}
 }
 function connect(){
   const id=($('folder').value.match(/(?:folders\/|[?&]id=)([\w-]+)/)||[])[1];
   if(!id){say('드라이브 폴더 링크를 확인해 주세요.');return}
-  store.set('folder',$('folder').value);
+  store.set('folder',$('folder').value);remember('folder',$('folder').value);
   if(token&&Date.now()<tokenEnd){loadFolder(id);return}
   if(!window.google?.accounts){say('구글 연결을 준비 중이에요. 잠시 후 다시 눌러 주세요.');return}
   tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:'https://www.googleapis.com/auth/drive.readonly',
@@ -220,6 +236,22 @@ $('shuffle').onclick=()=>{
   else needShuffle=shuf;
 };
 drawShuffle();
+for(const [k,go] of [['url',()=>open()],['folder',()=>connect()]]){
+  const input=$(k), box=$('hist-'+k);
+  const show=()=>{
+    const l=history_(k);
+    box.replaceChildren(...l.map(x=>{
+      const b=document.createElement('button');
+      b.textContent='🕘 '+(x.name||x.url.replace(/^https?:\/\/(www\.)?/,''));
+      b.onpointerdown=e=>e.preventDefault();
+      b.onclick=()=>{input.value=x.url;box.hidden=true;input.blur();go()};
+      return b;
+    }));
+    box.hidden=!l.length;
+  };
+  input.onfocus=input.onclick=show;
+  input.onblur=()=>setTimeout(()=>{if(document.activeElement!==input)box.hidden=true},250);
+}
 document.querySelectorAll('.x').forEach(b=>b.onclick=()=>{const i=$(b.dataset.for);i.value='';store.set(b.dataset.for,'');say('');i.focus()});
 let one=store.get('one')==='1';
 function drawOne(){
