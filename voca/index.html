@@ -26,6 +26,9 @@ input,.file,.wide{width:100%;margin-bottom:10px}
 #result.ok{border-color:#6fae64}#result.no{border-color:#e0605a}
 #result b{display:block;font-size:28px;margin:4px 0}
 li{margin-bottom:6px}
+.item{display:flex;gap:6px;align-items:center;margin-bottom:6px}.item b{flex:0 0 38%;overflow-wrap:anywhere}.item input{flex:1;min-width:0;width:auto;margin:0;padding:8px}.item button{padding:8px 12px}
+#sheet{display:block;width:100%;border-radius:8px;background:#fff;margin-bottom:10px;touch-action:manipulation}
+.row input{width:auto;margin:0;text-align:center;min-width:0}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -41,7 +44,7 @@ li{margin-bottom:6px}
   <button id="connect" class="wide go">드라이브에서 불러오기</button>
   <button id="switch" class="wide">다른 구글 계정으로 불러오기</button>
   <div id="pdfs"></div>
-  <label class="file">또는 기기에서 본책 PDF 고르기<input id="pick" type="file" accept="application/pdf,.pdf"></label>
+  <label class="file">또는 기기에서 단어장 PDF 고르기<input id="pick" type="file" accept="application/pdf,.pdf"></label>
   <div id="shelf" hidden>
     <p class="muted">내 시험 폴더</p>
     <div id="books"></div>
@@ -52,6 +55,21 @@ li{margin-bottom:6px}
   <p class="muted" id="bookName"></p>
   <div class="grid" id="grid"></div>
   <p><button id="other" class="wide">내 시험 폴더 · 새 책 불러오기</button></p>
+</section>
+
+<section id="preview" hidden>
+  <p id="found"></p>
+  <button id="save" class="wide go">이대로 저장</button>
+  <button id="teach" class="wide">단어가 이상해요 · 눌러서 알려주기</button>
+  <button id="cancel" class="wide">취소</button>
+  <div id="items"></div>
+</section>
+
+<section id="tap" hidden>
+  <p id="step" role="status"></p>
+  <div class="row"><button id="prev">◀</button><input id="page" type="number" inputmode="numeric" min="1" aria-label="쪽 번호"><button id="next">▶</button></div>
+  <canvas id="sheet"></canvas>
+  <button id="stop" class="wide">돌아가기</button>
 </section>
 
 <section id="quiz" hidden>
@@ -70,19 +88,19 @@ li{margin-bottom:6px}
   <h2 id="score"></h2>
   <ul id="wrongList"></ul>
   <button id="retry" class="wide go">틀린 단어만 다시 풀기</button>
-  <button id="again" class="wide">이 Lesson 처음부터</button>
+  <button id="again" class="wide">이 묶음 처음부터</button>
   <button id="back" class="wide">목차로</button>
 </section>
 
 <script type="module">
-import {readBook} from './parse.js?v=1';
+import {readBook,guess} from './parse.js?v=2';
 const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
 const CLIENT_ID='805406125049-11ac0u2jhb985djchgj2mo6g52f83qah.apps.googleusercontent.com';
 const $=id=>document.getElementById(id);
 const local={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const session={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const say=t=>$('msg').textContent=t;
-const show=id=>{for(const s of ['home','lessons','quiz','done'])$(s).hidden=s!==id;if(id==='home')showShelf()};
+const show=id=>{for(const s of ['home','preview','tap','lessons','quiz','done'])$(s).hidden=s!==id;if(id==='home')showShelf()};
 let book=null, token=null;
 // every loaded book stays on this device, oldest first
 let books=local.get('vocaBooks')||[local.get('vocaBook')].filter(Boolean);
@@ -95,14 +113,75 @@ async function openPdf(buffer,name){
   try{
     const pdfjs=await import(PDFJS+'legacy/build/pdf.min.mjs');
     pdfjs.GlobalWorkerOptions.workerSrc=PDFJS+'legacy/build/pdf.worker.min.mjs';
-    const words=await readBook(pdfjs,new Uint8Array(buffer),(p,n)=>say('단어를 찾는 중… '+p+'/'+n),{cMapUrl:PDFJS+'cmaps/',cMapPacked:true});
-    if(!words.length){say('이 PDF에서는 단어를 찾지 못했어요. 본책 PDF가 맞는지 확인해 주세요.');return}
-    book={name,words};
-    const i=books.findIndex(b=>b.name===name);
-    if(i<0) books.push(book); else books[i]=book;
-    saveBooks();say('');showLessons();
+    const r=await readBook(pdfjs,new Uint8Array(buffer),(p,n)=>say('단어를 찾는 중… '+p+'/'+n),{cMapUrl:PDFJS+'cmaps/',cMapPacked:true});
+    if(!r.pages.some(p=>p.length)){say('사진(스캔)으로 만든 PDF라서 글자를 읽을 수 없어요.');return}
+    say('');draft={name,words:r.words,pages:r.pages,doc:r.doc};
+    if(r.sure) keep(); else if(r.words.length) showPreview(); else showTap();
   }catch(e){console.error(e);say('PDF를 읽지 못했어요. 인터넷을 확인하고 다시 해 주세요.')}
 }
+function keep(){
+  book={name:draft.name,words:draft.words};
+  const i=books.findIndex(b=>b.name===book.name);
+  if(i<0) books.push(book); else books[i]=book;
+  saveBooks();say('');showLessons();
+}
+
+/* ---- preview: check, fix, delete ---- */
+let draft=null, picked=null, pageNo=1, scale=1, drawing=null;
+function showPreview(){
+  const count=groupsOf(draft).size;
+  $('found').textContent=draft.words.length+'단어 · '+count+'묶음을 찾았어요. 틀린 건 고치거나 ✕로 지워 주세요.';
+  let last='';
+  $('items').replaceChildren(...[...groupsOf(draft)].flatMap(([label,words])=>[
+    Object.assign(document.createElement('p'),{className:'muted',textContent:label}),
+    ...words.map(w=>{
+      const row=document.createElement('div'), b=document.createElement('b'), ko=document.createElement('input'), del=document.createElement('button');
+      row.className='item';b.textContent=w.word;ko.value=w.ko;ko.setAttribute('aria-label',w.word+' 뜻');ko.oninput=()=>w.ko=ko.value;
+      del.textContent='✕';del.setAttribute('aria-label',w.word+' 지우기');
+      del.onclick=()=>{draft.words.splice(draft.words.indexOf(w),1);row.remove();$('found').textContent=draft.words.length+'단어'};
+      row.append(b,ko,del);return row;
+    })
+  ]));
+  show('preview');scrollTo(0,0);
+}
+$('save').onclick=()=>{if(draft.words.length) keep(); else say('저장할 단어가 없어요.')};
+$('cancel').onclick=()=>{say('');show('home')};
+
+/* ---- tap to teach: one word, then its meaning ---- */
+async function draw(){
+  pageNo=Math.min(Math.max(pageNo|0,1),draft.doc.numPages);$('page').value=pageNo;
+  if(drawing){drawing.cancel()}
+  const page=await draft.doc.getPage(pageNo), c=$('sheet');
+  scale=c.parentElement.clientWidth/page.getViewport({scale:1}).width;
+  const view=page.getViewport({scale:scale*Math.min(devicePixelRatio||1,2)});
+  c.width=view.width;c.height=view.height;
+  drawing=page.render({canvasContext:c.getContext('2d'),viewport:view});
+  drawing.promise.catch(()=>{});
+}
+function showTap(){
+  picked=null;$('step').textContent='① 단어가 있는 쪽으로 가서, 영어 단어 하나를 누르세요.';
+  show('tap');draw();
+}
+$('teach').onclick=showTap;
+$('prev').onclick=()=>{pageNo--;draw()};
+$('next').onclick=()=>{pageNo++;draw()};
+$('page').onchange=()=>{pageNo=Number($('page').value);draw()};
+$('stop').onclick=()=>{if(draft.words.length) showPreview(); else{say('');show('home')}};
+$('sheet').onclick=e=>{
+  const box=$('sheet').getBoundingClientRect();
+  const page=draft.pages[pageNo-1], x=(e.clientX-box.left)/scale, y=(e.clientY-box.top)/scale;
+  const hit=page.map(i=>[Math.hypot(Math.max(i.x-x,0,x-i.x-i.w),Math.max(i.y-i.h-y,0,y-i.y-i.h*.25)),i]).sort((a,b)=>a[0]-b[0])[0];
+  if(!hit||hit[0]>8){return}
+  const i=hit[1];
+  if(!picked){
+    if(!/^[A-Za-z]/.test(i.s)){$('step').textContent='영어 단어를 눌러 주세요.';return}
+    picked=i;$('step').textContent='② "'+i.s+'"의 뜻을 누르세요.';return;
+  }
+  const words=guess(draft.pages,{style:picked.f+'|'+Math.round(picked.h),mstyle:i.f+'|'+Math.round(i.h),dx:i.x-picked.x,dy:i.y-picked.y});
+  if(!words.length){picked=null;$('step').textContent='못 찾았어요. ① 단어부터 다시 눌러 주세요.';return}
+  draft.words=words;showPreview();
+};
+
 const title=n=>n.normalize('NFC').replace(/\.pdf$/i,'');
 function showShelf(){
   $('shelf').hidden=!books.length;
@@ -115,12 +194,17 @@ function showShelf(){
     row.append(open,del);return row;
   }));
 }
-const lessonWords=l=>book.words.filter(w=>Math.ceil(w.n/15)===l);
+// books with Day/Unit titles group by title; others 15 words per lesson
+function groupsOf(b){
+  const m=new Map();
+  for(const w of b.words){const k=w.g||'Lesson '+Math.ceil(w.n/15);if(!m.has(k))m.set(k,[]);m.get(k).push(w)}
+  return m;
+}
+const lessonWords=l=>groupsOf(book).get(l);
 function showLessons(){
   $('bookName').textContent=title(book.name)+' · '+book.words.length+'단어';
-  const nums=[...new Set(book.words.map(w=>Math.ceil(w.n/15)))];
-  $('grid').replaceChildren(...nums.map(l=>{
-    const b=document.createElement('button');b.textContent='Lesson '+l;b.onclick=()=>{lesson=l;start(lessonWords(l))};return b;
+  $('grid').replaceChildren(...[...groupsOf(book).keys()].map(l=>{
+    const b=document.createElement('button');b.textContent=l;b.onclick=()=>{lesson=l;start(lessonWords(l))};return b;
   }));
   show('lessons');
 }
@@ -181,7 +265,7 @@ function comeBack(){
 }
 
 /* ---- quiz ---- */
-let lesson=1, list=[], at=0, wrong=[], checked=false;
+let lesson='', list=[], at=0, wrong=[], checked=false;
 function speak(rate){
   if(!window.speechSynthesis){say('이 브라우저는 소리 읽기를 지원하지 않아요.');return}
   speechSynthesis.cancel();
@@ -197,7 +281,7 @@ function start(words){
 }
 function ask(){
   checked=false;
-  $('count').textContent='Lesson '+lesson+' · '+(at+1)+' / '+list.length;
+  $('count').textContent=lesson+' · '+(at+1)+' / '+list.length;
   $('answer').value='';$('answer').readOnly=false;$('result').hidden=true;$('submit').textContent='확인';
   $('answer').focus();speak(0.85);
 }
