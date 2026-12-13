@@ -57,6 +57,13 @@ li{margin-bottom:6px}
   <p><button id="other" class="wide">내 시험 폴더 · 새 책 불러오기</button></p>
 </section>
 
+<section id="scan" hidden>
+  <p>이 PDF는 사진으로 만들어져서, 글자를 읽어 내야 해요. 한 쪽에 몇 초씩 걸리니 필요한 쪽만 골라 주세요.</p>
+  <div class="row"><input id="from" type="number" inputmode="numeric" min="1" aria-label="시작 쪽"><span style="flex:0;align-self:center">~</span><input id="to" type="number" inputmode="numeric" min="1" aria-label="끝 쪽">쪽</div>
+  <button id="read" class="wide go">글자 읽기 시작</button>
+  <button id="halt" class="wide">취소</button>
+</section>
+
 <section id="preview" hidden>
   <p id="found"></p>
   <button id="save" class="wide go">이대로 저장</button>
@@ -93,14 +100,16 @@ li{margin-bottom:6px}
 </section>
 
 <script type="module">
-import {readBook,guess} from './parse.js?v=2';
+import {readBook,guess} from './parse.js?v=3';
+import {ocrBook} from './ocr.js?v=1';
+const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js';
 const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
 const CLIENT_ID='805406125049-11ac0u2jhb985djchgj2mo6g52f83qah.apps.googleusercontent.com';
 const $=id=>document.getElementById(id);
 const local={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const session={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const say=t=>$('msg').textContent=t;
-const show=id=>{for(const s of ['home','preview','tap','lessons','quiz','done'])$(s).hidden=s!==id;if(id==='home')showShelf()};
+const show=id=>{for(const s of ['home','scan','preview','tap','lessons','quiz','done'])$(s).hidden=s!==id;if(id==='home')showShelf()};
 let book=null, token=null;
 // every loaded book stays on this device, oldest first
 let books=local.get('vocaBooks')||[local.get('vocaBook')].filter(Boolean);
@@ -114,8 +123,8 @@ async function openPdf(buffer,name){
     const pdfjs=await import(PDFJS+'legacy/build/pdf.min.mjs');
     pdfjs.GlobalWorkerOptions.workerSrc=PDFJS+'legacy/build/pdf.worker.min.mjs';
     const r=await readBook(pdfjs,new Uint8Array(buffer),(p,n)=>say('단어를 찾는 중… '+p+'/'+n),{cMapUrl:PDFJS+'cmaps/',cMapPacked:true});
-    if(!r.pages.some(p=>p.length)){say('사진(스캔)으로 만든 PDF라서 글자를 읽을 수 없어요.');return}
     say('');draft={name,words:r.words,pages:r.pages,doc:r.doc};
+    if(r.pages.reduce((n,p)=>n+p.length,0)<r.doc.numPages*3){showScan();return}
     if(r.sure) keep(); else if(r.words.length) showPreview(); else showTap();
   }catch(e){console.error(e);say('PDF를 읽지 못했어요. 인터넷을 확인하고 다시 해 주세요.')}
 }
@@ -125,6 +134,28 @@ function keep(){
   if(i<0) books.push(book); else books[i]=book;
   saveBooks();say('');showLessons();
 }
+
+/* ---- picture PDFs: read the letters first ---- */
+let stop=false, busy=false;
+function showScan(){
+  $('from').value=1;$('to').value=Math.min(draft.doc.numPages,20);$('to').max=$('from').max=draft.doc.numPages;
+  $('read').disabled=busy;show('scan');
+}
+$('read').onclick=async()=>{
+  const n=draft.doc.numPages, from=Math.min(Math.max($('from').value|0,1),n), to=Math.min(Math.max($('to').value|0,from),n), mine=draft;
+  busy=true;stop=false;$('read').disabled=true;say('글자 읽는 도구를 준비하는 중…');
+  try{
+    const Tesseract=(await import(TESS)).default;
+    const pages=await ocrBook(Tesseract,mine.doc,from,to,(i,total)=>say('글자를 읽는 중… '+i+'/'+total+'쪽 (화면을 켜 두세요)'),()=>stop);
+    if(!stop){
+      mine.pages=pages;mine.words=guess(pages);pageNo=from;
+      if(from>1||to<n) mine.name=mine.name.replace(/\.pdf$/i,'')+' ('+from+'-'+to+'쪽).pdf';
+      say('');if(mine.words.length) showPreview(); else showTap();
+    }
+  }catch(e){console.error(e);say('글자를 읽지 못했어요. 인터넷을 확인하고 다시 해 주세요.')}
+  busy=false;$('read').disabled=false;
+};
+$('halt').onclick=()=>{stop=true;say('');show('home')};
 
 /* ---- preview: check, fix, delete ---- */
 let draft=null, picked=null, pageNo=1, scale=1, drawing=null;
