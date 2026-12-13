@@ -27,6 +27,7 @@ button.on{font-weight:700}
 #real{text-align:center;min-height:20px;margin-bottom:4px}
 p,#msg,#real{font-size:13px;color:#a1a1aa;line-height:1.5}
 .file{display:block;text-align:center;margin-bottom:10px}
+.row>.x{flex:0 0 46px;padding:12px 0;background:#1b1e26;border-color:#333845}
 [hidden]{display:none!important}
 #speed{-webkit-appearance:none;appearance:none}
 #speed::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:#333845}
@@ -38,7 +39,7 @@ p,#msg,#real{font-size:13px;color:#a1a1aa;line-height:1.5}
 <div class="row"><button id="tabYt" class="on">유튜브</button><button id="tabFile">내 파일</button></div>
 
 <section id="yt">
-  <div class="row"><input id="url" placeholder="재생목록 또는 노래 링크 붙여넣기"><button id="load">열기</button></div>
+  <div class="row"><input id="url" placeholder="재생목록 또는 노래 링크 붙여넣기"><button class="x" data-for="url" aria-label="주소 지우기">✕</button><button id="load">열기</button></div>
   <div class="video"><div id="player"></div></div>
   <p>공개 또는 일부 공개 재생목록만 열려요. 유튜브 모드는 화면을 켜둔 채로 들어주세요.</p>
 </section>
@@ -46,7 +47,7 @@ p,#msg,#real{font-size:13px;color:#a1a1aa;line-height:1.5}
 <section id="file" hidden>
   <label class="file">🎵 음악 파일 고르기<input id="pick" type="file" accept="audio/*" multiple hidden></label>
   <div id="drive" hidden>
-    <div class="row"><input id="folder" placeholder="드라이브 폴더 링크 붙여넣기"><button id="dload">불러오기</button></div>
+    <div class="row"><input id="folder" placeholder="드라이브 폴더 링크 붙여넣기"><button class="x" data-for="folder" aria-label="주소 지우기">✕</button><button id="dload">불러오기</button></div>
   </div>
   <p id="title">선택한 파일 없음</p>
   <audio id="audio"></audio>
@@ -219,6 +220,7 @@ $('shuffle').onclick=()=>{
   else needShuffle=shuf;
 };
 drawShuffle();
+document.querySelectorAll('.x').forEach(b=>b.onclick=()=>{const i=$(b.dataset.for);i.value='';store.set(b.dataset.for,'');say('');i.focus()});
 let one=store.get('one')==='1';
 function drawOne(){
   audio.loop=one;
