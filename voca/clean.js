@@ -14,7 +14,8 @@ export function cleanWords(words, dict){
   for(const w of words){
     w.ko=tidy(w.ko);
     const word=w.word, real=known(word), odd=/[a-z][A-Z]/.test(word)||/^[A-Z]{2,4}$/.test(word);
-    if(STOP.has(word.toLowerCase())||(!real&&(word.length<=3||odd))||(korean&&!hangul(w.ko))){removed.push(w);continue}
+    if(STOP.has(word.toLowerCase())||(!real&&(word.length<=3||odd))||(korean&&!hangul(w.ko)&&(!dict||!real))){removed.push(w);continue}
+    if(korean&&!hangul(w.ko)) w.ko='';
     delete w.check;
     if(!real) w.check='철자';
     else if(korean&&hangul(w.ko)<2) w.check='뜻';

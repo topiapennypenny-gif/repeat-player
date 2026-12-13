@@ -27,7 +27,7 @@ select,input,.file,.wide{width:100%;margin-bottom:10px}
 #result b{display:block;font-size:28px;margin:4px 0}
 li{margin-bottom:6px}
 .item.check b{color:#f2b94b}.item.check input{border-color:#f2b94b}summary{padding:10px 0}
-.item{display:flex;gap:6px;align-items:center;margin-bottom:6px}.item b{flex:0 0 38%;overflow-wrap:anywhere}.item input{flex:1;min-width:0;width:auto;margin:0;padding:8px}.item button{padding:8px 12px}
+.item{display:flex;gap:6px;align-items:center;margin-bottom:6px}.item b{flex:0 0 38%;overflow-wrap:anywhere}.item .tr{padding:8px 10px}.item input{flex:1;min-width:0;width:auto;margin:0;padding:8px}.item button{padding:8px 12px}
 #sheet{display:block;width:100%;border-radius:8px;background:#fff;margin-bottom:10px;touch-action:manipulation}
 .row input{width:auto;margin:0;text-align:center;min-width:0}
 [hidden]{display:none!important}
@@ -72,6 +72,7 @@ li{margin-bottom:6px}
 <section id="preview" hidden>
   <p id="found"></p>
   <button id="save" class="wide go">이대로 저장</button>
+  <button id="fillko" class="wide go" hidden></button>
   <button id="only" class="wide" hidden></button>
   <button id="drop" class="wide" hidden>⚠️ 표시된 것 모두 지우기</button>
   <button id="teach" class="wide">단어가 이상해요 · 눌러서 알려주기</button>
@@ -109,7 +110,7 @@ li{margin-bottom:6px}
 
 <script type="module">
 import {readBook,guess,headStyle} from './parse.js?v=5';
-import {cleanWords} from './clean.js?v=1';
+import {cleanWords} from './clean.js?v=2';
 const DICT='https://cdn.jsdelivr.net/npm/an-array-of-english-words@2.0.0/index.json';
 import {ocrBook,findNumbers,findContents,bookPage,sheetOf,rereadMeanings} from './ocr.js?v=4';
 const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js';
@@ -238,6 +239,8 @@ async function addWords(target,rest,stopped){
   if(!found.length) return;
   for(const w of found) rest.seen.add(w.word.toLowerCase());
   found=(await polish(found,rest.doc,stopped)).words;
+  const empty=found.filter(w=>!w.ko);
+  if(empty.length&&gasUrl()) try{await translate(empty)}catch(e){console.error(e)}
   let n=Math.max(0,...target.words.map(w=>w.n));
   for(const {at,check,...w} of found) target.words.push({...w,n:++n});
   const no=w=>w.g?Number(w.g.replace(/\D/g,'')):1e6;
@@ -272,9 +275,33 @@ async function fill(target,rest){
   if(job===mine){job=null;try{lock&&lock.release()}catch(e){}}
 }
 
+/* ---- Google Translate, through the user's own Apps Script (translate.gs) ---- */
+const gasUrl=()=>local.get('vocaTranslate');
+function askUrl(){
+  const u=(prompt('처음 한 번만: 번역용 Apps Script 웹 앱 주소(…/exec)를 붙여넣어 주세요.')||'').trim();
+  if(!u) return false;
+  if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){say('주소가 https://script.google.com/…/exec 모양이어야 해요.');return false}
+  local.set('vocaTranslate',u);return true;
+}
+async function translate(items){
+  for(let i=0;i<items.length;i+=100){
+    const part=items.slice(i,i+100);
+    const r=await fetch(gasUrl(),{method:'POST',body:JSON.stringify(part.map(w=>w.word))});
+    const out=await r.json();
+    if(!Array.isArray(out)||out.length!==part.length) throw new Error('bad reply');
+    part.forEach((w,k)=>{w.ko=out[k];if(w.check==='뜻') delete w.check});
+  }
+}
+async function fillMeanings(items){
+  if(!gasUrl()&&!askUrl()) return;
+  say('구글 번역에서 가져오는 중…');
+  try{await translate(items);say('');showPreview(true)}
+  catch(e){console.error(e);local.set('vocaTranslate',null);say('번역을 가져오지 못했어요. 웹 앱 주소와 액세스 권한(모든 사용자)을 확인하고 다시 눌러 주세요.')}
+}
+
 /* ---- preview: check, fix, delete ---- */
 let draft=null, picked=null, pageNo=1, scale=1, drawing=null;
-function showPreview(){
+function showPreview(stay){
   const count=groupsOf(draft).size;
   const doubts=draft.words.filter(w=>w.check).length, gone=draft.removed||[];
   $('found').textContent=draft.words.length+'단어 · '+count+'묶음을 찾았어요. 틀린 건 고치거나 ✕로 지워 주세요.';
@@ -295,12 +322,17 @@ function showPreview(){
     ...words.map(w=>{
       const row=document.createElement('div'), b=document.createElement('b'), ko=document.createElement('input'), del=document.createElement('button');
       row.className=w.check?'item check':'item';b.textContent=(w.check?'⚠️ ':'')+w.word;ko.value=w.ko;ko.setAttribute('aria-label',w.word+' 뜻');ko.oninput=()=>w.ko=ko.value;
+      const tr=document.createElement('button');tr.className='tr';tr.textContent='🌐';tr.setAttribute('aria-label',w.word+' 구글 번역');
+      tr.onclick=()=>fillMeanings([w]);
       del.textContent='✕';del.setAttribute('aria-label',w.word+' 지우기');
       del.onclick=()=>{draft.words.splice(draft.words.indexOf(w),1);row.remove();$('found').textContent=draft.words.length+'단어'};
-      row.append(b,ko,del);return row;
+      row.append(b,ko,tr,del);return row;
     })
   ]));
-  show('preview');scrollTo(0,0);
+  const weak=draft.words.filter(w=>w.check==='뜻');
+  $('fillko').hidden=!weak.length;$('fillko').textContent='🌐 흐린 뜻 '+weak.length+'개 구글 번역으로 채우기';
+  $('fillko').onclick=()=>fillMeanings(weak);
+  const y=scrollY;show('preview');scrollTo(0,stay===true?y:0);
 }
 $('save').onclick=()=>{if(draft.words.length) keep(); else say('저장할 단어가 없어요.')};
 $('cancel').onclick=()=>{say('');show('home')};
