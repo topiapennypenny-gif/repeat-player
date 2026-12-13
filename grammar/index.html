@@ -4952,14 +4952,15 @@ function openPlacement(){
         h('button',{class:'bbtn',type:'button',onclick:close,text:'닫기'}))
     ]);
     window.__ptResult={lv:lvName,n:S.n,st:S.st};
-    try{
-      if(scoreOn()&&me&&me.k&&!me.t){
+    (async function(){ try{
+      if(scoreOn()&&me&&!me.t){
         const cc=S.st.reduce(function(x,y){return x+y.c;},0);
-        const q=outGet(), id='pt:'+me.k+':'+Date.now();
-        q.push({id:id,k:me.k,lv:'PT',u:0,ul:('Placement → '+lvName+(edge>=0?' (경계 '+nextLv+')':'')).slice(0,60),n:S.n,c:cc,sc:0});
+        const kk=me.k||(await sha('pt|'+normName(me.real||me.nick))).slice(0,16);
+        const q=outGet(), id='pt:'+kk+':'+Date.now();
+        q.push({id:id,k:kk,lv:'PT',u:0,ul:('Placement → '+lvName+(edge>=0?' (경계 '+nextLv+')':'')).slice(0,60),n:S.n,c:cc,sc:0});
         outPut(q); scoreFlush();
       }
-    }catch(e){}
+    }catch(e){} })();
   }
   intro();
 }
