@@ -15,6 +15,7 @@ button{cursor:pointer;touch-action:manipulation}
 input,.file,.wide{width:100%;margin-bottom:10px}
 .file{display:block;text-align:center}.file input{display:none}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.book{display:flex;gap:8px;margin-bottom:8px}.book button:first-child{flex:1;text-align:left;min-width:0;overflow-wrap:anywhere}
 .muted{color:#a1a1aa;font-size:14px}
 .row{display:flex;gap:8px;margin-bottom:10px}.row>*{flex:1}
 #listen{font-size:28px;padding:22px}
@@ -36,12 +37,16 @@ li{margin-bottom:6px}
   <button id="switch" class="wide">다른 구글 계정으로 불러오기</button>
   <div id="pdfs"></div>
   <label class="file">또는 기기에서 본책 PDF 고르기<input id="pick" type="file" accept="application/pdf,.pdf"></label>
+  <div id="shelf" hidden>
+    <p class="muted">내 시험 폴더</p>
+    <div id="books"></div>
+  </div>
 </section>
 
 <section id="lessons" hidden>
   <p class="muted" id="bookName"></p>
   <div class="grid" id="grid"></div>
-  <p><button id="other" class="wide">다른 책 불러오기</button></p>
+  <p><button id="other" class="wide">내 시험 폴더 · 새 책 불러오기</button></p>
 </section>
 
 <section id="quiz" hidden>
@@ -72,8 +77,12 @@ const $=id=>document.getElementById(id);
 const local={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const session={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const say=t=>$('msg').textContent=t;
-const show=id=>{for(const s of ['home','lessons','quiz','done'])$(s).hidden=s!==id};
-let book=local.get('vocaBook'), token=null;
+const show=id=>{for(const s of ['home','lessons','quiz','done'])$(s).hidden=s!==id;if(id==='home')showShelf()};
+let book=null, token=null;
+// every loaded book stays on this device, oldest first
+let books=local.get('vocaBooks')||[local.get('vocaBook')].filter(Boolean);
+const saveBooks=()=>local.set('vocaBooks',books);
+saveBooks();
 
 /* ---- book ---- */
 async function openPdf(buffer,name){
@@ -83,19 +92,34 @@ async function openPdf(buffer,name){
     pdfjs.GlobalWorkerOptions.workerSrc=PDFJS+'legacy/build/pdf.worker.min.mjs';
     const words=await readBook(pdfjs,new Uint8Array(buffer),(p,n)=>say('단어를 찾는 중… '+p+'/'+n),{cMapUrl:PDFJS+'cmaps/',cMapPacked:true});
     if(!words.length){say('이 PDF에서는 단어를 찾지 못했어요. 본책 PDF가 맞는지 확인해 주세요.');return}
-    book={name,words};local.set('vocaBook',book);say('');showLessons();
+    book={name,words};
+    const i=books.findIndex(b=>b.name===name);
+    if(i<0) books.push(book); else books[i]=book;
+    saveBooks();say('');showLessons();
   }catch(e){console.error(e);say('PDF를 읽지 못했어요. 인터넷을 확인하고 다시 해 주세요.')}
+}
+const title=n=>n.normalize('NFC').replace(/\.pdf$/i,'');
+function showShelf(){
+  $('shelf').hidden=!books.length;
+  $('books').replaceChildren(...books.map((b,i)=>{
+    const row=document.createElement('div'), open=document.createElement('button'), del=document.createElement('button');
+    row.className='book';open.textContent='📁 '+(i+1)+'. '+title(b.name);
+    open.onclick=()=>{book=b;say('');showLessons()};
+    del.textContent='✕';del.setAttribute('aria-label',title(b.name)+' 지우기');
+    del.onclick=()=>{if(confirm('"'+title(b.name)+'" 시험 폴더를 지울까요? (드라이브 파일은 그대로예요)')){books.splice(i,1);saveBooks();showShelf()}};
+    row.append(open,del);return row;
+  }));
 }
 const lessonWords=l=>book.words.filter(w=>Math.ceil(w.n/15)===l);
 function showLessons(){
-  $('bookName').textContent=book.name+' · '+book.words.length+'단어';
+  $('bookName').textContent=title(book.name)+' · '+book.words.length+'단어';
   const nums=[...new Set(book.words.map(w=>Math.ceil(w.n/15)))];
   $('grid').replaceChildren(...nums.map(l=>{
     const b=document.createElement('button');b.textContent='Lesson '+l;b.onclick=()=>{lesson=l;start(lessonWords(l))};return b;
   }));
   show('lessons');
 }
-$('other').onclick=()=>show('home');
+$('other').onclick=()=>{say('');show('home')};
 $('pick').onchange=async e=>{const f=e.target.files[0];if(f) await openPdf(await f.arrayBuffer(),f.name);e.target.value=''};
 
 /* ---- Drive ---- */
@@ -197,7 +221,7 @@ $('retry').onclick=()=>start(wrong);
 $('again').onclick=()=>start(lessonWords(lesson));
 
 $('link').value=local.get('vocaLink')||'';
-if(!comeBack()&&book) showLessons();
+if(!comeBack()) showShelf();
 </script>
 </body>
 </html>
