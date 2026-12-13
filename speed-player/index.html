@@ -14,7 +14,7 @@ body{margin:0;background:#111318;color:#f4f4f5;font-family:system-ui,sans-serif;
 h1{font-size:20px;margin:0 0 12px}
 button,input,.file{font:inherit;border-radius:12px;border:1px solid #333845;background:#1b1e26;color:inherit;padding:12px}
 button{cursor:pointer;background:#466E3F;border-color:#466E3F;color:#fff}
-#tabYt:not(.on),#tabFile:not(.on),#shuffle:not(.on){background:#1b1e26;border-color:#333845}
+#tabYt:not(.on),#tabFile:not(.on),#shuffle:not(.on),#one:not(.on){background:#1b1e26;border-color:#333845}
 button.on{font-weight:700}
 .row{display:flex;gap:8px;margin-bottom:10px}.row>*{flex:1;min-width:0}
 #url{flex:3}
@@ -57,7 +57,7 @@ p,#msg,#real{font-size:13px;color:#a1a1aa;line-height:1.5}
 <input id="speed" type="range" min="1" max="1.2" step="0.05" aria-label="배속">
 <div class="ticks"><span>1.0×</span><span>1.1×</span><span>1.2×</span></div>
 <div class="row ctl"><button id="prev" aria-label="이전 곡">⏮</button><button id="play" aria-label="재생/정지">⏯</button><button id="next" aria-label="다음 곡">⏭</button></div>
-<div class="row"><button id="shuffle" aria-pressed="false">셔플 꺼짐</button></div>
+<div class="row"><button id="shuffle" aria-pressed="false">셔플 꺼짐</button><button id="one" aria-pressed="false">한곡반복 꺼짐</button></div>
 <div id="msg" role="status"></div>
 
 <script>
@@ -118,7 +118,7 @@ function open(){
 window.onYouTubeIframeAPIReady=()=>{
   player=new YT.Player('player',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{
     onReady(){ready=true;apply();if(pending){pending=null;open()}},
-    onStateChange(e){ if(e.data===1){ if(needShuffle){needShuffle=false;player.setShuffle(true)} apply();keepAwake()} },
+    onStateChange(e){ if(e.data===0&&one){const l=player.getPlaylist(); if(l&&l.length)player.playVideoAt(player.getPlaylistIndex()); else{player.seekTo(0);player.playVideo()}} if(e.data===1){ if(needShuffle){needShuffle=false;player.setShuffle(true)} apply();keepAwake()} },
     onPlaybackRateChange(){ showReal(); },
     onError(e){ say('이 곡은 여기서 재생할 수 없어요 (오류 '+e.data+'). 다음 곡으로 넘겨 주세요.'); }
   }});
@@ -219,6 +219,14 @@ $('shuffle').onclick=()=>{
   else needShuffle=shuf;
 };
 drawShuffle();
+let one=store.get('one')==='1';
+function drawOne(){
+  audio.loop=one;
+  $('one').textContent=one?'한곡반복 켜짐':'한곡반복 꺼짐';
+  $('one').className=one?'on':''; $('one').setAttribute('aria-pressed',one);
+}
+$('one').onclick=()=>{one=!one;store.set('one',one?'1':'0');drawOne()};
+drawOne();
 $('play').onclick=()=>{
   if(mode==='yt'){ if(ready) player.getPlayerState()===1?player.pauseVideo():player.playVideo(); }
   else if(!audio.src) say('먼저 음악 파일을 골라 주세요.');
