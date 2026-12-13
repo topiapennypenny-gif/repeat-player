@@ -9,10 +9,10 @@
 *{box-sizing:border-box}
 body{margin:0;background:#111318;color:#f4f4f5;font-family:system-ui,sans-serif;padding:16px;max-width:520px;margin-inline:auto}
 h1{font-size:20px;margin:0 0 12px}
-button,input,.file{font:inherit;border-radius:12px;border:1px solid #333845;background:#1b1e26;color:inherit;padding:12px}
+select,button,input,.file{font:inherit;border-radius:12px;border:1px solid #333845;background:#1b1e26;color:inherit;padding:12px}
 button{cursor:pointer;touch-action:manipulation}
 .go{background:#466E3F;border-color:#466E3F;color:#fff;font-weight:700}
-input,.file,.wide{width:100%;margin-bottom:10px}
+select,input,.file,.wide{width:100%;margin-bottom:10px}
 .file{display:block;text-align:center}.file input{display:none}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .field{position:relative;margin-bottom:10px}.field input{margin:0;padding-right:52px}
@@ -60,6 +60,8 @@ li{margin-bottom:6px}
 <section id="scan" hidden>
   <p>이 PDF는 사진으로 만들어져서, 글자를 읽어 내야 해요. 한 쪽에 몇 초씩 걸리니 필요한 쪽만 골라 주세요.</p>
   <p id="numbering" class="muted"></p>
+  <p id="toc" class="muted" role="status"></p>
+  <select id="chapter" aria-label="챕터 고르기" hidden></select>
   <div class="row"><input id="from" type="number" inputmode="numeric" min="1" aria-label="시작 쪽"><span style="flex:0;align-self:center">~</span><input id="to" type="number" inputmode="numeric" min="1" aria-label="끝 쪽">쪽</div>
   <button id="read" class="wide go">글자 읽기 시작</button>
   <button id="halt" class="wide">취소</button>
@@ -102,7 +104,7 @@ li{margin-bottom:6px}
 
 <script type="module">
 import {readBook,guess} from './parse.js?v=3';
-import {ocrBook,findNumbers,bookPage,sheetOf} from './ocr.js?v=2';
+import {ocrBook,findNumbers,findContents,bookPage,sheetOf} from './ocr.js?v=3';
 const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js';
 const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
 const CLIENT_ID='805406125049-11ac0u2jhb985djchgj2mo6g52f83qah.apps.googleusercontent.com';
@@ -142,7 +144,7 @@ let stop=false, busy=false;
 let fit=null;
 async function showScan(){
   const mine=draft, n=mine.doc.numPages;
-  fit=null;$('from').value=$('to').value='';$('read').disabled=true;show('scan');
+  fit=null;$('from').value=$('to').value='';$('toc').textContent='';$('chapter').hidden=true;$('read').disabled=true;show('scan');
   $('numbering').textContent='책에 인쇄된 쪽 번호를 찾는 중…';
   let found=null;
   try{found=await findNumbers((await import(TESS)).default,mine.doc)}catch(e){console.error(e)}
@@ -152,7 +154,26 @@ async function showScan(){
   $('numbering').textContent=fit?'책에 인쇄된 쪽수로 입력하세요 ('+first+'~'+last+'쪽)':'쪽 번호를 못 찾았어요. PDF 순서(1~'+n+'번째)로 입력하세요.';
   for(const id of ['from','to']){$(id).min=first;$(id).max=last}
   $('from').value=first;$('to').value=Math.min(first+19,last);$('read').disabled=busy;
+  if(fit) showContents(mine,last);
 }
+// pick a chapter without having the book: its pages come from the table of contents
+async function showContents(mine,last){
+  const gone=()=>draft!==mine||busy||$('scan').hidden;
+  $('toc').textContent='목차를 찾는 중… 책이 있으면 쪽수를 바로 입력해도 돼요.';
+  let list=[];
+  try{list=await findContents((await import(TESS)).default,mine.doc,gone)}catch(e){console.error(e)}
+  if(gone()) return;
+  list=list.filter(c=>c.page<=last);
+  if(!list.length){$('toc').textContent='목차를 못 찾았어요. 쪽수로 골라 주세요.';return}
+  $('toc').textContent='';
+  const gaps=list.slice(1).map((c,i)=>c.page-list[i].page).sort((a,b)=>a-b), usual=gaps[gaps.length>>1];
+  $('chapter').replaceChildren(new Option('챕터 고르기',''),...list.map((c,i)=>{
+    const end=Math.min(i+1<list.length?list[i+1].page-1:c.page+usual-1,last);
+    return new Option(c.label+' ('+c.page+'~'+end+'쪽)',c.page+'-'+end);
+  }));
+  $('chapter').hidden=false;
+}
+$('chapter').onchange=()=>{const [a,b]=$('chapter').value.split('-');if(b){$('from').value=a;$('to').value=b}};
 $('read').onclick=async()=>{
   const n=draft.doc.numPages, mine=draft, lo=Number($('from').min), hi=Number($('from').max);
   const start=Math.min(Math.max($('from').value|0,lo),hi), end=Math.min(Math.max($('to').value|0,start),hi);

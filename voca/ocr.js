@@ -101,3 +101,57 @@ export async function findNumbers(Tesseract, doc){
   }finally{await worker.terminate()}
   return fitNumbers(samples);
 }
+
+/* ---- table of contents: "Day 01 ...... 10" ---- */
+export function parseContents(rows){ // rows of text -> [{label,page}]
+  for(const name of ['day','lesson','unit','chapter']){
+    const re=new RegExp('\\b'+name+'\\s*\\.?\\s*(\\d{1,3})[^0-9A-Za-z가-힣]+(\\d{1,3})(?![0-9])','gi'), found=new Map();
+    for(const row of rows) for(const m of row.matchAll(re)) if(!found.has(+m[1])) found.set(+m[1],+m[2]);
+    // drop misread numbers: pages must rise with the chapter number
+    const list=[...found].sort((a,b)=>a[0]-b[0]), best=[];
+    for(let i=0;i<list.length;i++){
+      let chain=[list[i]];
+      for(let j=0;j<i;j++) if(best[j][best[j].length-1][1]<list[i][1]&&best[j].length+1>chain.length) chain=[...best[j],list[i]];
+      best.push(chain);
+    }
+    const chain=best.sort((a,b)=>b.length-a.length)[0];
+    if(chain&&chain.length>=3){
+      // a misread line leaves a hole: count back from the next chapter by the usual length
+      const gaps=chain.slice(1).map((c,i)=>(c[1]-chain[i][1])/(c[0]-chain[i][0])).sort((a,b)=>a-b), usual=Math.round(gaps[gaps.length>>1]);
+      const full=[chain[0]];
+      for(const [n,page] of chain.slice(1)){
+        const [pn,pp]=full[full.length-1];
+        for(let k=pn+1;k<n;k++) if(page-(n-k)*usual>pp) full.push([k,page-(n-k)*usual]);
+        full.push([n,page]);
+      }
+      return full.map(([n,page])=>({label:name[0].toUpperCase()+name.slice(1)+' '+String(n).padStart(2,'0'),page}));
+    }
+  }
+  return [];
+}
+// words -> lines of text, left to right
+export function textRows(words){
+  const rows=[];
+  for(const w of [...words].sort((a,b)=>a.bbox.y0+a.bbox.y1-b.bbox.y0-b.bbox.y1)){
+    const mid=(w.bbox.y0+w.bbox.y1)/2, row=rows[rows.length-1];
+    if(row&&Math.abs(mid-row.mid)<(w.bbox.y1-w.bbox.y0)*0.6) row.words.push(w); else rows.push({mid,words:[w]});
+  }
+  return rows.map(r=>r.words.sort((a,b)=>a.bbox.x0-b.bbox.x0).map(w=>w.text).join(' '));
+}
+export async function findContents(Tesseract, doc, stopped){
+  const worker=await Tesseract.createWorker(['eng']), rows=[];
+  try{
+    await worker.setParameters({tessedit_pageseg_mode:'11'});
+    let count=0, quiet=0;
+    for(let sheet=1;sheet<=Math.min(doc.numPages,12)&&!stopped();sheet++){
+      const page=await doc.getPage(sheet), view=page.getViewport({scale:1700/page.getViewport({scale:1}).width});
+      const canvas=document.createElement('canvas');canvas.width=view.width;canvas.height=view.height;
+      await page.render({canvasContext:canvas.getContext('2d'),viewport:view}).promise;
+      rows.push(...textRows((await worker.recognize(canvas)).data.words));
+      const now=parseContents(rows).length;
+      quiet=now>count?0:quiet+1;count=now;
+      if(count&&quiet>=2) break;
+    }
+  }finally{await worker.terminate()}
+  return parseContents(rows);
+}
