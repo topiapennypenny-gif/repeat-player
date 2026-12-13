@@ -59,6 +59,7 @@ li{margin-bottom:6px}
 
 <section id="scan" hidden>
   <p>이 PDF는 사진으로 만들어져서, 글자를 읽어 내야 해요. 한 쪽에 몇 초씩 걸리니 필요한 쪽만 골라 주세요.</p>
+  <p id="numbering" class="muted"></p>
   <div class="row"><input id="from" type="number" inputmode="numeric" min="1" aria-label="시작 쪽"><span style="flex:0;align-self:center">~</span><input id="to" type="number" inputmode="numeric" min="1" aria-label="끝 쪽">쪽</div>
   <button id="read" class="wide go">글자 읽기 시작</button>
   <button id="halt" class="wide">취소</button>
@@ -101,7 +102,7 @@ li{margin-bottom:6px}
 
 <script type="module">
 import {readBook,guess} from './parse.js?v=3';
-import {ocrBook} from './ocr.js?v=1';
+import {ocrBook,findNumbers,bookPage,sheetOf} from './ocr.js?v=2';
 const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js';
 const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
 const CLIENT_ID='805406125049-11ac0u2jhb985djchgj2mo6g52f83qah.apps.googleusercontent.com';
@@ -137,19 +138,32 @@ function keep(){
 
 /* ---- picture PDFs: read the letters first ---- */
 let stop=false, busy=false;
-function showScan(){
-  $('from').value=1;$('to').value=Math.min(draft.doc.numPages,20);$('to').max=$('from').max=draft.doc.numPages;
-  $('read').disabled=busy;show('scan');
+// the two boxes take the numbers printed in the book when we can read them, else the sheet order
+let fit=null;
+async function showScan(){
+  const mine=draft, n=mine.doc.numPages;
+  fit=null;$('from').value=$('to').value='';$('read').disabled=true;show('scan');
+  $('numbering').textContent='책에 인쇄된 쪽 번호를 찾는 중…';
+  let found=null;
+  try{found=await findNumbers((await import(TESS)).default,mine.doc)}catch(e){console.error(e)}
+  if(draft!==mine) return;
+  fit=found;
+  const at=s=>fit?bookPage(fit,s):s, first=Math.max(at(1),1), last=fit?bookPage(fit,n)+fit.step-1:n;
+  $('numbering').textContent=fit?'책에 인쇄된 쪽수로 입력하세요 ('+first+'~'+last+'쪽)':'쪽 번호를 못 찾았어요. PDF 순서(1~'+n+'번째)로 입력하세요.';
+  for(const id of ['from','to']){$(id).min=first;$(id).max=last}
+  $('from').value=first;$('to').value=Math.min(first+19,last);$('read').disabled=busy;
 }
 $('read').onclick=async()=>{
-  const n=draft.doc.numPages, from=Math.min(Math.max($('from').value|0,1),n), to=Math.min(Math.max($('to').value|0,from),n), mine=draft;
+  const n=draft.doc.numPages, mine=draft, lo=Number($('from').min), hi=Number($('from').max);
+  const start=Math.min(Math.max($('from').value|0,lo),hi), end=Math.min(Math.max($('to').value|0,start),hi);
+  const sheet=p=>Math.min(Math.max(fit?sheetOf(fit,p):p,1),n), from=sheet(start), to=sheet(end);
   busy=true;stop=false;$('read').disabled=true;say('글자 읽는 도구를 준비하는 중…');
   try{
     const Tesseract=(await import(TESS)).default;
     const pages=await ocrBook(Tesseract,mine.doc,from,to,(i,total)=>say('글자를 읽는 중… '+i+'/'+total+'쪽 (화면을 켜 두세요)'),()=>stop);
     if(!stop){
       mine.pages=pages;mine.words=guess(pages);pageNo=from;
-      if(from>1||to<n) mine.name=mine.name.replace(/\.pdf$/i,'')+' ('+from+'-'+to+'쪽).pdf';
+      if(from>1||to<n) mine.name=mine.name.replace(/\.pdf$/i,'')+' ('+start+'-'+end+'쪽).pdf';
       say('');if(mine.words.length) showPreview(); else showTap();
     }
   }catch(e){console.error(e);say('글자를 읽지 못했어요. 인터넷을 확인하고 다시 해 주세요.')}

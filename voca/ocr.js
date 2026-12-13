@@ -65,3 +65,39 @@ export async function ocrBook(Tesseract, doc, from, to, progress, stopped){
   }finally{await worker.terminate();await titles.terminate()}
   return snapSizes(pages);
 }
+
+/* ---- printed page numbers: book page = step * sheet + shift (step 2 = two book pages per sheet) ---- */
+export function fitNumbers(samples){ // [{sheet, n, left}]
+  const votes=new Map();
+  for(const {sheet,n,left} of samples) for(const step of [1,2]){
+    if(step===2&&!left) continue;
+    const k=step+':'+(n-step*sheet);
+    if(!votes.has(k)) votes.set(k,new Set());
+    votes.get(k).add(sheet);
+  }
+  const best=[...votes].sort((a,b)=>b[1].size-a[1].size||a[0][0]-b[0][0])[0];
+  if(!best||best[1].size<3) return null;
+  const [step,shift]=best[0].split(':').map(Number);
+  return {step,shift};
+}
+export const bookPage=(fit,sheet)=>fit.step*sheet+fit.shift;
+export const sheetOf=(fit,page)=>Math.floor((page-fit.shift)/fit.step);
+
+export async function findNumbers(Tesseract, doc){
+  const worker=await Tesseract.createWorker(['eng']), samples=[], n=doc.numPages;
+  try{
+    await worker.setParameters({tessedit_pageseg_mode:'11'});
+    const sheets=[...new Set(Array.from({length:Math.min(n,8)},(_,i)=>1+Math.floor((i+0.5)*n/Math.min(n,8))))];
+    for(const sheet of sheets){
+      const page=await doc.getPage(sheet), view=page.getViewport({scale:1700/page.getViewport({scale:1}).width});
+      const canvas=document.createElement('canvas');canvas.width=view.width;canvas.height=view.height;
+      await page.render({canvasContext:canvas.getContext('2d'),viewport:view}).promise;
+      const foot=document.createElement('canvas');foot.width=canvas.width;foot.height=Math.round(canvas.height*0.15);
+      foot.getContext('2d').drawImage(canvas,0,foot.height-canvas.height);
+      const {data}=await worker.recognize(foot);
+      for(const w of data.words) if(/^\d{1,3}$/.test(w.text)) samples.push({sheet,n:Number(w.text),left:w.bbox.x0<foot.width/2});
+      if(fitNumbers(samples)&&samples.length>=8) break;
+    }
+  }finally{await worker.terminate()}
+  return fitNumbers(samples);
+}
