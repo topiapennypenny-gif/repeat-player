@@ -120,6 +120,11 @@ function parse(text){
   }catch(e){return null}
 }
 function open(){
+  // a Drive link typed into the YouTube box goes to the files tab by itself
+  if(CLIENT_ID&&/drive\.google\.com/.test($('url').value)){
+    $('folder').value=$('url').value.trim();$('url').value='';
+    setMode('file');connect();return;
+  }
   const t=parse($('url').value);
   if(!t){say('유튜브 링크를 확인해 주세요.');return}
   store.set('url',$('url').value);
@@ -135,7 +140,7 @@ window.onYouTubeIframeAPIReady=()=>{
     onReady(){ready=true;apply();if(pending){pending=null;open()}},
     onStateChange(e){ if(mode!=='yt'){ if(e.data===1||e.data===3) player.pauseVideo(); return } if(e.data===1&&ytName){const t=player.getVideoData?.().title; if(t){remember('url',ytName,t);ytName=null}} if(e.data===0&&one){const l=player.getPlaylist(); if(l&&l.length)player.playVideoAt(player.getPlaylistIndex()); else{player.seekTo(0);player.playVideo()}} if(e.data===1){ if(needShuffle){needShuffle=false;player.setShuffle(true)} apply();keepAwake()} },
     onPlaybackRateChange(){ showReal(); },
-    onError(e){ say('이 곡은 여기서 재생할 수 없어요 (오류 '+e.data+'). 다음 곡으로 넘겨 주세요.'); }
+    onError(e){ if(mode==='yt') say('이 곡은 여기서 재생할 수 없어요 (오류 '+e.data+'). 다음 곡으로 넘겨 주세요.'); }
   }});
 };
 let lock=null;
