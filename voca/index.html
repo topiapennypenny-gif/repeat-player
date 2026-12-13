@@ -35,6 +35,7 @@ li{margin-bottom:6px}
 <body>
 <h1>Penny Voca</h1>
 <p id="msg" class="muted" role="status"></p>
+<p id="bg" class="muted" role="status"></p>
 
 <section id="home">
   <div class="field">
@@ -103,7 +104,7 @@ li{margin-bottom:6px}
 </section>
 
 <script type="module">
-import {readBook,guess} from './parse.js?v=3';
+import {readBook,guess,headStyle} from './parse.js?v=4';
 import {ocrBook,findNumbers,findContents,bookPage,sheetOf} from './ocr.js?v=3';
 const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js';
 const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
@@ -121,6 +122,7 @@ saveBooks();
 
 /* ---- book ---- */
 async function openPdf(buffer,name){
+  stopFill();
   say('PDF를 읽는 중…');
   try{
     const pdfjs=await import(PDFJS+'legacy/build/pdf.min.mjs');
@@ -133,9 +135,11 @@ async function openPdf(buffer,name){
 }
 function keep(){
   book={name:draft.name,words:draft.words};
+  const rest=draft.rest;
   const i=books.findIndex(b=>b.name===book.name);
   if(i<0) books.push(book); else books[i]=book;
   saveBooks();say('');showLessons();
+  if(rest) fill(book,rest);
 }
 
 /* ---- picture PDFs: read the letters first ---- */
@@ -183,14 +187,65 @@ $('read').onclick=async()=>{
     const Tesseract=(await import(TESS)).default;
     const pages=await ocrBook(Tesseract,mine.doc,from,to,(i,total)=>say('글자를 읽는 중… '+i+'/'+total+'쪽 (화면을 켜 두세요)'),()=>stop);
     if(!stop){
-      mine.pages=pages;mine.words=guess(pages);pageNo=from;
+      mine.pages=pages;mine.style=headStyle(pages);mine.teach=null;mine.words=guess(pages);pageNo=from;
       if(from>1||to<n) mine.name=mine.name.replace(/\.pdf$/i,'')+' ('+start+'-'+end+'쪽).pdf';
-      say('');if(mine.words.length) showPreview(); else showTap();
+      mine.read={from,to};
+      say('');if(mine.words.length) preparePreview(); else showTap();
     }
   }catch(e){console.error(e);say('글자를 읽지 못했어요. 인터넷을 확인하고 다시 해 주세요.')}
   busy=false;$('read').disabled=false;
 };
 $('halt').onclick=()=>{stop=true;say('');show('home')};
+
+/* ---- after saving part of a picture PDF, read the rest while the quiz goes on ---- */
+let job=null;
+function preparePreview(){
+  const {from,to}=draft.read, n=draft.doc.numPages;
+  draft.rest=from>1||to<n?{doc:draft.doc,pages:draft.pages,from,to,teach:draft.teach,style:draft.style,
+    seen:new Set(draft.words.map(w=>w.word.toLowerCase())),full:draft.name.replace(/ \(\d+-\d+쪽\)\.pdf$/,'.pdf')}:null;
+  showPreview();
+}
+function stopFill(){if(job){job.stop=true;job=null;$('bg').textContent=''}}
+let lock=null;
+const stayAwake=async()=>{try{if(job&&document.visibilityState==='visible') lock=await navigator.wakeLock.request('screen')}catch(e){}};
+document.addEventListener('visibilitychange',stayAwake);
+// only adds words: what was checked, fixed or deleted in the preview stays as it is
+function addWords(target,rest){
+  const found=guess(rest.pages,rest.teach,rest.style).filter(w=>!rest.seen.has(w.word.toLowerCase()));
+  if(!found.length) return;
+  let n=Math.max(0,...target.words.map(w=>w.n));
+  for(const w of found){rest.seen.add(w.word.toLowerCase());target.words.push({...w,n:++n})}
+  const no=w=>w.g?Number(w.g.replace(/\D/g,'')):1e6;
+  target.words.sort((a,b)=>no(a)-no(b));
+}
+async function fill(target,rest){
+  stopFill();
+  const mine=job={stop:false}, total=rest.doc.numPages, stopped=()=>mine.stop||!books.includes(target);
+  const chunks=[];
+  for(const [a,b] of [[rest.to+1,total],[1,rest.from-1]]) for(let p=a;p<=b;p+=5) chunks.push([p,Math.min(p+4,b)]);
+  let done=rest.to-rest.from+1;
+  const status=()=>$('bg').textContent='📖 나머지를 읽는 중 '+done+'/'+total+'쪽 · '+target.words.length+'단어 (이 화면을 닫지 마세요)';
+  status();stayAwake();
+  try{
+    const Tesseract=(await import(TESS)).default;
+    for(const [from,to] of chunks){
+      if(stopped()) break;
+      const pages=await ocrBook(Tesseract,rest.doc,from,to,()=>{},stopped);
+      if(stopped()) break;
+      for(let p=from;p<=to;p++) rest.pages[p-1]=pages[p-1];
+      done+=to-from+1;addWords(target,rest);saveBooks();status();
+      if(book===target&&!$('lessons').hidden) showLessons();
+    }
+    if(!stopped()){
+      const same=books.findIndex(b=>b!==target&&b.name===rest.full);
+      if(same>=0) books.splice(same,1);
+      target.name=rest.full;saveBooks();
+      if(book===target&&!$('lessons').hidden) showLessons();
+      $('bg').textContent='✅ 책 전체를 다 읽었어요 · '+target.words.length+'단어';
+    }else if(job===mine) $('bg').textContent='';
+  }catch(e){console.error(e);if(job===mine) $('bg').textContent='나머지를 읽다가 멈췄어요. 저장된 단어는 그대로예요.'}
+  if(job===mine){job=null;try{lock&&lock.release()}catch(e){}}
+}
 
 /* ---- preview: check, fix, delete ---- */
 let draft=null, picked=null, pageNo=1, scale=1, drawing=null;
@@ -245,7 +300,8 @@ $('sheet').onclick=e=>{
   }
   const words=guess(draft.pages,{style:picked.f+'|'+Math.round(picked.h),mstyle:i.f+'|'+Math.round(i.h),dx:i.x-picked.x,dy:i.y-picked.y});
   if(!words.length){picked=null;$('step').textContent='못 찾았어요. ① 단어부터 다시 눌러 주세요.';return}
-  draft.words=words;showPreview();
+  draft.words=words;
+  if(draft.read){draft.teach={style:picked.f+'|'+Math.round(picked.h),mstyle:i.f+'|'+Math.round(i.h),dx:i.x-picked.x,dy:i.y-picked.y};preparePreview()} else showPreview();
 };
 
 const title=n=>n.normalize('NFC').replace(/\.pdf$/i,'');

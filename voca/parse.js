@@ -78,7 +78,7 @@ function meaning(segs, w){
 const styleKey=i=>i.f+'|'+Math.round(i.h);
 const wordOk=s=>s.length>1&&s.length<30&&WORD.test(s);
 
-function headStyle(pages){
+export function headStyle(pages){
   const stat=new Map();
   for(const segs of pages) for(const i of segs){
     if(!wordOk(i.s)) continue;
@@ -122,8 +122,8 @@ function sections(pages){
 }
 
 // teach = {style, dx, dy, mstyle} from two taps: the word, then its meaning
-export function guess(pages, teach){
-  const style=teach?teach.style:headStyle(pages);
+export function guess(pages, teach, fixed){
+  const style=teach?teach.style:fixed||headStyle(pages);
   if(!style) return [];
   const [font,size]=style.split('|'), titles=sections(pages);
   const out=[], seen=new Set(); let label=null;
