@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111318">
+<title>Penny Voca</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111318;color:#f4f4f5;font-family:system-ui,sans-serif;padding:16px;max-width:520px;margin-inline:auto}
+h1{font-size:20px;margin:0 0 12px}
+button,input,.file{font:inherit;border-radius:12px;border:1px solid #333845;background:#1b1e26;color:inherit;padding:12px}
+button{cursor:pointer;touch-action:manipulation}
+.go{background:#466E3F;border-color:#466E3F;color:#fff;font-weight:700}
+input,.file,.wide{width:100%;margin-bottom:10px}
+.file{display:block;text-align:center}.file input{display:none}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.muted{color:#a1a1aa;font-size:14px}
+.row{display:flex;gap:8px;margin-bottom:10px}.row>*{flex:1}
+#listen{font-size:28px;padding:22px}
+#answer{font-size:24px;text-align:center}
+#result{border-radius:12px;padding:14px;margin-bottom:10px;background:#1b1e26;text-align:center;border:2px solid #333845}
+#result.ok{border-color:#6fae64}#result.no{border-color:#e0605a}
+#result b{display:block;font-size:28px;margin:4px 0}
+li{margin-bottom:6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>Penny Voca</h1>
+<p id="msg" class="muted" role="status"></p>
+
+<section id="home">
+  <input id="link" type="url" placeholder="드라이브 폴더 링크 붙여넣기" aria-label="드라이브 폴더 링크">
+  <button id="connect" class="wide go">드라이브에서 불러오기</button>
+  <div id="pdfs"></div>
+  <label class="file">또는 기기에서 본책 PDF 고르기<input id="pick" type="file" accept="application/pdf,.pdf"></label>
+</section>
+
+<section id="lessons" hidden>
+  <p class="muted" id="bookName"></p>
+  <div class="grid" id="grid"></div>
+  <p><button id="other" class="wide">다른 책 불러오기</button></p>
+</section>
+
+<section id="quiz" hidden>
+  <p class="muted" id="count"></p>
+  <button id="listen" class="wide go">🔊 듣기</button>
+  <button id="slow" class="wide">🐢 천천히 듣기</button>
+  <form id="form">
+    <input id="answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="영어 단어 쓰기" aria-label="영어 단어">
+    <div id="result" hidden aria-live="polite"></div>
+    <button id="submit" class="wide go">확인</button>
+  </form>
+  <button id="quit" class="wide">목차로</button>
+</section>
+
+<section id="done" hidden>
+  <h2 id="score"></h2>
+  <ul id="wrongList"></ul>
+  <button id="retry" class="wide go">틀린 단어만 다시 풀기</button>
+  <button id="again" class="wide">이 Lesson 처음부터</button>
+  <button id="back" class="wide">목차로</button>
+</section>
+
+<script type="module">
+import {readBook} from './parse.js?v=1';
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
+const CLIENT_ID='805406125049-11ac0u2jhb985djchgj2mo6g52f83qah.apps.googleusercontent.com';
+const $=id=>document.getElementById(id);
+const local={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const session={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const say=t=>$('msg').textContent=t;
+const show=id=>{for(const s of ['home','lessons','quiz','done'])$(s).hidden=s!==id};
+let book=local.get('vocaBook'), token=null;
+
+/* ---- book ---- */
+async function openPdf(buffer,name){
+  say('PDF를 읽는 중…');
+  try{
+    const pdfjs=await import(PDFJS+'legacy/build/pdf.min.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc=PDFJS+'legacy/build/pdf.worker.min.mjs';
+    const words=await readBook(pdfjs,new Uint8Array(buffer),(p,n)=>say('단어를 찾는 중… '+p+'/'+n),{cMapUrl:PDFJS+'cmaps/',cMapPacked:true});
+    if(!words.length){say('이 PDF에서는 단어를 찾지 못했어요. 본책 PDF가 맞는지 확인해 주세요.');return}
+    book={name,words};local.set('vocaBook',book);say('');showLessons();
+  }catch(e){console.error(e);say('PDF를 읽지 못했어요. 인터넷을 확인하고 다시 해 주세요.')}
+}
+const lessonWords=l=>book.words.filter(w=>Math.ceil(w.n/15)===l);
+function showLessons(){
+  $('bookName').textContent=book.name+' · '+book.words.length+'단어';
+  const nums=[...new Set(book.words.map(w=>Math.ceil(w.n/15)))];
+  $('grid').replaceChildren(...nums.map(l=>{
+    const b=document.createElement('button');b.textContent='Lesson '+l;b.onclick=()=>{lesson=l;start(lessonWords(l))};return b;
+  }));
+  show('lessons');
+}
+$('other').onclick=()=>show('home');
+$('pick').onchange=async e=>{const f=e.target.files[0];if(f) await openPdf(await f.arrayBuffer(),f.name);e.target.value=''};
+
+/* ---- Drive ---- */
+async function api(path){
+  const r=await fetch('https://www.googleapis.com/drive/v3/'+path,{headers:{Authorization:'Bearer '+token}});
+  if(r.status===401){token=null;session.set('token',null);throw new Error('expired')}
+  if(!r.ok) throw new Error(r.status);
+  return r;
+}
+const driveError=e=>say(e.message==='expired'?'드라이브 연결이 끝났어요. 불러오기를 다시 눌러 주세요.':'드라이브에서 가져오지 못했어요. 폴더 링크와 인터넷을 확인해 주세요.');
+async function download(f){
+  say('PDF를 내려받는 중…'); $('pdfs').replaceChildren();
+  try{const data=await (await api('files/'+f.id+'?alt=media')).arrayBuffer();await openPdf(data,f.name)}catch(e){driveError(e)}
+}
+async function loadFolder(id){
+  say('폴더를 읽는 중…');
+  try{
+    const q=new URLSearchParams({q:`'${id}' in parents and trashed=false and mimeType='application/pdf'`,fields:'files(id,name)',orderBy:'name',pageSize:'200'});
+    const {files}=await (await api('files?'+q)).json();
+    if(!files.length){say('이 폴더에 PDF가 없어요.');return}
+    const main=files.filter(f=>f.name.normalize('NFC').includes('본책'));
+    if(main.length===1){await download(main[0]);return}
+    say('어떤 PDF를 읽을까요?');
+    $('pdfs').replaceChildren(...(main.length?main:files).map(f=>{
+      const b=document.createElement('button');b.className='wide';b.textContent=f.name;b.onclick=()=>download(f);return b;
+    }));
+  }catch(e){driveError(e)}
+}
+const folderId=link=>(link.match(/(?:folders\/|[?&]id=)([\w-]+)/)||[])[1];
+function savedToken(){const t=session.get('token');return t&&Date.now()<t.end?t.token:null}
+$('connect').onclick=()=>{
+  const link=$('link').value, id=folderId(link);
+  if(!id){say('드라이브 폴더 링크를 확인해 주세요.');return}
+  local.set('vocaLink',link);
+  if((token=savedToken())){loadFolder(id);return}
+  const state=Math.random().toString(36).slice(2)+Date.now().toString(36);
+  session.set('oauthVoca',{state,link});
+  location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:CLIENT_ID,redirect_uri:location.origin+location.pathname.replace(/index\.html$/,''),response_type:'token',scope:'https://www.googleapis.com/auth/drive.readonly',state}));
+};
+function comeBack(){
+  const h=new URLSearchParams(location.hash.slice(1)), o=session.get('oauthVoca');
+  if(!h.get('access_token')&&!h.get('error')) return false;
+  history.replaceState(null,'',location.pathname+location.search);
+  if(!o||h.get('state')!==o.state) return false;
+  session.set('oauthVoca',null);$('link').value=o.link;show('home');
+  if(h.get('error')){say('드라이브 연결이 안 됐어요.');return true}
+  token=h.get('access_token');
+  session.set('token',{token,end:Date.now()+(Number(h.get('expires_in')||3600)-60)*1000});
+  loadFolder(folderId(o.link));return true;
+}
+
+/* ---- quiz ---- */
+let lesson=1, list=[], at=0, wrong=[], checked=false;
+function speak(rate){
+  if(!window.speechSynthesis){say('이 브라우저는 소리 읽기를 지원하지 않아요.');return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(list[at].word);
+  u.lang='en-US';u.rate=rate;
+  const v=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-')==='en-US'&&v.localService);
+  if(v) u.voice=v;
+  speechSynthesis.speak(u);
+}
+function start(words){
+  list=words.map(w=>[Math.random(),w]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  at=0;wrong=[];say('');show('quiz');ask();
+}
+function ask(){
+  checked=false;
+  $('count').textContent='Lesson '+lesson+' · '+(at+1)+' / '+list.length;
+  $('answer').value='';$('answer').readOnly=false;$('result').hidden=true;$('submit').textContent='확인';
+  $('answer').focus();speak(0.95);
+}
+const tidy=s=>s.toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim();
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  if(!checked){
+    if(!tidy($('answer').value)){say('단어를 써 주세요.');return}
+    say('');checked=true;
+    const w=list[at], ok=tidy($('answer').value)===tidy(w.word);
+    if(!ok) wrong.push(w);
+    const r=$('result'), b=document.createElement('b'), head=document.createElement('div'), ko=document.createElement('div');
+    head.textContent=ok?'⭕ 정답!':'❌ 다시 볼 단어';b.textContent=w.word;ko.textContent=w.ko;
+    r.replaceChildren(head,b,ko);r.className=ok?'ok':'no';r.hidden=false;
+    $('answer').readOnly=true;$('submit').textContent=at+1<list.length?'다음':'결과 보기';
+  }else if(++at<list.length) ask();
+  else finish();
+};
+function finish(){
+  $('answer').blur();
+  $('score').textContent=list.length+'개 중 '+(list.length-wrong.length)+'개 정답';
+  $('wrongList').replaceChildren(...wrong.map(w=>{const li=document.createElement('li');li.textContent=w.word+' — '+w.ko;return li}));
+  $('retry').hidden=!wrong.length;show('done');
+}
+$('listen').onclick=()=>{speak(0.95);$('answer').focus()};
+$('slow').onclick=()=>{speak(0.6);$('answer').focus()};
+$('quit').onclick=$('back').onclick=()=>{say('');showLessons()};
+$('retry').onclick=()=>start(wrong);
+$('again').onclick=()=>start(lessonWords(lesson));
+
+$('link').value=local.get('vocaLink')||'';
+if(!comeBack()&&book) showLessons();
+</script>
+</body>
+</html>
