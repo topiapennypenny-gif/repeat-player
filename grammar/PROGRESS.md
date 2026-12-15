@@ -55,3 +55,4 @@
 - 2026-12-13: 질문 속 힌트가 정답과 똑같던 문제 수정 — 'It ___ be hot tomorrow. (will not)' → '(부정형)'
 - 2026-12-13: 힌트가 정답과 똑같던 문제 7개(V2 can, V3 always, O1 kind/hot/small, O2 me/hard)의 괄호를 한글 뜻으로 교체. 'Jenna hard tried' 어순도 'tried ___'로 자연스럽게 수정
 - 2026-12-13: 힌트=정답 문제 정리 마무리 — 시제 문제(read, won't, could not)는 '(read의 과거형)·(부정형)·(과거 부정형)', 대명사(me/her/them)는 '(알맞은 형태)', 빈도부사 문장은 한글 뜻으로 교체(총 20문항 추가 수정)
+- 2026-12-15: V1 Unit 1에서 university 관련 문제 2개(빈칸 a/an, 'an university' 틀린 문장 찾기) 제외 — 너무 어려워서. 같은 유닛의 쉬운 a/an 문제(egg, apple)로 교체해 문제 수 유지
