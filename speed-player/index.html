@@ -22,6 +22,10 @@ button.on{font-weight:700}
 .video{aspect-ratio:16/9;min-height:200px;background:#000;border-radius:12px;overflow:hidden;margin-bottom:10px}
 .video iframe{width:100%;height:100%;border:0}
 #speed{width:100%;height:44px;accent-color:#466E3F;margin:0;padding:0;border:0;background:none}
+.times{display:flex;justify-content:space-between;font-size:15px;color:#a1a1aa}
+#seek{width:100%;height:44px;margin:0;padding:0;border:0;background:none;-webkit-appearance:none;appearance:none}
+#seek::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:#333845}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:#d8d4d2}
 .ticks{display:flex;justify-content:space-between;font-size:15px;color:#a1a1aa;margin-bottom:14px}
 #now{font-size:40px;font-weight:800;text-align:center;color:#d8d4d2}
 .ctl button{font-size:22px;padding:16px 6px}
@@ -60,6 +64,8 @@ p,#msg,#real{font-size:13px;color:#a1a1aa;line-height:1.5}
   <audio id="audio"></audio>
 </section>
 
+<input id="seek" type="range" min="0" max="0" step="1" value="0" aria-label="재생 위치" disabled>
+<div class="times" style="margin:-8px 0 10px"><span id="cur">0:00</span><span id="dur">0:00</span></div>
 <div id="now">1×</div>
 <div id="real" role="status"></div>
 <input id="speed" type="range" min="1" max="1.2" step="0.05" aria-label="배속">
@@ -307,6 +313,26 @@ $('url').value=store.get('url')||'';
 if($('url').value) pending=parse($('url').value);
 $('speed').oninput=e=>{speed=Number(e.target.value);store.set('speed',speed);apply()};
 apply();
+// position slider: jump anywhere inside the current song
+const clock=t=>{t=Math.floor(t||0);const h=Math.floor(t/3600),m=Math.floor(t/60)%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(t%60).padStart(2,'0')};
+let seeking=false;
+const song=()=>mode==='yt'
+  ?(ready&&player.getDuration?{at:player.getCurrentTime()||0,len:player.getDuration()||0}:{at:0,len:0})
+  :{at:audio.currentTime||0,len:isFinite(audio.duration)?audio.duration:0};
+function drawSeek(){
+  if(seeking) return;
+  const {at,len}=song(), bar=$('seek');
+  bar.disabled=!len;bar.max=Math.floor(len);bar.value=Math.floor(at);
+  $('cur').textContent=clock(at);$('dur').textContent=clock(len);
+}
+$('seek').oninput=()=>{seeking=true;$('cur').textContent=clock($('seek').value)};
+$('seek').onchange=()=>{
+  const t=Number($('seek').value);
+  if(mode==='yt'){ if(ready) player.seekTo(t,true) } else audio.currentTime=t;
+  seeking=false;
+};
+$('seek').onblur=$('seek').onpointercancel=()=>{seeking=false};
+setInterval(drawSeek,500);
 if(CLIENT_ID) comeBack();
 </script>
 <script src="https://www.youtube.com/iframe_api"></script>
