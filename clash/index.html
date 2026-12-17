@@ -262,19 +262,20 @@ function parseFix(txt){
   t.split('\n').forEach(function(L){
     var p=L.split('|');if(p.length<2)return;
     var w=norm(p[0].split('(')[0].replace(/\*/g,'').replace(/^\s*[-\u2022\d.)\s]+/,''));
-    var v=p.slice(1).join('|').replace(/\*/g,'').trim();
+    var mi=p.length>2?p[1].replace(/\*/g,'').trim():'';
+    var v=p.slice(p.length>2?2:1).join('|').replace(/\*/g,'').trim();
     var c=idx[w];if(!c||!v)return;
     var e=null;for(var j=0;j<c.length;j++)if(c[j].k===fk)e=c[j];
     if(!e)e=c[c.length-1];
     var o=FIX[e.k]=FIX[e.k]||{ts:0,w:{}};
-    o.w[e.w]=o.w[e.w]||{};o.w[e.w].f=v;o.ts=Date.now();
+    o.w[e.w]=o.w[e.w]||{};o.w[e.w].f=v;if(mi&&!o.w[e.w].m)o.w[e.w].m=mi;o.ts=Date.now();
     touched[e.k]=1;last=e.k;n++;
   });
   if(n)saveFix();
   return{n:n,keys:Object.keys(touched),last:last};
 }
 function pasteUI(msg){
-  app.innerHTML='<div class="card"><b>Claude 첨삭 붙여넣기</b><p class="muted">Claude 답변 맨 아래의 <b>###고친문장</b> 블록을 복사해서 붙여넣고 저장을 누르세요. 어느 대화에서 받은 첨삭이든, 어느 날짜 단어든 알아서 제자리에 들어가요.</p><textarea id="pst" rows="8" placeholder="단어 | 고친 문장"></textarea>'+(msg||'')+'<div class="row"><button class="on" data-a="psave">저장</button><button data-a="home">돌아가기</button></div></div>';
+  app.innerHTML='<div class="card"><b>Claude 첨삭 붙여넣기</b><p class="muted">Claude 답변 맨 아래의 <b>###고친문장</b> 블록을 복사해서 붙여넣고 저장을 누르세요. 어느 대화에서 받은 첨삭이든, 어느 날짜 단어든 알아서 제자리에 들어가요.</p><textarea id="pst" rows="8" placeholder="단어 | 내가 쓴 문장 | 고친 문장"></textarea>'+(msg||'')+'<div class="row"><button class="on" data-a="psave">저장</button><button data-a="home">돌아가기</button></div></div>';
   var t=document.getElementById('pst');if(t)t.focus();
 }
 // ---- 4번: 내 문장 고치기 / 5번: 받아쓰기 ----
@@ -318,7 +319,7 @@ function result45(){
 }
 function claudePrompt(){
   var n=0,lines=setList.filter(function(x){return sent[x.w]}).map(function(x){n++;return n+'. '+x.w+' ('+x.ko+'): '+sent[x.w]});
-  return'A Clash of Kings 단어로 만든 내 영어 문장이야. 각 문장을 검사해 줘.\n(1) 그 단어를 뜻에 맞게 썼는지 (2) 문법·철자 오류 (3) 더 자연스러운 표현 — 이 순서로 알려주고, 틀린 문장은 고친 문장도 보여줘.\n\n'+lines.join('\n')+'\n\n마지막에는 아래 형식 그대로 모든 문장의 최종본을 모아 줘. 원래 맞은 문장도 그대로 한 줄씩 넣고, 번호·굵은 글씨·한글 뜻 없이 "단어 | 문장"만 써 줘.\n\n###고친문장\n단어 | 고친 문장';
+  return'A Clash of Kings 단어로 만든 내 영어 문장이야. 각 문장을 검사해 줘.\n(1) 그 단어를 뜻에 맞게 썼는지 (2) 문법·철자 오류 (3) 더 자연스러운 표현 — 이 순서로 알려주고, 틀린 문장은 고친 문장도 보여줘.\n\n'+lines.join('\n')+'\n\n마지막에는 아래 형식 그대로 모든 문장의 최종본을 모아 줘. 원래 맞은 문장도 그대로 한 줄씩 넣고, 번호·굵은 글씨·한글 뜻 없이 아래 형식만 써 줘.\n\n###고친문장\n단어 | 내가 쓴 문장 | 고친 문장';
 }
 function start(words){list=words;i=0;score=0;missed=[];tries=0;shown=false;myAns='';ask()}
 function ask(){
