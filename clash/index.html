@@ -185,7 +185,9 @@ function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g
 function say(t,r){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=r||.85;speechSynthesis.speak(u)}catch(e){}}
 function home(){
   clearTimeout(timer);list=null;
-  var h='<h2>A Clash of Kings 단어 퀴즈</h2><div class="card">'+cal()+'</div>';
+  var h='<h2>A Clash of Kings 단어 퀴즈</h2>';
+  if(flash){h+='<div class="card ok"><b>'+esc(flash)+'</b></div>';flash=''}
+  h+='<div class="card">'+cal()+'</div>';
   if(!W.length){app.innerHTML=h+'<div class="card muted">공부한 단어가 있는 날짜(숫자가 굵은 날)를 눌러 주세요.</div>';return}
   var chips='';if(W.length>10)for(var n=0;n<Math.ceil(W.length/10);n++)chips+='<button data-set="'+n+'" class="chip '+(n===set?'sel ':'')+(function(b,f){return b===(f?31:7)?'p2':b?'p1':''})(PROG[sel+'#'+n]||0,fxOf(sel+'#'+n).n)+'">'+(n*10+1)+'–'+Math.min(W.length,n*10+10)+'</button>';
   var lab=+sel.slice(5,7)+'월 '+(+sel.slice(8))+'일';
@@ -196,10 +198,11 @@ function home(){
   if(revDue(sel))h+='<div class="muted" style="margin-top:10px">여기 써둔 문장이 며칠 지났어요. 4·5번으로 복습할 때예요.</div>';
   h+='</div>';
   h+='<div class="card"><b>단어 목록</b><ol start="'+(set*10+1)+'">'+W.slice(set*10,set*10+10).map(function(x){return'<li><b>'+esc(x.w)+'</b> '+esc(x.ko)+(x.cx?'<span class="cx">'+esc(x.cx)+'</span>':'')+'</li>'}).join('')+'</ol></div>';
-  app.innerHTML=h;
+  app.innerHTML=h+'<div class="muted" style="text-align:center;margin:14px 0 4px">v'+BUILD+'</div>';
 }
 // 공부 기록: 날짜#묶음 → 1=한글뜻, 2=영영뜻, 4=문장 만들기, 8=내 문장 고치기, 16=받아쓰기
 // 첨삭 저장: ck_fix → {"날짜#묶음":{ts:저장시각, w:{단어:{m:내 문장, f:고친 문장}}}}
+var BUILD='1218d',flash='';
 var FIX={};try{FIX=JSON.parse(localStorage.getItem('ck_fix')||'{}')}catch(e){}
 function saveFix(){try{localStorage.setItem('ck_fix',JSON.stringify(FIX))}catch(e){}}
 function F(w){return(FIX[fk]&&FIX[fk].w[w])||{}}
@@ -258,13 +261,15 @@ function wordIndex(){
   return m;
 }
 function parseFix(txt){
-  var t=String(txt||'').split(/###\s*고친\s*문장/).pop(),idx=wordIndex(),n=0,touched={},last='';
+  var t=String(txt||'').split(/###\s*고친\s*문장/).pop(),idx=wordIndex(),n=0,touched={},last='',unknown=[];
   t.split('\n').forEach(function(L){
     var p=L.split('|');if(p.length<2)return;
     var w=norm(p[0].split('(')[0].replace(/\*/g,'').replace(/^\s*[-\u2022\d.)\s]+/,''));
     var mi=p.length>2?p[1].replace(/\*/g,'').trim():'';
     var v=p.slice(p.length>2?2:1).join('|').replace(/\*/g,'').trim();
-    var c=idx[w];if(!c||!v)return;
+    var c=idx[w];
+    if(!c){if(w&&v&&unknown.indexOf(w)<0&&unknown.length<6)unknown.push(w);return}
+    if(!v)return;
     var e=null;for(var j=0;j<c.length;j++)if(c[j].k===fk)e=c[j];
     if(!e)e=c[c.length-1];
     var o=FIX[e.k]=FIX[e.k]||{ts:0,w:{}};
@@ -272,7 +277,7 @@ function parseFix(txt){
     touched[e.k]=1;last=e.k;n++;
   });
   if(n)saveFix();
-  return{n:n,keys:Object.keys(touched),last:last};
+  return{n:n,keys:Object.keys(touched),last:last,unknown:unknown};
 }
 function pasteUI(msg){
   app.innerHTML='<div class="card"><b>Claude 첨삭 붙여넣기</b><p class="muted">Claude 답변 맨 아래의 <b>###고친문장</b> 블록을 복사해서 붙여넣고 저장을 누르세요. 어느 대화에서 받은 첨삭이든, 어느 날짜 단어든 알아서 제자리에 들어가요.</p><textarea id="pst" rows="8" placeholder="단어 | 내가 쓴 문장 | 고친 문장"></textarea>'+(msg||'')+'<div class="row"><button class="on" data-a="psave">저장</button><button data-a="home">돌아가기</button></div></div>';
@@ -408,9 +413,10 @@ app.addEventListener('click',function(e){
     var ta=document.getElementById('pst'),pr=parseFix(ta?ta.value:'');
     if(pr.n){
       if(pr.keys.length===1){var kk=pr.last.split('#');sel=kk[0];set=+kk[1];W=DAYS[sel]||[];vm=sel.slice(0,7)}
+      flash='첨삭 '+pr.n+'개를 저장했어요.'+(pr.unknown.length?' 단어장에 없어서 건너뛴 말: '+pr.unknown.join(', '):'');
       return home();
     }
-    pasteUI('<div class="no" style="margin:8px 0">형식에 맞는 줄을 찾지 못했어요. 각 줄이 "단어 | 문장" 형식인지, 단어가 이 책 단어장에 있는지 확인해 주세요.</div>')
+    pasteUI('<div class="no" style="margin:8px 0"><b>저장된 게 없어요.</b><br>'+(pr.unknown.length?'이 말들을 단어장에서 못 찾았어요: '+esc(pr.unknown.join(', '))+'. 단어 철자가 목록과 같은지 봐 주세요.':'"단어 | 문장" 모양의 줄을 한 개도 못 찾았어요. 세로줄( | )이 들어갔는지 확인해 주세요.')+'</div>')
   }
   else if(a==='reveal'){shown=true;if(done===null){var ia=document.getElementById('ans');myAns=ia?ia.value.trim():'';done=false;tries++;var kk=missed.indexOf(list[i]);if(kk<0)missed.push(list[i])}draw()}
   else if(a==='slow')say(F(list[i].w).f,.55);
