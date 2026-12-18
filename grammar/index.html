@@ -5346,7 +5346,8 @@ function buildEnd(){
         if(Object.keys(U).every(function(u){return s.units[me.lv+':'+u];})) s.one['master:'+me.lv]=Date.now();
       }
     }
-    if(t&&g.u&&g.n<=pool(g.u).length){
+    /* 유닛 점수: 30·40문제처럼 유닛 문제보다 많이 풀어 다른 유닛 문제가 섞여도 그 유닛 점수로 저장해요 */
+    if(t&&g.u){
       const uk=me.lv+':'+g.u, pc=Math.round(c/t*100);
       s.ub[uk]=pc;
     }
