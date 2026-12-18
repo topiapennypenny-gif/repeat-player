@@ -39,13 +39,15 @@ textarea{width:100%;padding:10px 12px;font:inherit;border-radius:10px;border:1px
 .mine{font-size:1.05rem;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
 .warn{color:#b7791f}
 @media (prefers-color-scheme:dark){.warn{color:#f0b965}}
+.mh{gap:8px}
+.pill{min-height:36px;border-radius:999px;padding:0 14px;font-size:.92rem;white-space:nowrap;flex-shrink:0}
 .cx{display:block;color:var(--muted);font-size:.88rem}
 </style>
 </head>
 <body>
 <main id="app"></main>
 <script>
-// 형식: 날짜|영어|한글 뜻|영영 뜻|문맥 해석 (새 단어는 맨 아래에 이어서)
+// 형식: 날짜|영어|한글 뜻|영영 뜻|문맥 해석|책ID (책ID는 생략하면 CK=A Clash of Kings. 새 소설은 BOOKS에 추가하고 줄 끝에 |책ID. 새 단어는 맨 아래에 이어서)
 var ALL=`2026-12-12|idly|별생각 없이, 한가롭게|without any particular purpose or effort|그는 무심히 커튼을 몇 인치 젖히고 거리를 내다보았다.
 2026-12-12|grisly|섬뜩한, 소름 끼치는|causing horror because it involves death or violence|검은 귀 부하들의 목에는 섬뜩한 목걸이가 둘려 있었다.
 2026-12-12|turret|작은 탑|a small tower on the corner of a building or castle|건물 한쪽 모서리에 둥근 작은 탑이 솟아 있었다.
@@ -166,10 +168,17 @@ var ALL=`2026-12-12|idly|별생각 없이, 한가롭게|without any particular p
 2026-12-18|dispositions|(군대의) 배치, 진용|the way soldiers are arranged for battle|렌리는 영주들에게 전투 배치를 정해 맡겼다.
 2026-12-18|van|선두, 선봉 (vanguard의 줄임말)|the front part of an army; the vanguard|누가 선봉을 맡을지 묻자 기사들이 서로 맡겠다고 나섰다.
 2026-12-18|rough-hewn|대충 깎아 다듬은, 투박한|roughly cut or shaped, not smooth|로바르 로이스 경은 투박한 인상이지만 이름난 마상 시합 무사였다.
-2026-12-18|weary|지친, 피곤한|very tired|로바르 경은 사람은 싸움에 지치게 마련이라고 말했다.`.split('\n').map(function(l){var p=l.split('|');return{d:p[0],w:p[1],ko:p[2],en:p[3],cx:p[4]||''}});
+2026-12-18|weary|지친, 피곤한|very tired|로바르 경은 사람은 싸움에 지치게 마련이라고 말했다.`.split('\n').map(function(l){var p=l.split('|');return{d:p[0],w:p[1],ko:p[2],en:p[3],cx:p[4]||'',b:p[5]||'CK'}});
 var W=[];
-var DAYS={};ALL.forEach(function(x){(DAYS[x.d]=DAYS[x.d]||[]).push(x)});
-var dates=Object.keys(DAYS).sort(),sel=dates[dates.length-1]||'',vm=sel?sel.slice(0,7):new Date().toISOString().slice(0,7);W=DAYS[sel]||[];
+var BOOKS=[{id:'CK',name:'A Clash of Kings'}];
+var bk='CK';try{bk=localStorage.getItem('ck_book')||'CK'}catch(e){}
+if(!BOOKS.some(function(b){return b.id===bk}))bk='CK';
+var DAYS={},dates=[],sel='',vm='';
+function bookName(){return BOOKS.filter(function(b){return b.id===bk})[0].name}
+function pk(){return bk==='CK'?'ck_prog':bk+'_prog'}
+function fkey(){return bk==='CK'?'ck_fix':bk+'_fix'}
+function loadBook(){DAYS={};ALL.forEach(function(x){if(x.b===bk)(DAYS[x.d]=DAYS[x.d]||[]).push(x)});dates=Object.keys(DAYS).sort();sel=dates[dates.length-1]||'';vm=sel?sel.slice(0,7):new Date().toISOString().slice(0,7);W=DAYS[sel]||[];document.title=bookName()+' 단어 퀴즈'}
+loadBook();
 function pad(n){return(n<10?'0':'')+n}
 function todayStr(){var t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())}
 function cal(){
@@ -185,7 +194,7 @@ function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g
 function say(t,r){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=r||.85;speechSynthesis.speak(u)}catch(e){}}
 function home(){
   clearTimeout(timer);list=null;
-  var h='<h2>A Clash of Kings 단어 퀴즈</h2>';
+  var h='<div class="mh"><h2 style="margin:0">'+esc(bookName())+' 단어 퀴즈</h2><button class="pill" data-a="books">📚 책 →</button></div>';
   if(flash){h+='<div class="card ok"><b>'+esc(flash)+'</b></div>';flash=''}
   h+='<div class="card">'+cal()+'</div>';
   if(!W.length){app.innerHTML=h+'<div class="card muted">공부한 단어가 있는 날짜(숫자가 굵은 날)를 눌러 주세요.</div>';return}
@@ -202,14 +211,30 @@ function home(){
 }
 // 공부 기록: 날짜#묶음 → 1=한글뜻, 2=영영뜻, 4=문장 만들기, 8=내 문장 고치기, 16=받아쓰기
 // 첨삭 저장: ck_fix → {"날짜#묶음":{ts:저장시각, w:{단어:{m:내 문장, f:고친 문장}}}}
-var BUILD='1218d',flash='';
-var FIX={};try{FIX=JSON.parse(localStorage.getItem('ck_fix')||'{}')}catch(e){}
-function saveFix(){try{localStorage.setItem('ck_fix',JSON.stringify(FIX))}catch(e){}}
+var BUILD='1218e',flash='';
+function booksView(){
+  clearTimeout(timer);list=null;
+  var h='<div class="mh"><h2 style="margin:0">📚 책 고르기</h2><button class="pill" data-a="home">← 돌아가기</button></div>';
+  BOOKS.forEach(function(b){
+    var n=ALL.filter(function(x){return x.b===b.id}).length;
+    h+='<div class="card"><b>'+esc(b.name)+'</b>'+(b.id===bk?' <span class="ok">· 보는 중</span>':'')+'<div class="muted">단어 '+n+'개</div><div class="row"><button class="on" data-book="'+b.id+'">'+(b.id===bk?'이 책으로 돌아가기':'이 책 열기')+'</button></div></div>';
+  });
+  h+='<div class="card muted">새 소설을 읽기 시작하면 Claude에게 책 제목을 알려 주세요. 단어와 학습 기록이 책마다 따로 저장돼서 섞이지 않아요.</div>';
+  app.innerHTML=h;
+}
+function openBook(id){
+  bk=id;try{localStorage.setItem('ck_book',bk)}catch(e){}
+  FIX={};try{FIX=JSON.parse(localStorage.getItem(fkey())||'{}')}catch(e){}
+  PROG={};try{PROG=JSON.parse(localStorage.getItem(pk())||'{}')}catch(e){}
+  cur=null;set=0;loadBook();home();
+}
+var FIX={};try{FIX=JSON.parse(localStorage.getItem(fkey())||'{}')}catch(e){}
+function saveFix(){try{localStorage.setItem(fkey(),JSON.stringify(FIX))}catch(e){}}
 function F(w){return(FIX[fk]&&FIX[fk].w[w])||{}}
 function fxOf(k){var o=FIX[k],r={n:0,bad:0};if(!o)return r;for(var w in o.w){var v=o.w[w];if(!v.f)continue;r.n++;if(v.m&&norm(v.m)!==norm(v.f))r.bad++}return r}
 function revDue(ds){for(var k in FIX){if(k.indexOf(ds+'#')!==0)continue;var o=FIX[k];if(!o.ts||!fxOf(k).n)continue;if(Date.now()-o.ts<2*864e5)continue;if(((PROG[k]||0)&24)===24)continue;return true}return false}
-var PROG={},cur=null;try{PROG=JSON.parse(localStorage.getItem('ck_prog')||'{}')}catch(e){}
-function saveProg(){try{localStorage.setItem('ck_prog',JSON.stringify(PROG))}catch(e){}}
+var PROG={},cur=null;try{PROG=JSON.parse(localStorage.getItem(pk())||'{}')}catch(e){}
+function saveProg(){try{localStorage.setItem(pk(),JSON.stringify(PROG))}catch(e){}}
 function norm(s){return(s||'').toLowerCase().replace(/[\u2019']/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
 function diffWords(a,b){var h={};norm(a).split(' ').forEach(function(t){if(t)h[t]=1});var o=[];norm(b).split(' ').forEach(function(t){if(t&&!h[t]&&o.indexOf(t)<0)o.push(t)});return o}
 function hints(mine,model){
@@ -324,7 +349,7 @@ function result45(){
 }
 function claudePrompt(){
   var n=0,lines=setList.filter(function(x){return sent[x.w]}).map(function(x){n++;return n+'. '+x.w+' ('+x.ko+'): '+sent[x.w]});
-  return'A Clash of Kings 단어로 만든 내 영어 문장이야. 각 문장을 검사해 줘.\n(1) 그 단어를 뜻에 맞게 썼는지 (2) 문법·철자 오류 (3) 더 자연스러운 표현 — 이 순서로 알려주고, 틀린 문장은 고친 문장도 보여줘.\n\n'+lines.join('\n')+'\n\n마지막에는 아래 형식 그대로 모든 문장의 최종본을 모아 줘. 원래 맞은 문장도 그대로 한 줄씩 넣고, 번호·굵은 글씨·한글 뜻 없이 아래 형식만 써 줘.\n\n###고친문장\n단어 | 내가 쓴 문장 | 고친 문장';
+  return''+bookName()+' 단어로 만든 내 영어 문장이야. 각 문장을 검사해 줘.\n(1) 그 단어를 뜻에 맞게 썼는지 (2) 문법·철자 오류 (3) 더 자연스러운 표현 — 이 순서로 알려주고, 틀린 문장은 고친 문장도 보여줘.\n\n'+lines.join('\n')+'\n\n마지막에는 아래 형식 그대로 모든 문장의 최종본을 모아 줘. 원래 맞은 문장도 그대로 한 줄씩 넣고, 번호·굵은 글씨·한글 뜻 없이 아래 형식만 써 줘.\n\n###고친문장\n단어 | 내가 쓴 문장 | 고친 문장';
 }
 function start(words){list=words;i=0;score=0;missed=[];tries=0;shown=false;myAns='';ask()}
 function ask(){
@@ -392,6 +417,8 @@ function result(){
 }
 app.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t)return;
+  if(t.dataset.book)return openBook(t.dataset.book);
+  if(t.dataset.a==='books')return booksView();
   if(t.dataset.day){sel=t.dataset.day;W=DAYS[sel]||[];set=0;return home()}
   if(t.dataset.set){set=+t.dataset.set;return home()}
   if(t.dataset.a==='pm'||t.dataset.a==='nm'){var y=+vm.slice(0,4),mo=+vm.slice(5,7)+(t.dataset.a==='nm'?1:-1);if(mo<1){mo=12;y--}if(mo>12){mo=1;y++}vm=y+'-'+pad(mo);return home()}
