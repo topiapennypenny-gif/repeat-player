@@ -236,7 +236,7 @@ function home(){
 }
 // 공부 기록: 날짜#묶음 → 1=한글뜻, 2=영영뜻, 4=문장 만들기, 8=내 문장 고치기, 16=받아쓰기
 // 첨삭 저장: ck_fix → {"날짜#묶음":{ts:저장시각, w:{단어:{m:내 문장, f:고친 문장}}}}
-var BUILD='1219c',flash='';
+var BUILD='1219d',flash='';
 function booksView(){
   clearTimeout(timer);list=null;
   var h='<div class="mh"><h2 style="margin:0">📚 책 고르기</h2><button class="pill" data-a="home">← 돌아가기</button></div>';
@@ -312,21 +312,21 @@ function wordIndex(){
 }
 // Claude 첨삭을 페이지에 같이 담아 두는 곳 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장   (내 문장을 모를 땐: 단어|고친 문장)
-var FIXSEED='1219c';
+var FIXSEED='1219d';
 var FIXED=`idly|I pressed the button idly.|I pressed the button idly.
-grisly|I couldn't go to sleep right after hearing the grisly story.|I couldn't go to sleep right after hearing the grisly story.
+grisly|I couldn't go to sleep right after hearing the grisly story.|I couldn't go to sleep right after hearing the grisly story.|I couldn't fall asleep right after hearing the grisly story.
 turret|The turret has been abandoned.|The turret has been abandoned.
 grins|I saw the grins on their faces.|I saw the grins on their faces.
 alcove|We found a boy in the alcove.|We found a boy in the alcove.
 dandled|He dandled his baby on his knee|He dandled his baby on his knee.
-buxom|she is a buxom lady.|She is a buxom lady.
+buxom|she is a buxom lady.|She is a buxom lady.|She is a buxom woman.
 lap it off|The bear tried to lap it off.|The bear tried to lap it off its paws.
 cinched|the apron was tightly cinched.|The apron was tightly cinched.
-groin|He mindlessly looked down at his groin.|He mindlessly looked down at his groin.
+groin|He mindlessly looked down at his groin.|He mindlessly looked down at his groin.|He absently looked down at his groin.
 groped|She groped for the key.|She groped for the key.
-pitch-black|I couldn't take a step in this pitch-black darkness.|I couldn't take a step in this pitch-black darkness.
+pitch-black|I couldn't take a step in this pitch-black darkness.|I couldn't take a step in this pitch-black darkness.|It was pitch-black, so I couldn't take a step.
 rung|He grabbed a high rung and started to climb.|He grabbed a high rung and started to climb.
-slanting|I avoided rain beneath the slanting roof.|I avoided the rain beneath the slanting roof.
+slanting|I avoided rain beneath the slanting roof.|I avoided the rain beneath the slanting roof.|I took shelter from the rain under the slanting roof.
 fickle|This world is too fickle.|This world is too fickle.
 becomes you|This new shirt becomes you.|This new shirt becomes you.
 smallclothes|These smallclothes are all clean.|These smallclothes are all clean.
@@ -337,21 +337,21 @@ upthrust|They glanced at the upthrust castle.|They glanced at the upthrust tower
 jerkin|He was wearing a plain jerkin.|He was wearing a plain jerkin.
 hector|He doesn't hector her by that.|He doesn't hector her about that.
 duly|She was satisfied with the duly service.|She was duly satisfied with the service.
-fealty|She had already got his fealty.|She had already got his fealty.
-palfrey|His palfrey is a smart and gentle animal.|His palfrey is a smart and gentle animal.
+fealty|She had already got his fealty.|She had already got his fealty.|She had already won his fealty.
+palfrey|His palfrey is a smart and gentle animal.|His palfrey is a smart and gentle animal.|His palfrey is a clever and gentle animal.
 vair|The vair looks so soft.|The vair looks so soft.
 girded|His hair is girded by a tiara.|His brow was girded with a tiara.
-pranced|The boy pranced on the sand.|The boy pranced on the sand.
+pranced|The boy pranced on the sand.|The boy pranced on the sand.|The boy pranced across the sand.
 death rattle|I won't forget the death rattle of him.|I won't forget his death rattle.
 salve|he applied the salve on his cut.|He applied the salve to his cut.
 welts|I felt sad to look at the welts|I felt sad to see the welts.
-scrawny|I encountered a scrawny little girl.|I encountered a scrawny little girl.
-meekly|She nodded her head meekly.|She nodded her head meekly.
+scrawny|I encountered a scrawny little girl.|I encountered a scrawny little girl.|I came across a scrawny little girl.
+meekly|She nodded her head meekly.|She nodded her head meekly.|She nodded meekly.
 exulting|I felt envy when she jumped, exulting with her victory|I felt envious when she jumped up, exulting in her victory.
 wart|Is it a wart or not?|Is it a wart or not?
 trampled|They were said to be trampled by horses.|They were said to have been trampled by horses.
 sentries|he didn't even put sentries.|He didn't even post sentries.
-stronghold|They tried to get the stronghold back.|They tried to get the stronghold back.
+stronghold|They tried to get the stronghold back.|They tried to get the stronghold back.|They tried to retake the stronghold.
 bane|Rob is the bane for my father.|Robb is my father's bane.`;
 function seedFix(){
   var tag='';try{tag=localStorage.getItem(fkey()+'_seed')||''}catch(e){}
@@ -359,12 +359,15 @@ function seedFix(){
   FIXED.split('\n').forEach(function(L){
     var p=L.split('|');if(p.length<2)return;
     var c=idx[norm(p[0])];if(!c)return;
-    var has3=p.length>2,mi=has3?p[1].trim():'',v=p.slice(has3?2:1).join('|').trim();
+    var has3=p.length>2,mi=has3?p[1].trim():'';
+    var v=(has3?p[2]:p[1]).trim(),na=p.length>3?p.slice(3).join('|').trim():'';
     if(!v)return;
     var e=c[c.length-1],o=FIX[e.k]=FIX[e.k]||{ts:0,w:{}},t=o.w[e.w]=o.w[e.w]||{};
     var replace=fresh&&has3;             // 새 첨삭이고 문장 짝이 다 있을 때만 교체
     if(t.f&&!replace)return;             // 그 밖에는 이 기기 내용을 그대로 둠
-    t.f=v;if(mi&&(replace||!t.m))t.m=mi;if(!o.ts)o.ts=Date.now();n++;
+    t.f=v;if(mi&&(replace||!t.m))t.m=mi;
+    if(na)t.n=na;else if(replace)delete t.n;
+    if(!o.ts)o.ts=Date.now();n++;
   });
   if(n)saveFix();
   if(fresh){try{localStorage.setItem(fkey()+'_seed',FIXSEED)}catch(e){}}
@@ -375,14 +378,15 @@ function parseFix(txt){
     var p=L.split('|');if(p.length<2)return;
     var w=norm(p[0].split('(')[0].replace(/\*/g,'').replace(/^\s*[-\u2022\d.)\s]+/,''));
     var mi=p.length>2?p[1].replace(/\*/g,'').trim():'';
-    var v=p.slice(p.length>2?2:1).join('|').replace(/\*/g,'').trim();
+    var na=p.length>3?p.slice(3).join('|').replace(/\*/g,'').trim():'';
+    var v=(p.length>2?p[2]:p[1]).replace(/\*/g,'').trim();
     var c=idx[w];
     if(!c){if(w&&v&&unknown.indexOf(w)<0&&unknown.length<6)unknown.push(w);return}
     if(!v)return;
     var e=null;for(var j=0;j<c.length;j++)if(c[j].k===fk)e=c[j];
     if(!e)e=c[c.length-1];
     var o=FIX[e.k]=FIX[e.k]||{ts:0,w:{}};
-    o.w[e.w]=o.w[e.w]||{};o.w[e.w].f=v;if(mi&&!o.w[e.w].m)o.w[e.w].m=mi;o.ts=Date.now();
+    o.w[e.w]=o.w[e.w]||{};o.w[e.w].f=v;if(mi&&!o.w[e.w].m)o.w[e.w].m=mi;if(na)o.w[e.w].n=na;o.ts=Date.now();
     touched[e.k]=1;last=e.k;n++;
   });
   if(n)saveFix();
@@ -393,6 +397,7 @@ function pasteUI(msg){
   var t=document.getElementById('pst');if(t)t.focus();
 }
 // ---- 4번: 내 문장 고치기 / 5번: 받아쓰기 ----
+function model5(w){var o=F(w);return o.n||o.f||''}
 function head45(){return'<div class="card"><div class="muted">'+(i+1)+' / '+list.length+' · 맞은 개수 '+score+'</div>'}
 function inputRow(extra){return'<input id="ans" autocomplete="off" autocapitalize="sentences" autocorrect="on" spellcheck="true" placeholder="Write the sentence" value="'+esc(myAns)+'"><div class="row"><button class="on" data-a="check">확인</button>'+extra+'<button data-a="skip">건너뛰기</button><button data-a="home">그만하기</button></div>'}
 function wrongRow(model){
@@ -410,30 +415,35 @@ function draw4(){
   var a=document.getElementById('ans');if(a){a.focus();var v=a.value;a.value='';a.value=v}
 }
 function draw5(){
-  var x=list[i],o=F(x.w),h=head45(),n=(String(o.f||'').match(/[A-Za-z0-9']+/g)||[]).length;
-  h+='<div class="big" style="margin:8px 0 2px">들은 문장 쓰기</div><div class="muted">'+n+'단어 · 단어 힌트: '+esc(x.ko)+'</div>';
+  var x=list[i],o=F(x.w),md=model5(x.w),h=head45(),n=(String(md).match(/[A-Za-z0-9']+/g)||[]).length;
+  h+='<div class="big" style="margin:8px 0 2px">들은 문장 쓰기</div><div class="muted">'+n+'단어 · 단어 힌트: '+esc(x.ko)+(o.n?' · 원어민식으로 다듬은 문장':'')+'</div>';
   if(done===null)h+=inputRow('<button data-a="say">다시 듣기</button><button data-a="slow">느리게</button>');
-  else if(done)h+='<div class="big ok" style="font-size:1.1rem;margin:12px 0 2px">정답!</div><div class="mine">'+esc(o.f)+'</div><div class="row"><button class="on" data-a="next">다음</button><button data-a="say">다시 듣기</button></div>';
-  else h+='<div class="mine no" style="margin-top:12px">'+esc(myAns)+'</div>'+wrongRow(o.f);
+  else{
+    h+=done?'<div class="big ok" style="font-size:1.1rem;margin:12px 0 2px">정답!</div><div class="mine">'+esc(md)+'</div>'
+          :'<div class="mine no" style="margin-top:12px">'+esc(myAns)+'</div>'+wrongRow(md);
+    if(o.n&&o.m&&norm(o.m)!==norm(md))h+='<div class="muted" style="margin-top:10px">내가 쓴 문장: '+esc(o.m)+'</div>';
+    if(done)h+='<div class="row"><button class="on" data-a="next">다음</button><button data-a="say">다시 듣기</button></div>';
+  }
   app.innerHTML=h+'</div>';
   var a=document.getElementById('ans');if(a){a.focus();var v=a.value;a.value='';a.value=v}
 }
 function check45(){
   var a=document.getElementById('ans'),x=list[i],o=F(x.w);
   if(!a||!a.value.trim())return;
-  myAns=a.value.trim();done=norm(myAns)===norm(o.f);
+  var key=mode===5?model5(x.w):o.f;
+  myAns=a.value.trim();done=norm(myAns)===norm(key);
   var k=missed.indexOf(x);
   if(done){score++;if(k>-1)missed.splice(k,1)}else{tries++;if(k<0)missed.push(x)}
   draw();
 }
 function result45(){
   var h='<div class="card"><div class="big">'+score+' / '+list.length+'</div>';
-  h+=missed.length?'<b>다시 볼 문장</b><ul>'+missed.map(function(x){return'<li><b>'+esc(x.w)+'</b><span class="cx" style="color:var(--ink)">'+esc(F(x.w).f||'')+'</span></li>'}).join('')+'</ul>':'<div>모두 맞혔어요!</div>';
+  h+=missed.length?'<b>다시 볼 문장</b><ul>'+missed.map(function(x){return'<li><b>'+esc(x.w)+'</b><span class="cx" style="color:var(--ink)">'+esc((mode===5?model5(x.w):F(x.w).f)||'')+'</span></li>'}).join('')+'</ul>':'<div>모두 맞혔어요!</div>';
   app.innerHTML=h+'<div class="row">'+(missed.length?'<button class="on" data-a="redo">다시 풀기</button>':'')+'<button data-a="home">처음으로</button></div></div>';
 }
 function claudePrompt(){
   var n=0,lines=setList.filter(function(x){return sent[x.w]}).map(function(x){n++;return n+'. '+x.w+' ('+x.ko+'): '+sent[x.w]});
-  return''+bookName()+' 단어로 만든 내 영어 문장이야. 각 문장을 검사해 줘.\n(1) 그 단어를 뜻에 맞게 썼는지 (2) 문법·철자 오류 (3) 더 자연스러운 표현 — 이 순서로 알려주고, 틀린 문장은 고친 문장도 보여줘.\n\n'+lines.join('\n')+'\n\n마지막에는 아래 형식 그대로 모든 문장의 최종본을 모아 줘. 원래 맞은 문장도 그대로 한 줄씩 넣고, 번호·굵은 글씨·한글 뜻 없이 아래 형식만 써 줘.\n\n###고친문장\n단어 | 내가 쓴 문장 | 고친 문장';
+  return''+bookName()+' 단어로 만든 내 영어 문장이야. 각 문장을 검사해 줘.\n(1) 그 단어를 뜻에 맞게 썼는지 (2) 문법·철자 오류 (3) 더 자연스러운 표현 — 이 순서로 알려주고, 틀린 문장은 고친 문장도 보여줘.\n\n'+lines.join('\n')+'\n\n마지막에는 아래 형식 그대로 모든 문장의 최종본을 모아 줘. 원래 맞은 문장도 그대로 한 줄씩 넣고, 번호·굵은 글씨·한글 뜻 없이 아래 형식만 써 줘.\n\n###고친문장\n단어 | 내가 쓴 문장 | 고친 문장 | 더 자연스러운 문장(있으면)';
 }
 function start(words){list=words;i=0;score=0;missed=[];tries=0;shown=false;myAns='';ask()}
 function ask(){
@@ -441,7 +451,7 @@ function ask(){
   if(i>=list.length){return result()}
   done=null;tries=0;shown=false;myAns='';draw();
   var x=list[i];
-  if(mode===5)say(F(x.w).f);else if(mode===1||mode===3)say(x.w);else timer=setTimeout(function(){var a=document.getElementById('ans');if(a&&!a.value)say(x.w)},3000);
+  if(mode===5)say(model5(x.w));else if(mode===1||mode===3)say(x.w);else timer=setTimeout(function(){var a=document.getElementById('ans');if(a&&!a.value)say(x.w)},3000);
 }
 function draw3(){
   var x=list[i],h='<div class="card"><div class="muted">'+(i+1)+' / '+list.length+' · 통과 '+score+'</div><div class="big" style="margin-bottom:4px">'+esc(x.w)+'</div><div>'+esc(x.ko)+'</div><div class="muted">'+esc(x.en)+'</div>';
@@ -530,11 +540,11 @@ app.addEventListener('click',function(e){
     pasteUI('<div class="no" style="margin:8px 0"><b>저장된 게 없어요.</b><br>'+(pr.unknown.length?'이 말들을 단어장에서 못 찾았어요: '+esc(pr.unknown.join(', '))+'. 단어 철자가 목록과 같은지 봐 주세요.':'"단어 | 문장" 모양의 줄을 한 개도 못 찾았어요. 세로줄( | )이 들어갔는지 확인해 주세요.')+'</div>')
   }
   else if(a==='reveal'){shown=true;if(done===null){var ia=document.getElementById('ans');myAns=ia?ia.value.trim():'';done=false;tries++;var kk=missed.indexOf(list[i]);if(kk<0)missed.push(list[i])}draw()}
-  else if(a==='slow')say(F(list[i].w).f,.55);
+  else if(a==='slow')say(model5(list[i].w),.55);
   else if(a==='copy')copyText(claudePrompt(),t);
   else if(a==='retry'){done=null;draw()}
   else if(a==='check')check();
-  else if(a==='say')say(mode===5?F(list[i].w).f:list[i].w);
+  else if(a==='say')say(mode===5?model5(list[i].w):list[i].w);
   else if(a==='skip'){if(missed.indexOf(list[i])<0)missed.push(list[i]);i++;ask()}
   else if(a==='next'){i++;ask()}
   else if(a==='redo'){cur=null;start(missed.slice())}
