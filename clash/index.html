@@ -236,7 +236,7 @@ function home(){
 }
 // 공부 기록: 날짜#묶음 → 1=한글뜻, 2=영영뜻, 4=문장 만들기, 8=내 문장 고치기, 16=받아쓰기
 // 첨삭 저장: ck_fix → {"날짜#묶음":{ts:저장시각, w:{단어:{m:내 문장, f:고친 문장}}}}
-var BUILD='1219a',flash='';
+var BUILD='1219b',flash='';
 function booksView(){
   clearTimeout(timer);list=null;
   var h='<div class="mh"><h2 style="margin:0">📚 책 고르기</h2><button class="pill" data-a="home">← 돌아가기</button></div>';
@@ -312,16 +312,17 @@ function wordIndex(){
 }
 // Claude 첨삭을 페이지에 같이 담아 두는 곳 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장   (내 문장을 모를 땐: 단어|고친 문장)
-var FIXED=`idly|She wandered idly around the park.
-grisly|I've never heard such a grisly story.
-turret|I heard that a princess is locked up in the turret.
-grins|I saw grins on their faces.
-alcove|We spotted a boy hiding in a small alcove.
-dandled|The mother dandled her baby on her knee.
-buxom|She was a buxom woman with a hearty laugh.
-lap it off|The bear tried to lap the honey off its paws.
-cinched|She cinched her apron tightly around her waist.
-groin|He instinctively glanced down at his groin.
+var FIXSEED='1219b';
+var FIXED=`idly|I pressed the button idly.|I pressed the button idly.
+grisly|I couldn't go to sleep right after hearing the grisly story.|I couldn't go to sleep right after hearing the grisly story.
+turret|The turret has been abandoned.|The turret has been abandoned.
+grins|I saw the grins on their faces.|I saw the grins on their faces.
+alcove|We found a boy in the alcove.|We found a boy in the alcove.
+dandled|He dandled his baby on his knee|He dandled his baby on his knee.
+buxom|she is a buxom lady.|She is a buxom lady.
+lap it off|The bear tried to lap it off.|The bear tried to lap it off its paws.
+cinched|the apron was tightly cinched.|The apron was tightly cinched.
+groin|He mindlessly looked down at his groin.|He mindlessly looked down at his groin.
 upthrust|They glanced at the upthrust castle.|They glanced at the upthrust tower of the castle.
 jerkin|He was wearing a plain jerkin.|He was wearing a plain jerkin.
 hector|He doesn't hector her by that.|He doesn't hector her about that.
@@ -343,17 +344,20 @@ sentries|he didn't even put sentries.|He didn't even post sentries.
 stronghold|They tried to get the stronghold back.|They tried to get the stronghold back.
 bane|Rob is the bane for my father.|Robb is my father's bane.`;
 function seedFix(){
-  var idx=wordIndex(),n=0;
+  var tag='';try{tag=localStorage.getItem(fkey()+'_seed')||''}catch(e){}
+  var fresh=tag!==FIXSEED,idx=wordIndex(),n=0;
   FIXED.split('\n').forEach(function(L){
     var p=L.split('|');if(p.length<2)return;
     var c=idx[norm(p[0])];if(!c)return;
-    var mi=p.length>2?p[1].trim():'',v=p.slice(p.length>2?2:1).join('|').trim();
+    var has3=p.length>2,mi=has3?p[1].trim():'',v=p.slice(has3?2:1).join('|').trim();
     if(!v)return;
     var e=c[c.length-1],o=FIX[e.k]=FIX[e.k]||{ts:0,w:{}},t=o.w[e.w]=o.w[e.w]||{};
-    if(t.f)return;                       // 이 기기에 이미 있으면 건드리지 않음
-    t.f=v;if(mi&&!t.m)t.m=mi;if(!o.ts)o.ts=Date.now();n++;
+    var replace=fresh&&has3;             // 새 첨삭이고 문장 짝이 다 있을 때만 교체
+    if(t.f&&!replace)return;             // 그 밖에는 이 기기 내용을 그대로 둠
+    t.f=v;if(mi&&(replace||!t.m))t.m=mi;if(!o.ts)o.ts=Date.now();n++;
   });
   if(n)saveFix();
+  if(fresh){try{localStorage.setItem(fkey()+'_seed',FIXSEED)}catch(e){}}
 }
 function parseFix(txt){
   var t=String(txt||'').split(/###\s*고친\s*문장/).pop(),idx=wordIndex(),n=0,touched={},last='',unknown=[];
