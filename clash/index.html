@@ -236,7 +236,7 @@ function home(){
 }
 // 공부 기록: 날짜#묶음 → 1=한글뜻, 2=영영뜻, 4=문장 만들기, 8=내 문장 고치기, 16=받아쓰기
 // 첨삭 저장: ck_fix → {"날짜#묶음":{ts:저장시각, w:{단어:{m:내 문장, f:고친 문장}}}}
-var BUILD='1219b',flash='';
+var BUILD='1219c',flash='';
 function booksView(){
   clearTimeout(timer);list=null;
   var h='<div class="mh"><h2 style="margin:0">📚 책 고르기</h2><button class="pill" data-a="home">← 돌아가기</button></div>';
@@ -312,7 +312,7 @@ function wordIndex(){
 }
 // Claude 첨삭을 페이지에 같이 담아 두는 곳 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장   (내 문장을 모를 땐: 단어|고친 문장)
-var FIXSEED='1219b';
+var FIXSEED='1219c';
 var FIXED=`idly|I pressed the button idly.|I pressed the button idly.
 grisly|I couldn't go to sleep right after hearing the grisly story.|I couldn't go to sleep right after hearing the grisly story.
 turret|The turret has been abandoned.|The turret has been abandoned.
@@ -323,6 +323,16 @@ buxom|she is a buxom lady.|She is a buxom lady.
 lap it off|The bear tried to lap it off.|The bear tried to lap it off its paws.
 cinched|the apron was tightly cinched.|The apron was tightly cinched.
 groin|He mindlessly looked down at his groin.|He mindlessly looked down at his groin.
+groped|She groped for the key.|She groped for the key.
+pitch-black|I couldn't take a step in this pitch-black darkness.|I couldn't take a step in this pitch-black darkness.
+rung|He grabbed a high rung and started to climb.|He grabbed a high rung and started to climb.
+slanting|I avoided rain beneath the slanting roof.|I avoided the rain beneath the slanting roof.
+fickle|This world is too fickle.|This world is too fickle.
+becomes you|This new shirt becomes you.|This new shirt becomes you.
+smallclothes|These smallclothes are all clean.|These smallclothes are all clean.
+skulking|I have to take those skulking men off me.|I have to shake off those skulking men.
+hirelings|They are your sister's hirelings.|They are your sister's hirelings.
+sloppy|Your plan sounds too sloppy.|Your plan sounds too sloppy.
 upthrust|They glanced at the upthrust castle.|They glanced at the upthrust tower of the castle.
 jerkin|He was wearing a plain jerkin.|He was wearing a plain jerkin.
 hector|He doesn't hector her by that.|He doesn't hector her about that.
