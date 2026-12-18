@@ -236,7 +236,7 @@ function home(){
 }
 // 공부 기록: 날짜#묶음 → 1=한글뜻, 2=영영뜻, 4=문장 만들기, 8=내 문장 고치기, 16=받아쓰기
 // 첨삭 저장: ck_fix → {"날짜#묶음":{ts:저장시각, w:{단어:{m:내 문장, f:고친 문장}}}}
-var BUILD='1219d',flash='';
+var BUILD='1219e',flash='';
 function booksView(){
   clearTimeout(timer);list=null;
   var h='<div class="mh"><h2 style="margin:0">📚 책 고르기</h2><button class="pill" data-a="home">← 돌아가기</button></div>';
@@ -312,7 +312,7 @@ function wordIndex(){
 }
 // Claude 첨삭을 페이지에 같이 담아 두는 곳 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장   (내 문장을 모를 땐: 단어|고친 문장)
-var FIXSEED='1219d';
+var FIXSEED='1219e';
 var FIXED=`idly|I pressed the button idly.|I pressed the button idly.
 grisly|I couldn't go to sleep right after hearing the grisly story.|I couldn't go to sleep right after hearing the grisly story.|I couldn't fall asleep right after hearing the grisly story.
 turret|The turret has been abandoned.|The turret has been abandoned.
@@ -333,6 +333,16 @@ smallclothes|These smallclothes are all clean.|These smallclothes are all clean.
 skulking|I have to take those skulking men off me.|I have to shake off those skulking men.
 hirelings|They are your sister's hirelings.|They are your sister's hirelings.
 sloppy|Your plan sounds too sloppy.|Your plan sounds too sloppy.
+lust|I haven't felt that kind of lust.|I haven't felt that kind of lust.
+naught|I did my best only for naught.|I did my best, all for naught.|I did my best, but it was all for naught.
+whickered|A horse whickered when it heard the sound.|A horse whickered when it heard the sound.|A horse whickered at the sound.
+stall|The fire spread to the nearby stall.|The fire spread to the nearby stall.
+peg|I hung my hat on the peg.|I hung my hat on the peg.
+roughspun|I hated the feeling of the roughspun clothes.|I hated the feeling of the roughspun clothes.|I hated the feel of the roughspun cloth.
+cowl|He pulled down the cowl.|He pulled down the cowl.|He pulled down his cowl.
+fussed|He fussed up his hair.|He fussed with his hair.
+cavernous vaults|The tomb is located in the cavernous vaults.|The tomb is located in the cavernous vaults.|The tomb lies in the cavernous vaults.
+trestle table|They gathered around the trestle table.|They gathered around the trestle table.
 upthrust|They glanced at the upthrust castle.|They glanced at the upthrust tower of the castle.
 jerkin|He was wearing a plain jerkin.|He was wearing a plain jerkin.
 hector|He doesn't hector her by that.|He doesn't hector her about that.
