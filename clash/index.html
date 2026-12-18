@@ -236,7 +236,7 @@ function home(){
 }
 // 공부 기록: 날짜#묶음 → 1=한글뜻, 2=영영뜻, 4=문장 만들기, 8=내 문장 고치기, 16=받아쓰기
 // 첨삭 저장: ck_fix → {"날짜#묶음":{ts:저장시각, w:{단어:{m:내 문장, f:고친 문장}}}}
-var BUILD='1219e',flash='';
+var BUILD='1219f',flash='';
 function booksView(){
   clearTimeout(timer);list=null;
   var h='<div class="mh"><h2 style="margin:0">📚 책 고르기</h2><button class="pill" data-a="home">← 돌아가기</button></div>';
@@ -312,7 +312,7 @@ function wordIndex(){
 }
 // Claude 첨삭을 페이지에 같이 담아 두는 곳 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장   (내 문장을 모를 땐: 단어|고친 문장)
-var FIXSEED='1219e';
+var FIXSEED='1219f';
 var FIXED=`idly|I pressed the button idly.|I pressed the button idly.
 grisly|I couldn't go to sleep right after hearing the grisly story.|I couldn't go to sleep right after hearing the grisly story.|I couldn't fall asleep right after hearing the grisly story.
 turret|The turret has been abandoned.|The turret has been abandoned.
@@ -343,6 +343,16 @@ cowl|He pulled down the cowl.|He pulled down the cowl.|He pulled down his cowl.
 fussed|He fussed up his hair.|He fussed with his hair.
 cavernous vaults|The tomb is located in the cavernous vaults.|The tomb is located in the cavernous vaults.|The tomb lies in the cavernous vaults.
 trestle table|They gathered around the trestle table.|They gathered around the trestle table.
+undercroft|What do you think I found in the undercroft?|What do you think I found in the undercroft?
+the lower thirds|The manager only used the lower thirds of the tower.|The manager only used the lower third of the tower.
+provender|We must make sure to have enough provender.|We must make sure to have enough provender.|We must make sure we have enough provender.
+granaries|They destroyed our biggest granaries.|They destroyed our biggest granaries.
+garrison|What if the garrison would retreat?|What if the garrison retreats?
+grime|Aria wants to wash off the grime.|Arya wants to wash off the grime.
+fissured|The wall doesn't have any fissured parts.|The wall doesn't have any fissured parts.|The wall isn't fissured anywhere.
+lopsided|Why is that roof lopsided?|Why is that roof lopsided?
+slagged|It looks like a slagged candle.|It looks like a slagged candle.
+strutting|The man was strutting down the hall.|The man was strutting down the hall.
 upthrust|They glanced at the upthrust castle.|They glanced at the upthrust tower of the castle.
 jerkin|He was wearing a plain jerkin.|He was wearing a plain jerkin.
 hector|He doesn't hector her by that.|He doesn't hector her about that.
