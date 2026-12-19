@@ -581,6 +581,12 @@ app.addEventListener('click',function(e){
   else home();
 });
 document.addEventListener('keydown',function(e){
+  if((e.key===' '||e.code==='Space')&&!e.repeat&&!e.isComposing&&list&&i>=list.length){
+    var tg=e.target,tn=tg.tagName;
+    if(tn==='INPUT'||tn==='TEXTAREA')return;
+    if(tn==='BUTTON'&&tg.dataset.a!=='redo')return;
+    e.preventDefault();return home();
+  }
   if(e.key==='Enter'&&!e.repeat&&!e.isComposing&&list&&i>=list.length&&!missed.length){e.preventDefault();return home()}
   if(e.key!=='Enter'||e.repeat||e.isComposing||!list||i>=list.length||e.target.tagName==='BUTTON'||e.target.tagName==='TEXTAREA')return;
   e.preventDefault();
