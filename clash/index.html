@@ -223,20 +223,20 @@ function home(){
   if(flash){h+='<div class="card ok"><b>'+esc(flash)+'</b></div>';flash=''}
   h+='<div class="card">'+cal()+'</div>';
   if(!W.length){app.innerHTML=h+'<div class="card muted">공부한 단어가 있는 날짜(숫자가 굵은 날)를 눌러 주세요.</div>';return}
-  var chips='';if(W.length>10)for(var n=0;n<Math.ceil(W.length/10);n++)chips+='<button data-set="'+n+'" class="chip '+(n===set?'sel ':'')+(function(b,f){return b===(f?31:7)?'p2':b?'p1':''})(PROG[sel+'#'+n]||0,fxOf(sel+'#'+n).n)+'">'+(n*10+1)+'–'+Math.min(W.length,n*10+10)+'</button>';
+  var chips='';if(W.length>10)for(var n=0;n<Math.ceil(W.length/10);n++)chips+='<button data-set="'+n+'" class="chip '+(n===set?'sel ':'')+(function(b,f){b&=28;return b===(f?28:4)?'p2':b?'p1':''})(PROG[sel+'#'+n]||0,fxOf(sel+'#'+n).n)+'">'+(n*10+1)+'–'+Math.min(W.length,n*10+10)+'</button>';
   var lab=+sel.slice(5,7)+'월 '+(+sel.slice(8))+'일';
-  h+='<div class="card"><b>'+lab+' 공부한 단어 '+W.length+'개</b>'+(chips?'<div class="row" style="margin:12px 0 0">'+chips+'</div>':'')+'<div class="row"><button class="on" data-a="m1">1. 한글 뜻 보고 쓰기</button><button class="on" data-a="m2">2. 영영뜻 보고 쓰기</button><button class="on" data-a="m3">3. 문장 만들기</button></div>';
+  h+='<div class="card"><b>'+lab+' 공부한 단어 '+W.length+'개</b>'+(chips?'<div class="row" style="margin:12px 0 0">'+chips+'</div>':'')+'<div class="row"><button class="on" data-a="m3">1. 문장 만들기</button></div>';
   var fx=fxOf(sel+'#'+set);
-  if(fx.n)h+='<div class="row">'+(fx.bad?'<button class="on" data-a="m4">4. 내 문장 고치기 ('+fx.bad+')</button>':'')+'<button class="on" data-a="m5">5. 문장 받아쓰기 ('+fx.n+')</button></div>';
+  if(fx.n)h+='<div class="row">'+(fx.bad?'<button class="on" data-a="m4">2. 내 문장 고치기 ('+fx.bad+')</button>':'')+'<button class="on" data-a="m5">3. 문장 받아쓰기 ('+fx.n+')</button></div>';
   h+='<div class="row"><button data-a="paste">첨삭 붙여넣기</button></div>';
-  if(revDue(sel))h+='<div class="muted" style="margin-top:10px">여기 써둔 문장이 며칠 지났어요. 4·5번으로 복습할 때예요.</div>';
+  if(revDue(sel))h+='<div class="muted" style="margin-top:10px">여기 써둔 문장이 며칠 지났어요. 2·3번으로 복습할 때예요.</div>';
   h+='</div>';
   h+='<div class="card"><b>단어 목록</b><ol start="'+(set*10+1)+'">'+W.slice(set*10,set*10+10).map(function(x){return'<li><b>'+esc(x.w)+'</b> '+esc(x.ko)+(x.cx?'<span class="cx">'+esc(x.cx)+'</span>':'')+'</li>'}).join('')+'</ol></div>';
   app.innerHTML=h+'<div class="muted" style="text-align:center;margin:14px 0 4px">v'+BUILD+'</div>';
 }
 // 공부 기록: 날짜#묶음 → 1=한글뜻, 2=영영뜻, 4=문장 만들기, 8=내 문장 고치기, 16=받아쓰기
 // 첨삭 저장: ck_fix → {"날짜#묶음":{ts:저장시각, w:{단어:{m:내 문장, f:고친 문장}}}}
-var BUILD='1219g',flash='';
+var BUILD='1219h',flash='';
 function booksView(){
   clearTimeout(timer);list=null;
   var h='<div class="mh"><h2 style="margin:0">📚 책 고르기</h2><button class="pill" data-a="home">← 돌아가기</button></div>';
@@ -531,7 +531,7 @@ function check(){
 function result3(){
   var h='<div class="card"><div class="big">'+score+' / '+list.length+'</div><b>내가 만든 문장</b><ol>'+setList.filter(function(x){return sent[x.w]}).map(function(x){return'<li><b>'+esc(x.w)+'</b><span class="cx" style="color:var(--ink)">'+esc(sent[x.w])+'</span></li>'}).join('')+'</ol>';
   if(missed.length)h+='<div class="muted">단어를 안 쓰거나 너무 짧아서 통과 못 한 단어: '+missed.map(function(x){return esc(x.w)}).join(', ')+'</div>';
-  app.innerHTML=h+'<div class="row"><button class="on" data-a="copy">Claude에게 검사받기 (문장 복사)</button><button data-a="paste">첨삭 붙여넣기</button>'+(missed.length?'<button class="on" data-a="redo">다시 풀기</button>':'')+'<button data-a="home">처음으로</button></div><p class="muted">복사해서 Claude에게 붙여넣고, 받은 첨삭의 "###고친문장" 블록을 다시 여기 붙여넣으면 4·5번 복습 퀴즈가 열려요.</p></div>';
+  app.innerHTML=h+'<div class="row"><button class="on" data-a="copy">Claude에게 검사받기 (문장 복사)</button><button data-a="paste">첨삭 붙여넣기</button>'+(missed.length?'<button class="on" data-a="redo">다시 풀기</button>':'')+'<button data-a="home">처음으로</button></div><p class="muted">복사해서 Claude에게 붙여넣고, 받은 첨삭의 "###고친문장" 블록을 다시 여기 붙여넣으면 2·3번 복습 퀴즈가 열려요.</p></div>';
 }
 function result(){
   if(cur){PROG[cur]=(PROG[cur]||0)|(mode===1?1:mode===2?2:mode===3?4:mode===4?8:16);saveProg();cur=null}
