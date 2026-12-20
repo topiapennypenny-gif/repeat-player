@@ -1892,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220z';
+var FIXSEED='1220aa';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -2042,7 +2042,17 @@ var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I 
 4-1 inspire|His result(결과물) inspired me to make the similar thing.|His work inspired me to make a similar thing.|His work inspired me to make something similar.
 4-1 pioneer|A pioneer can give comfort to all human beings.|A pioneer can give comfort to all human beings.|A pioneer can bring comfort to all of humanity.
 4-1 dense|The dog has dense fur.|The dog has dense fur.
-4-1 pronounce|They all pronounced the word clearly.|They all pronounced the word clearly.`;
+4-1 pronounce|They all pronounced the word clearly.|They all pronounced the word clearly.
+6-1 chaos|The class was a chaos.|The class was chaos.|The class was in chaos.
+6-1 garment|I could see old garments at the museum.|I could see old garments at the museum.
+6-1 paradox|Can you explain the difference between an irony and a paradox?|Can you explain the difference between irony and paradox?
+6-1 propaganda|The party tries to distribute the propaganda.|The party tries to distribute propaganda.|The party tries to spread propaganda.
+6-1 corpse|There was a file of corpses.|There was a pile of corpses.
+6-1 abnormal|The program checked out for abnormal use.|The program checked for abnormal use.|The program scanned for abnormal activity.
+6-1 filthy|Don't touch this filthy thing.|Don't touch this filthy thing.
+6-1 implicit|The phrase has an implicit meaning.|The phrase has an implicit meaning.
+6-1 intimate|They keep intimate relationship.|They have an intimate relationship.
+6-1 magnificent|The castle is magnificent.|The castle is magnificent.`;
 
 var W=[],BYSET={},DAYSOF={},IDX={};
 ALL.split('\n').forEach(function(L){
@@ -2104,7 +2114,8 @@ enter|enter|~에 들어가다|함정
 mention|mention|~을 언급하다|함정
 resemble|resemble|~와 닮다|함정
 contradict|contradict|~와 모순되다|함정
-beware|beware of/beware|~을 조심하다|4권 Day1`;
+beware|beware of/beware|~을 조심하다|4권 Day1
+check|check for|~가 있는지 확인하다|6권 Day1`;
 var CH=[];CHUNKS.split('\n').forEach(function(L){var p=L.split('|');if(p.length<4)return;
   CH.push({id:p[0],a:p[1].split('/'),ko:p[2],src:p[3],trap:p[3]==='함정'})});
 var CB={};try{CB=JSON.parse(localStorage.getItem('tv_chunk')||'{}')}catch(e){}
