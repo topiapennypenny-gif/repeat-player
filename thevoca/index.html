@@ -1892,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220h';
+var FIXSEED='1220i';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -1922,7 +1922,17 @@ var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I 
 5-1 spouse|They don't trust their spouses.|They don't trust their spouses.
 5-1 striking|They are distinctive because of their striking features.|They are distinctive because of their striking features.|They stand out because of their striking features.
 5-1 yearn|I have yearned a countryside life.|I have yearned for a countryside life.|I have always yearned for life in the countryside.
-5-1 abolish|The government abolished segregation law.|The government abolished the segregation laws.`;
+5-1 abolish|The government abolished segregation law.|The government abolished the segregation laws.
+5-2 presume|I presumed my theory would work|I presumed my theory would work.
+5-2 disable|The accident disabled him.|The accident disabled him.|The accident left him disabled.
+5-2 contaminate|The chemical contaminates water badly.|The chemical contaminates water badly.|The chemical severely contaminates the water.
+5-2 devise|The doctor devised a new way to operate the surgery.|The doctor devised a new way to perform the surgery.
+5-2 moist|I hate moist air.|I hate moist air.|I hate humid air.
+5-2 overhear|I noticed her overhearing our conversation.|I noticed her overhearing our conversation.|I realized she had overheard our conversation.
+5-2 sorrow|I couldn't say anything in front of her sorrow.|I couldn't say anything in front of her sorrow.|I couldn't say anything in the face of her sorrow.
+5-2 province|It took a lot of time to go to the neighboring province.|It took a lot of time to go to the neighboring province.|It took a long time to get to the neighboring province.
+5-2 agony|I believe agony makes me stronger.|I believe agony makes me stronger.
+5-2 stubborn|What a stubborn boy you are!|What a stubborn boy you are!`;
 
 var W=[],BYSET={},DAYSOF={},IDX={};
 ALL.split('\n').forEach(function(L){
@@ -1962,6 +1972,8 @@ fealty|swear fealty to|~에게 충성을 맹세하다|Clash
 taunt|taunt somebody/taunt someone/taunt sb|~를 놀리다 (목적어 필요)|Clash
 lap|lap off|~에서 핥아 먹다|Clash
 gird|gird with|~로 두르다|Clash
+operate|operate on|(환자를) 수술하다|5권 Day2
+face|in the face of|(어려움·감정) 앞에서|5권 Day2
 despite|despite|~에도 불구하고|함정
 discuss|discuss|~에 대해 논의하다|함정
 attend|attend|~에 참석하다|함정
