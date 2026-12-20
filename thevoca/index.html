@@ -1892,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220n';
+var FIXSEED='1220o';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -1952,7 +1952,17 @@ var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I 
 5-3 machinery|I don't know anything about machinery.|I don't know anything about machinery.
 5-3 sophisticated|Its sophisticated form makes it popular.|Its sophisticated form makes it popular.|Its sophisticated design makes it popular.
 5-3 reception|When and where is the reception?|When and where is the reception?
-5-3 alert|The soldier is alert.|The soldier is alert.`;
+5-3 alert|The soldier is alert.|The soldier is alert.
+5-4 maintenance|The maintenance office is on the first floor.|The maintenance office is on the first floor.
+5-4 eliminate|Thirty players were eliminated on the first round.|Thirty players were eliminated in the first round.
+5-4 boast|She is always boasting what she has achieved.|She is always boasting about what she has achieved.
+5-4 finance|I want to get another pipeline to finance my living.|I want to get another pipeline to finance my living.|I want another income stream to cover my living expenses.
+5-4 lodge|It makes an underwater entrance to its lodge.|It makes an underwater entrance to its lodge.
+5-4 initial|His initial passion has gone.|His initial passion has gone.|His initial passion is gone.
+5-4 atmosphere|Their argue made the awkward atmosphere.|Their argument made the atmosphere awkward.|Their argument created an awkward atmosphere.
+5-4 protest|Many people gathered to protest.|Many people gathered to protest.
+5-4 constitute|The foundation constituted many educational institutions.|The foundation constituted many educational institutions.|The foundation established many educational institutions.
+5-4 prompt|I appreciate your prompt reply.|I appreciate your prompt reply.`;
 
 var W=[],BYSET={},DAYSOF={},IDX={};
 ALL.split('\n').forEach(function(L){
@@ -1995,6 +2005,7 @@ gird|gird with|~로 두르다|Clash
 operate|operate on|(환자를) 수술하다|5권 Day2
 prohibit|prohibit from/prohibit somebody from/prohibit sb from|~하지 못하게 금지하다|5권 Day3
 depend|depend on|~에 달려 있다|5권 Day3
+boast|boast about/boast of|~을 자랑하다|5권 Day4
 face|in the face of|(어려움·감정) 앞에서|5권 Day2
 despite|despite|~에도 불구하고|함정
 discuss|discuss|~에 대해 논의하다|함정
