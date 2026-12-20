@@ -1892,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220v';
+var FIXSEED='1220w';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -2012,7 +2012,17 @@ var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I 
 5-6 sensible|You should make a sensible decision.|You should make a sensible decision.
 5-6 demolish|The building will be demolished next week.|The building will be demolished next week.
 5-6 anonymous|I don't care the anonymous comment.|I don't care about the anonymous comment.|I don't care about anonymous comments.
-5-6 verbal|Nonverbal languages sometimes more matter than verbal ones|Nonverbal languages sometimes matter more than verbal ones.|Nonverbal cues sometimes matter more than words.`;
+5-6 verbal|Nonverbal languages sometimes more matter than verbal ones|Nonverbal languages sometimes matter more than verbal ones.|Nonverbal cues sometimes matter more than words.
+5-7 tap|He tapped me on my shoulder.|He tapped me on the shoulder.
+5-7 nerve|Dementia is a result of losing nerve cells.|Dementia is a result of losing nerve cells.
+5-7 federal|The federal government was established.|The federal government was established.
+5-7 administer|The mayor administers the city's overall policies.|The mayor administers the city's overall policies.|The mayor oversees the city's overall policies.
+5-7 phenomenon|Double rainbows are a rare phenomenon.|Double rainbows are a rare phenomenon.
+5-7 shift|I want to change my shift.|I want to change my shift.
+5-7 discipline|The key to my success is thorough self-discipline.|The key to my success is thorough self-discipline.
+5-7 contradict|Your words contradict with your action.|Your words contradict your actions.
+5-7 remedy|I stick to my grandma's remedy.|I stick to my grandma's remedy.|I stick to my grandma's home remedies.
+5-7 fabulous|The building looks fabulous.|The building looks fabulous.`;
 
 var W=[],BYSET={},DAYSOF={},IDX={};
 ALL.split('\n').forEach(function(L){
@@ -2072,7 +2082,8 @@ attend|attend|~에 참석하다|함정
 marry|marry|~와 결혼하다|함정
 enter|enter|~에 들어가다|함정
 mention|mention|~을 언급하다|함정
-resemble|resemble|~와 닮다|함정`;
+resemble|resemble|~와 닮다|함정
+contradict|contradict|~와 모순되다|함정`;
 var CH=[];CHUNKS.split('\n').forEach(function(L){var p=L.split('|');if(p.length<4)return;
   CH.push({id:p[0],a:p[1].split('/'),ko:p[2],src:p[3],trap:p[3]==='함정'})});
 var CB={};try{CB=JSON.parse(localStorage.getItem('tv_chunk')||'{}')}catch(e){}
