@@ -1892,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220g';
+var FIXSEED='1220h';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -1942,6 +1942,53 @@ function saveProg(){try{localStorage.setItem('tv_prog',JSON.stringify(PROG))}cat
 var FIX={};try{FIX=JSON.parse(localStorage.getItem('tv_fix')||'{}')}catch(e){}
 function saveFix(){try{localStorage.setItem('tv_fix',JSON.stringify(FIX))}catch(e){}}
 var book='5';try{book=localStorage.getItem('tv_book')||'5'}catch(e){}
+// 숙어 통장: 헤드워드|정답(/로 다른 답)|한글 뜻|출처   ("함정" = 전치사를 붙이면 안 되는 단어)
+var CHUNKS=`yearn|yearn for|갈망하다|5권 Day1
+conform|conform to|(규칙을) 따르다|5권 Day1
+prejudice|prejudice against|~에 대한 편견|5권 Day1
+assist|assist with/assist somebody with/assist sb with|(일을) 돕다|5권 Day1
+bankrupt|go bankrupt|파산하다|5권 Day1
+discourage|discourage from/discourage somebody from/discourage sb from|~하지 못하게 단념시키다|5권 Day2
+obvious|obvious that/it is obvious that|~라는 게 분명하다|5권 Day2
+pay|pay off|(빚을) 다 갚다|5권 Day1
+apply|apply to|(약을) ~에 바르다|Clash
+exult|exult in|~에 의기양양해하다|Clash
+hector|hector about/hector somebody about|~에 대해 윽박지르다|Clash
+bane|bane of/the bane of|~의 골칫거리|Clash
+fuss|fuss with/fuss over|~를 만지작거리다|Clash
+shake|shake off|(따라붙는 것을) 따돌리다|Clash
+naught|all for naught|헛수고로 끝난|Clash
+fealty|swear fealty to|~에게 충성을 맹세하다|Clash
+taunt|taunt somebody/taunt someone/taunt sb|~를 놀리다 (목적어 필요)|Clash
+lap|lap off|~에서 핥아 먹다|Clash
+gird|gird with|~로 두르다|Clash
+despite|despite|~에도 불구하고|함정
+discuss|discuss|~에 대해 논의하다|함정
+attend|attend|~에 참석하다|함정
+marry|marry|~와 결혼하다|함정
+enter|enter|~에 들어가다|함정
+mention|mention|~을 언급하다|함정
+resemble|resemble|~와 닮다|함정`;
+var CH=[];CHUNKS.split('\n').forEach(function(L){var p=L.split('|');if(p.length<4)return;
+  CH.push({id:p[0],a:p[1].split('/'),ko:p[2],src:p[3],trap:p[3]==='함정'})});
+var CB={};try{CB=JSON.parse(localStorage.getItem('tv_chunk')||'{}')}catch(e){}
+function saveCB(){try{localStorage.setItem('tv_chunk',JSON.stringify(CB))}catch(e){}}
+function chDone(c){return(CB[c.id]||[]).length>=2}
+function chLeft(){return CH.filter(function(c){return!chDone(c)})}
+function chPick(){
+  var a=chLeft().slice();
+  a.sort(function(x,y){return(CB[x.id]||[]).length-(CB[y.id]||[]).length});
+  var real=a.filter(function(c){return!c.trap}),trap=a.filter(function(c){return c.trap});
+  var out=real.slice(0,8).concat(trap.slice(0,2));
+  if(out.length<10)out=a.slice(0,10);
+  for(var i2=out.length-1;i2>0;i2--){var j=Math.floor(Math.random()*(i2+1)),t=out[i2];out[i2]=out[j];out[j]=t}
+  return out;
+}
+function chMark(c,ok){
+  var t=ymd(new Date()),a=CB[c.id]=CB[c.id]||[];
+  if(ok){if(a.indexOf(t)<0)a.push(t)}else CB[c.id]=[];
+  saveCB();
+}
 var LOG={};try{LOG=JSON.parse(localStorage.getItem('tv_log')||'{}')}catch(e){}
 function saveLog(){try{localStorage.setItem('tv_log',JSON.stringify(LOG))}catch(e){}}
 function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
@@ -2110,7 +2157,8 @@ function home(){
   if(fx.n)h+=(fx.bad?'<button class="on" data-a="m2">2. 내 문장 고치기 ('+fx.bad+')</button>':'')+'<button class="on" data-a="m3">3. 문장 받아쓰기 ('+fx.n+')</button>';
   h+='</div>';
   h+='<ol class="wl" start="'+(set*10+1)+'">'+ws.map(function(x){return'<li><b>'+esc(x.w)+'</b> <span class="muted">'+esc(x.ko)+'</span></li>'}).join('')+'</ol>';
-  h+='<div class="row"><button data-a="paste">첨삭 붙여넣기</button></div></div>';
+  var nl=chLeft().length;
+  h+='<div class="row"><button class="'+(nl>=10?'on':'')+'" data-a="m4">\u25c7 자주 틀리는 숙어 ('+nl+')</button><button data-a="paste">첨삭 붙여넣기</button></div></div>';
   app.innerHTML=h+'<div class="muted" style="text-align:center;margin:14px 0 4px">v'+FIXSEED+'</div>';
   side();
 }
@@ -2172,8 +2220,38 @@ function draw3(){
   app.innerHTML=h+'</div>';focus();
 }
 function focus(){var a=document.getElementById('ans');if(a){a.focus();var v=a.value;a.value='';a.value=v}}
-function draw(){return mode===1?draw1():mode===2?draw2():draw3()}
+function draw4(){
+  var c=list[i],h='<div class="card"><div class="muted">'+(i+1)+' / '+list.length+' \u00b7 숙어 \u00b7 '+score+'개 맞음</div>';
+  h+='<div class="big" style="margin:8px 0 2px">'+esc(c.id)+'</div><div class="muted">'+esc(c.ko)+' \u00b7 '+esc(c.src)+'</div>';
+  if(done===null){
+    h+='<p class="muted" style="margin:14px 0 8px">이 뜻으로 쓸 때 <b>짝까지 통째로</b> 써 보세요. 붙는 말이 없으면 단어만 쓰면 돼요.</p>'+
+      '<input id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="'+esc(c.id)+' ...">'+
+      '<div class="row"><button class="on" data-a="check">확인</button><button data-a="skip">건너뛰기</button><button data-a="home">그만하기</button></div>';
+  }else{
+    var got=(CB[c.id]||[]).length;
+    if(done)h+='<div class="big ok" style="font-size:1.15rem;margin:12px 0 4px">\u2714 '+esc(c.a[0])+'</div>'+
+      '<div class="muted">'+(got>=2?'졸업! 이제 통장에서 빠져요.':'다른 날 한 번 더 맞히면 졸업이에요. ('+got+'/2)')+'</div>';
+    else{
+      var mine=norm(myAns),bare=norm(c.id);
+      var why=c.trap?'이 단어는 뒤에 전치사를 붙이지 않아요.':(mine===bare?'짝이 빠졌어요.':'짝이 달라요.');
+      h+='<div class="big no" style="font-size:1.15rem;margin:12px 0 4px">\u2718 '+esc(myAns)+'</div>'+
+        '<div>'+esc(why)+' 정답은 <b>'+esc(c.a[0])+'</b> 예요.</div><div class="muted" style="margin-top:6px">기록이 0으로 돌아갔어요. 다시 쌓으면 돼요.</div>';
+    }
+    h+='<div class="row"><button class="on" data-a="next">다음</button></div>';
+  }
+  app.innerHTML=h+'</div>';focus();
+}
+function check4(){
+  var a=document.getElementById('ans');if(!a||!a.value.trim())return;
+  var c=list[i];myAns=a.value.trim();
+  done=c.a.some(function(x){return norm(x)===norm(myAns)});
+  chMark(c,done);
+  if(done)score++;else missed.push(c);
+  draw();
+}
+function draw(){return mode===4?draw4():mode===1?draw1():mode===2?draw2():draw3()}
 function check(){
+  if(mode===4)return check4();
   var a=document.getElementById('ans');if(!a||!a.value.trim())return;
   var x=list[i];
   if(mode===1){
@@ -2189,6 +2267,16 @@ function check(){
   draw();
 }
 function result(){
+  if(mode===4){
+    logSet('chunks');side();
+    var gr=list.filter(function(c){return chDone(c)});
+    var h2='<div class="card"><div class="big">'+score+' / '+list.length+'</div>';
+    if(gr.length)h2+='<div class="ok" style="margin-bottom:8px"><b>졸업: '+gr.map(function(c){return esc(c.a[0])}).join(', ')+'</b></div>';
+    if(missed.length)h2+='<b>다시 볼 숙어</b><ul>'+missed.map(function(c){return'<li><b>'+esc(c.a[0])+'</b><span class="cx">'+esc(c.ko)+'</span></li>'}).join('')+'</ul>';
+    h2+='<div class="muted">통장에 '+chLeft().length+'개 남았어요.</div>';
+    h2+='<div class="row">'+(missed.length?'<button class="on" data-a="redo">다시 풀기</button>':'')+'<button data-a="home">처음으로</button></div></div>';
+    app.innerHTML=h2;return;
+  }
   PROG[fk]=(PROG[fk]||0)|(mode===1?1:mode===2?2:4);saveProg();logSet(fk);side();
   var h='<div class="card"><div class="big">'+score+' / '+list.length+'</div>';
   if(mode===1){
@@ -2209,6 +2297,7 @@ document.addEventListener('click',function(e){
     day=1;set=0;list=null;return home()}
   if(t.dataset.day){day=+t.dataset.day;set=0;return home()}
   if(t.dataset.set!=null){set=+t.dataset.set;return home()}
+  if(a==='m4'){mode=4;if(!chLeft().length)return home();return start(chPick())}
   if(/^m[123]$/.test(a)){
     mode=+a[1];fk=key();
     if(mode===1){sent=loadSent();return start(BYSET[fk].slice())}
