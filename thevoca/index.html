@@ -45,7 +45,7 @@ textarea{width:100%;padding:10px 12px;font:inherit;border-radius:10px;border:1px
 @media (prefers-color-scheme:dark){.warn{color:#f0b965}}
 .mine{font-size:1.05rem;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
 .days{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
-.days button{min-height:42px;padding:0;font-weight:700}
+.days button{min-height:42px;padding:0;font-weight:700;font-size:.95rem}
 .days button.sel{background:var(--ac);color:var(--on);border-color:var(--ac)}
 .days button.p1{background:#F0B965;border-color:#F0B965;color:#2a1d05}
 .days button.p2{background:#F7E49A;border-color:#F7E49A;color:#2a1d05}
@@ -1892,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220s';
+var FIXSEED='1220t';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -2223,20 +2223,18 @@ function home(){
   atResult=false;
   var h=topBar();
   if(flash){h+='<div class="card ok"><b>'+esc(flash)+'</b></div>';flash=''}
-  h+='<div class="card"><div class="muted" style="margin-bottom:8px">'+book+'권 · Day '+dayCount(book)+'개</div><div class="days">';
-  for(var n=1;n<=dayCount(book);n++){
-    var ss=setsOf(book,n),some=0,full=1;
-    ss.forEach(function(s){var b=PROG[book+'-'+n+'#'+s]||0,f=fxOf(book+'-'+n+'#'+s).n;if(b)some=1;if(b!==(f?7:1))full=0});
-    h+='<button data-day="'+n+'" class="'+(n===day?'sel ':'')+(full&&some?'p2':some?'p1':'')+'">'+n+'</button>';
+  var tot=0;for(var n=1;n<=dayCount(book);n++)tot+=setsOf(book,n).length;
+  h+='<div class="card"><div class="muted" style="margin-bottom:8px">'+book+'권 · Day '+dayCount(book)+'개 · '+tot+'세트</div><div class="days">';
+  for(n=1;n<=dayCount(book);n++){
+    setsOf(book,n).forEach(function(sx){
+      var k=book+'-'+n+'#'+sx,b=PROG[k]||0,f=fxOf(k).n;
+      h+='<button data-day="'+n+'" data-set="'+sx+'" class="'+(n===day&&sx===set?'sel ':'')+(b===(f?7:1)?'p2':b?'p1':'')+'">'+n+'-'+(sx+1)+'</button>';
+    });
   }
   h+='</div></div>';
   var fx=fxOf(key()),ws=BYSET[key()];
-  h+='<div class="card"><div class="row" style="margin-top:0">';
-  setsOf(book,day).forEach(function(s){
-    var b=PROG[book+'-'+day+'#'+s]||0,f=fxOf(book+'-'+day+'#'+s).n;
-    h+='<button class="chip '+(s===set?'sel ':'')+(b===(f?7:1)?'p2':b?'p1':'')+'" data-set="'+s+'">'+setLabel(book,day,s)+'</button>';
-  });
-  h+='</div><div class="row"><button class="on" data-a="m1">1. 문장 만들기</button>';
+  h+='<div class="card"><b>'+book+'권 Day '+day+' · '+setLabel(book,day,set)+'</b>';
+  h+='<div class="row"><button class="on" data-a="m1">1. 문장 만들기</button>';
   if(fx.n)h+=(fx.bad?'<button class="on" data-a="m2">2. 내 문장 고치기 ('+fx.bad+')</button>':'')+'<button class="on" data-a="m3">3. 문장 받아쓰기 ('+fx.n+')</button>';
   h+='</div>';
   h+='<ol class="wl" start="'+(set*10+1)+'">'+ws.map(function(x){return'<li><b>'+esc(x.w)+'</b> <span class="muted">'+esc(x.ko)+'</span></li>'}).join('')+'</ol>';
@@ -2381,8 +2379,7 @@ document.addEventListener('click',function(e){
   var a=t.dataset.a;
   if(t.dataset.book){book=t.dataset.book;try{localStorage.setItem('tv_book',book)}catch(err){}
     day=1;set=0;list=null;return home()}
-  if(t.dataset.day){day=+t.dataset.day;set=0;return home()}
-  if(t.dataset.set!=null){set=+t.dataset.set;return home()}
+  if(t.dataset.day){day=+t.dataset.day;set=t.dataset.set!=null?+t.dataset.set:0;return home()}
   if(a==='m4'){mode=4;if(!chLeft().length)return home();return start(chPick())}
   if(/^m[123]$/.test(a)){
     mode=+a[1];fk=key();
