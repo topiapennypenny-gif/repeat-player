@@ -1875,8 +1875,17 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220b';
-var FIXED=``;
+var FIXSEED='1220c';
+var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
+5-1 abandon|The area has been abandoned.|The area has been abandoned.
+5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
+5-1 loan|I need to pay the loan.|I need to pay the loan.|I need to pay off the loan.
+5-1 breed|The animals breed at a certain time.|The animals breed at a certain time.
+5-1 trace|We can't trace the students' learning record.|We can't trace the students' learning record.|We can't trace the students' learning records.
+5-1 fundamental|The fundamental role of the player is defending the area.|The fundamental role of the player is defending the area.|The fundamental role of the player is to defend the area.
+5-1 assist|She has assisted my business from the beginning.|She has assisted my business from the beginning.|She has assisted me with my business from the beginning.
+5-1 prejudice|There has been a prejudice for the people|There has been a prejudice against the people.|There has been prejudice against those people.
+5-1 conform|The citizens usually conform the rules.|The citizens usually conform to the rules.`;
 
 var W=[],BYSET={},DAYSOF={},IDX={};
 ALL.split('\n').forEach(function(L){
