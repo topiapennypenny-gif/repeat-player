@@ -1892,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220f';
+var FIXSEED='1220g';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -1912,7 +1912,17 @@ var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I 
 5-2 alternative|You have an alternative option.|You have an alternative option.|You have an alternative.
 5-2 associate|The program is associated with the policy.|The program is associated with the policy.
 5-2 previous|You need to see the previous episode.|You need to see the previous episode.|You need to watch the previous episode.
-5-2 congress|The congressmen always fight each other.|The congressmen always fight each other.|The congressmen are always fighting with each other.`;
+5-2 congress|The congressmen always fight each other.|The congressmen always fight each other.|The congressmen are always fighting with each other.
+5-1 presence|It doesn't always mean its presence.|It doesn't always mean its presence.|Her presence at the meeting surprised everyone.
+5-1 digest|Some animals digest food more than once.|Some animals digest food more than once.
+5-1 bankrupt|He was eventually bankrupt despite of his effort.|He was eventually bankrupt despite his efforts.|He eventually went bankrupt despite his efforts.
+5-1 offspring|He has a lot of offsprings.|He has a lot of offspring.
+5-1 desperate|She is desperate to buy the house.|She is desperate to buy the house.
+5-1 oriental|I'm not used to the oriental recipe.|I'm not used to the oriental recipe.|I'm not used to oriental recipes.
+5-1 spouse|They don't trust their spouses.|They don't trust their spouses.
+5-1 striking|They are distinctive because of their striking features.|They are distinctive because of their striking features.|They stand out because of their striking features.
+5-1 yearn|I have yearned a countryside life.|I have yearned for a countryside life.|I have always yearned for life in the countryside.
+5-1 abolish|The government abolished segregation law.|The government abolished the segregation laws.`;
 
 var W=[],BYSET={},DAYSOF={},IDX={};
 ALL.split('\n').forEach(function(L){
