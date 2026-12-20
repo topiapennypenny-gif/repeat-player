@@ -1892,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220x';
+var FIXSEED='1220y';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -2022,7 +2022,17 @@ var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I 
 5-7 discipline|The key to my success is thorough self-discipline.|The key to my success is thorough self-discipline.
 5-7 contradict|Your words contradict with your action.|Your words contradict your actions.
 5-7 remedy|I stick to my grandma's remedy.|I stick to my grandma's remedy.|I stick to my grandma's home remedies.
-5-7 fabulous|The building looks fabulous.|The building looks fabulous.`;
+5-7 fabulous|The building looks fabulous.|The building looks fabulous.
+4-1 bare|He walked with bare feet.|He walked with bare feet.|He walked in bare feet.
+4-1 economic|I'm interested in economic policies.|I'm interested in economic policies.
+4-1 beware|Beware the slippery floor.|Beware the slippery floor.|Beware of the slippery floor.
+4-1 labor|I admire the value of labor.|I admire the value of labor.|I appreciate the value of labor.
+4-1 none|None of us has a car.|None of us has a car.
+4-1 defend|I have to defend the garden in the game.|I have to defend the garden in the game.
+4-1 incident|The incident left him disabled.|The incident left him disabled.
+4-1 demonstrate|The formula demonstrates how it works.|The formula demonstrates how it works.
+4-1 shave|He shaves every morning.|He shaves every morning.
+4-1 fuel|Light can fuel the plants.|Light can fuel the plants.|Light fuels plant growth.`;
 
 var W=[],BYSET={},DAYSOF={},IDX={};
 ALL.split('\n').forEach(function(L){
@@ -2083,7 +2093,8 @@ marry|marry|~와 결혼하다|함정
 enter|enter|~에 들어가다|함정
 mention|mention|~을 언급하다|함정
 resemble|resemble|~와 닮다|함정
-contradict|contradict|~와 모순되다|함정`;
+contradict|contradict|~와 모순되다|함정
+beware|beware of/beware|~을 조심하다|4권 Day1`;
 var CH=[];CHUNKS.split('\n').forEach(function(L){var p=L.split('|');if(p.length<4)return;
   CH.push({id:p[0],a:p[1].split('/'),ko:p[2],src:p[3],trap:p[3]==='함정'})});
 var CB={};try{CB=JSON.parse(localStorage.getItem('tv_chunk')||'{}')}catch(e){}
@@ -2120,6 +2131,7 @@ function say(t,r){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtteranc
 function key(){return book+'-'+day+'#'+set}
 function F(w){return(FIX[fk]&&FIX[fk].w[w])||{}}
 function model3(w){var o=F(w);return o.n||o.f||''}
+function needBits(k){var x=fxOf(k);return 1|(x.bad?2:0)|(x.n?4:0)}
 function fxOf(k){var o=FIX[k],r={n:0,bad:0};if(!o)return r;for(var w in o.w){var v=o.w[w];if(!v.f)continue;r.n++;if(v.m&&norm(v.m)!==norm(v.f))r.bad++}return r}
 function setLabel(b,d,s){var l=BYSET[b+'-'+d+'#'+s];return(s*10+1)+'\u2013'+(s*10+l.length)}
 
@@ -2261,8 +2273,8 @@ function home(){
   h+='<div class="card"><div class="muted" style="margin-bottom:8px">'+book+'권 · Day '+dayCount(book)+'개 · '+tot+'세트</div><div class="days">';
   for(n=1;n<=dayCount(book);n++){
     setsOf(book,n).forEach(function(sx){
-      var k=book+'-'+n+'#'+sx,b=PROG[k]||0,f=fxOf(k).n;
-      h+='<button data-day="'+n+'" data-set="'+sx+'" class="'+(n===day&&sx===set?'sel ':'')+(b===(f?7:1)?'p2':b?'p1':'')+'">'+n+'-'+(sx+1)+'</button>';
+      var k=book+'-'+n+'#'+sx,b=PROG[k]||0,nb=needBits(k);
+      h+='<button data-day="'+n+'" data-set="'+sx+'" class="'+(n===day&&sx===set?'sel ':'')+((b&nb)===nb?'p2':b?'p1':'')+'">'+n+'-'+(sx+1)+'</button>';
     });
   }
   h+='</div></div>';
