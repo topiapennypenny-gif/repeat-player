@@ -1892,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220d';
+var FIXSEED='1220e';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -1902,7 +1902,17 @@ var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I 
 5-1 fundamental|The fundamental role of the player is defending the area.|The fundamental role of the player is defending the area.|The fundamental role of the player is to defend the area.
 5-1 assist|She has assisted my business from the beginning.|She has assisted my business from the beginning.|She has assisted me with my business from the beginning.
 5-1 prejudice|There has been a prejudice for the people|There has been a prejudice against the people.|There has been prejudice against those people.
-5-1 conform|The citizens usually conform the rules.|The citizens usually conform to the rules.`;
+5-1 conform|The citizens usually conform the rules.|The citizens usually conform to the rules.
+5-2 insight|I'm so impressed by his bright insight.|I'm so impressed by his bright insight.|I'm so impressed by his keen insight.
+5-2 discourage|That discouraged me of studying law.|That discouraged me from studying law.
+5-2 obvious|It's obvious for him to betray me.|It's obvious that he betrayed me.
+5-2 enclose|Please check the enclosed file.|Please check the enclosed file.
+5-2 deliberate|He is a very deliberate person.|He is a very deliberate person.
+5-2 moderate|The plants prosper due to moderate climate.|The plants prosper due to the moderate climate.|The plants thrive in the moderate climate.
+5-2 alternative|You have an alternative option.|You have an alternative option.|You have an alternative.
+5-2 associate|The program is associated with the policy.|The program is associated with the policy.
+5-2 previous|You need to see the previous episode.|You need to see the previous episode.|You need to watch the previous episode.
+5-2 congress|The congressmen always fight each other.|The congressmen always fight each other.|The congressmen are always fighting with each other.`;
 
 var W=[],BYSET={},DAYSOF={},IDX={};
 ALL.split('\n').forEach(function(L){
