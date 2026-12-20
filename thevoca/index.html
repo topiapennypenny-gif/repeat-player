@@ -1892,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220m';
+var FIXSEED='1220n';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -1942,7 +1942,17 @@ var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I 
 5-3 assume|Let's assume that we can spend 500 dollars a month.|Let's assume that we can spend 500 dollars a month.
 5-3 portion|I'd like to get the biggest portion.|I'd like to get the biggest portion.|I'd like the biggest portion.
 5-3 superior|She is literally superior student.|She is literally a superior student.|She is truly a superior student.
-5-3 prohibit|The principal prohibited to go upstairs.|The principal prohibited going upstairs.|The principal prohibited students from going upstairs.`;
+5-3 prohibit|The principal prohibited to go upstairs.|The principal prohibited going upstairs.|The principal prohibited students from going upstairs.
+5-3 conservative|It's a quite conservative method.|It's quite a conservative method.
+5-3 procedure|I'll check how the procedure goes.|I'll check how the procedure goes.
+5-3 cosmos|The theory tries to solve the mystery of our cosmos.|The theory tries to solve the mystery of our cosmos.|The theory tries to solve the mystery of the cosmos.
+5-3 overlook|She overlooked the risk of investing her all money.|She overlooked the risk of investing all her money.
+5-3 bruise|He had a bruise on his cheek.|He had a bruise on his cheek.
+5-3 brutal|Ion is the most brutal villain I've ever seen.|Ion is the most brutal villain I've ever seen.
+5-3 machinery|I don't know anything about machinery.|I don't know anything about machinery.
+5-3 sophisticated|Its sophisticated form makes it popular.|Its sophisticated form makes it popular.|Its sophisticated design makes it popular.
+5-3 reception|When and where is the reception?|When and where is the reception?
+5-3 alert|The soldier is alert.|The soldier is alert.`;
 
 var W=[],BYSET={},DAYSOF={},IDX={};
 ALL.split('\n').forEach(function(L){
