@@ -9,7 +9,23 @@
 @media (prefers-color-scheme:dark){:root{--bg:#0f1a20;--card:#17252d;--ink:#e8eff2;--muted:#9aaab4;--line:#2a3b45;--ac:#4fc3d1;--on:#04262b;--good:#4cc47f;--bad:#ff7a70}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
-main{max-width:640px;margin:auto;padding:16px}
+main{flex:1 1 640px;max-width:640px;padding:16px}
+.wrap{display:flex;gap:4px;max-width:960px;margin:auto;align-items:flex-start}
+aside{flex:0 0 272px;padding:16px 16px 16px 0;position:sticky;top:16px}
+@media (max-width:940px){.wrap{display:block}aside{position:static;max-width:640px;margin:auto;padding:0 16px 16px}}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.cal .h{font-size:.72rem;color:var(--muted);padding:2px 0}
+.cal div.d{min-height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.85rem;color:var(--muted);position:relative}
+.cal div.on::after{content:attr(data-n);position:absolute;right:2px;top:0;font-size:.62rem;font-weight:700;color:#7a4e06}
+.cal div.on{font-weight:700;color:#2a1d05}
+.cal div.c1{background:#FAE9C0}.cal div.c2{background:#F0B965}.cal div.c3{background:#E39A2E}
+.cal div.today{outline:2px solid var(--ac);outline-offset:-2px;color:var(--ink)}
+.cal div.today.on{color:#2a1d05}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mnav b{font-size:.98rem}
+.mnav button{min-height:32px;min-width:34px;padding:0;border-radius:8px}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px;font-size:.82rem;text-align:center;color:var(--muted)}
+.stat b{font-size:1.25rem;display:block;line-height:1.2}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px}
 .top h2{font-size:1.2rem;margin:0}
 .bk{display:flex;gap:6px}
@@ -41,10 +57,11 @@ textarea{width:100%;padding:10px 12px;font:inherit;border-radius:10px;border:1px
 ol.wl{padding-left:22px;margin:10px 0 0}
 ol.wl li{margin-bottom:5px}
 .cx{display:block;color:var(--muted);font-size:.88rem}
+#app .row button:focus{outline:3px solid var(--ac);outline-offset:2px}
 </style>
 </head>
 <body>
-<main id="app"></main>
+<div class="wrap"><main id="app"></main><aside id="side"></aside></div>
 <script>
 // 단어: 책|Day|번호|영어|한글 뜻|영영 뜻|교재 예문|예문 해석
 var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with her coat.|그녀는 자신의 코트로 그의 맨팔을 덮었다.
@@ -1875,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220c';
+var FIXSEED='1220d';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -1905,6 +1922,11 @@ function saveProg(){try{localStorage.setItem('tv_prog',JSON.stringify(PROG))}cat
 var FIX={};try{FIX=JSON.parse(localStorage.getItem('tv_fix')||'{}')}catch(e){}
 function saveFix(){try{localStorage.setItem('tv_fix',JSON.stringify(FIX))}catch(e){}}
 var book='5';try{book=localStorage.getItem('tv_book')||'5'}catch(e){}
+var LOG={};try{LOG=JSON.parse(localStorage.getItem('tv_log')||'{}')}catch(e){}
+function saveLog(){try{localStorage.setItem('tv_log',JSON.stringify(LOG))}catch(e){}}
+function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function logSet(k){var t=ymd(new Date()),a=LOG[t]=LOG[t]||[];if(a.indexOf(k)<0){a.push(k);saveLog()}}
+var vm=new Date();vm=new Date(vm.getFullYear(),vm.getMonth(),1);
 if(BOOKS.indexOf(book)<0)book=BOOKS[0];
 
 var app=document.getElementById('app'),day=1,set=0,mode=0,list=null,i=0,done=null,score=0,missed=[],
@@ -2018,6 +2040,30 @@ function pasteUI(msg){
   var t=document.getElementById('pst');if(t)t.focus();
 }
 
+// ---- 오른쪽 달력 ----
+function streak(){
+  var n=0,d=new Date();d.setHours(12,0,0,0);
+  if(!(LOG[ymd(d)]||[]).length)d.setDate(d.getDate()-1);
+  while((LOG[ymd(d)]||[]).length){n++;d.setDate(d.getDate()-1)}
+  return n;
+}
+function side(){
+  var el=document.getElementById('side');if(!el)return;
+  var y=vm.getFullYear(),m=vm.getMonth(),td=ymd(new Date());
+  var first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();
+  var h='<div class="card"><div class="mnav"><button data-a="mprev">\u2039</button><b>'+y+'년 '+(m+1)+'월</b><button data-a="mnext">\u203a</button></div><div class="cal">';
+  ['일','월','화','수','목','금','토'].forEach(function(w){h+='<div class="h">'+w+'</div>'});
+  for(var q=0;q<first;q++)h+='<div></div>';
+  var mon=0;
+  for(var dd=1;dd<=last;dd++){
+    var k=y+'-'+('0'+(m+1)).slice(-2)+'-'+('0'+dd).slice(-2),c=(LOG[k]||[]).length;
+    mon+=c;
+    h+='<div class="d'+(c?' on c'+(c>=5?3:c>=3?2:1):'')+(k===td?' today':'')+'"'+(c?' data-n="'+c+'"':'')+'>'+dd+'</div>';
+  }
+  h+='</div><div class="muted" style="margin-top:8px;font-size:.78rem">숫자가 있는 날은 그날 공부한 세트 수예요.</div>';
+  h+='<div class="stat"><div>오늘<b class="ok">'+((LOG[td]||[]).length)+'</b>세트</div><div>이번 달<b>'+mon+'</b>세트</div><div>연속<b>'+streak()+'</b>일</div></div></div>';
+  el.innerHTML=h;
+}
 // ---- 화면 ----
 function topBar(){
   return'<div class="top"><h2>The Voca — 문장 쓰기</h2><div class="bk">'+
@@ -2046,6 +2092,7 @@ function home(){
   h+='<ol class="wl" start="'+(set*10+1)+'">'+ws.map(function(x){return'<li><b>'+esc(x.w)+'</b> <span class="muted">'+esc(x.ko)+'</span></li>'}).join('')+'</ol>';
   h+='<div class="row"><button data-a="paste">첨삭 붙여넣기</button></div></div>';
   app.innerHTML=h+'<div class="muted" style="text-align:center;margin:14px 0 4px">v'+FIXSEED+'</div>';
+  side();
 }
 function start(l){list=l;i=0;score=0;missed=[];tries=0;shown=false;myAns='';showEx=false;ask()}
 function ask(){
@@ -2122,7 +2169,7 @@ function check(){
   draw();
 }
 function result(){
-  PROG[fk]=(PROG[fk]||0)|(mode===1?1:mode===2?2:4);saveProg();
+  PROG[fk]=(PROG[fk]||0)|(mode===1?1:mode===2?2:4);saveProg();logSet(fk);side();
   var h='<div class="card"><div class="big">'+score+' / '+list.length+'</div>';
   if(mode===1){
     h+='<b>내가 만든 문장</b><ol>'+BYSET[fk].filter(function(x){return sent[x.w]}).map(function(x){return'<li><b>'+esc(x.w)+'</b><span class="cx" style="color:var(--ink)">'+esc(sent[x.w])+'</span></li>'}).join('')+'</ol>';
@@ -2167,6 +2214,19 @@ document.addEventListener('click',function(e){
   else if(a==='ex'){showEx=!showEx;draw()}
   else if(a==='copy')copyText(claudePrompt(),t);
   else if(a==='redo')start(missed.slice());
+  else if(a==='mprev'){vm=new Date(vm.getFullYear(),vm.getMonth()-1,1);side()}
+  else if(a==='mnext'){vm=new Date(vm.getFullYear(),vm.getMonth()+1,1);side()}
+});
+// 스페이스바: 버튼 사이 이동 (글자 입력 중일 때는 그대로 띄어쓰기)
+document.addEventListener('keydown',function(e){
+  if(e.key!==' '&&e.key!=='Spacebar')return;
+  var ae=document.activeElement;
+  if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'))return;
+  var rows=app.querySelectorAll('.row');if(!rows.length)return;
+  var bs=rows[rows.length-1].querySelectorAll('button');if(bs.length<2)return;
+  e.preventDefault();
+  var at=-1;for(var j=0;j<bs.length;j++)if(bs[j]===ae)at=j;
+  bs[(at+1)%bs.length].focus();
 });
 document.addEventListener('keydown',function(e){
   if(e.key!=='Enter'||e.repeat||e.isComposing||!list||i>=list.length||e.target.tagName==='BUTTON'||e.target.tagName==='TEXTAREA')return;
