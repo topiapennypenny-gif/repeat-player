@@ -2351,8 +2351,13 @@ function draw2(){
   h+='<div class="big" style="margin:8px 0 2px">'+esc(x.w)+'</div><div class="muted">'+esc(x.ko)+'</div>';
   h+='<p class="muted" style="margin:14px 0 4px">내가 썼다가 고쳐진 문장이에요</p><div class="mine no">'+esc(o.m||'')+'</div>';
   if(done===null)h+='<p class="muted" style="margin:12px 0 6px">어디가 틀렸는지 생각해서 고쳐 써 보세요.</p>'+inputRow('<button data-a="reveal">정답 보기</button>');
-  else if(done)h+='<div class="big ok" style="font-size:1.1rem;margin:12px 0 2px">정답!</div><div class="mine">'+esc(o.f)+'</div><div class="row"><button class="on" data-a="next">다음</button></div>';
-  else h+=wrongRow(o.f);
+  else if(done){
+    var hit=(o.n&&norm(myAns)===norm(o.n))?o.n:o.f,other=hit===o.f?o.n:o.f;
+    h+='<div class="big ok" style="font-size:1.1rem;margin:12px 0 2px">정답!</div><div class="mine">'+esc(hit)+'</div>';
+    if(other&&norm(other)!==norm(hit))h+='<div class="muted" style="margin-top:8px">'+(hit===o.f?'더 자연스럽게: ':'고친 문장: ')+esc(other)+'</div>';
+    h+='<div class="row"><button class="on" data-a="next">다음</button></div>';
+  }
+  else{h+=wrongRow(o.f);if(o.n&&norm(o.n)!==norm(o.f))h+='<div class="muted" style="margin-top:8px">이것도 정답이에요: '+esc(o.n)+'</div>';}
   app.innerHTML=h+'</div>';focus();
 }
 function draw3(){
@@ -2409,8 +2414,9 @@ function check(){
     if(done){score++;if(k>-1)missed.splice(k,1)}else if(k<0)missed.push(x);
     return draw();
   }
-  var ans=mode===3?model3(x.w):F(x.w).f;
-  myAns=a.value.trim();done=norm(myAns)===norm(ans);
+  var fo=F(x.w),oks=mode===3?[model3(x.w)]:[fo.f,fo.n];
+  myAns=a.value.trim();
+  done=oks.some(function(t){return t&&norm(myAns)===norm(t)});
   var j=missed.indexOf(x);
   if(done){score++;if(j>-1)missed.splice(j,1)}else{tries++;if(j<0)missed.push(x)}
   draw();
