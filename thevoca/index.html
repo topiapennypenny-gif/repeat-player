@@ -1892,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220u';
+var FIXSEED='1220v';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -2002,7 +2002,17 @@ var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I 
 5-6 exceed|It exceeded the estimate.|It exceeded the estimate.
 5-6 automatic|The robot has an automatic calculation.|The robot has an automatic calculation.|The robot calculates automatically.
 5-6 coordinate|He can coordinate with anyone.|He can coordinate with anyone.
-5-6 employment|The employment rate has been decreased.|The employment rate has decreased.`;
+5-6 employment|The employment rate has been decreased.|The employment rate has decreased.
+5-6 protocol|You shouldn't violate social protocols.|You shouldn't violate social protocols.|You shouldn't violate social norms.
+5-6 expel|He was expelled to Alba Island.|He was expelled from Alba Island.|He was exiled to Alba Island.
+5-6 adolescence|Everyone goes through the adolescence.|Everyone goes through adolescence.
+5-6 cigarette|He took out cigarette and put fire.|He took out a cigarette and lit it.
+5-6 indifferent|He seemed indifferent when I was in need.|He seemed indifferent when I was in need.
+5-6 peer|He peered out of the window.|He peered out of the window.
+5-6 sensible|You should make a sensible decision.|You should make a sensible decision.
+5-6 demolish|The building will be demolished next week.|The building will be demolished next week.
+5-6 anonymous|I don't care the anonymous comment.|I don't care about the anonymous comment.|I don't care about anonymous comments.
+5-6 verbal|Nonverbal languages sometimes more matter than verbal ones|Nonverbal languages sometimes matter more than verbal ones.|Nonverbal cues sometimes matter more than words.`;
 
 var W=[],BYSET={},DAYSOF={},IDX={};
 ALL.split('\n').forEach(function(L){
@@ -2053,6 +2063,8 @@ prey|prey on|~을 잡아먹다|말하기 수업
 inherit|inherit from/be inherited by|~에게서 물려받다|5권 Day5
 watch|watch out for|~을 조심하다|5권 Day5
 report|report on/a report on|~에 대한 보고서|5권 Day6
+care|care about|~에 신경 쓰다|5권 Day6
+expel|expel from|~에서 쫓아내다|5권 Day6
 face|in the face of|(어려움·감정) 앞에서|5권 Day2
 despite|despite|~에도 불구하고|함정
 discuss|discuss|~에 대해 논의하다|함정
