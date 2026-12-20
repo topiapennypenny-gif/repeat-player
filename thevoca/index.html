@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Voca 5 — 문장 쓰기</title>
+<style>
+:root{--bg:#eef1f3;--card:#fff;--ink:#14212a;--muted:#5a6a75;--line:#d3dce1;--ac:#0e6b78;--on:#fff;--good:#1b8a4c;--bad:#c23a30}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a20;--card:#17252d;--ink:#e8eff2;--muted:#9aaab4;--line:#2a3b45;--ac:#4fc3d1;--on:#04262b;--good:#4cc47f;--bad:#ff7a70}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+h2{font-size:1.25rem;margin:4px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:12px}
+button,input{font:inherit;min-height:46px;border-radius:10px;border:1px solid var(--line)}
+button{background:var(--card);color:var(--ink);padding:0 16px;cursor:pointer}
+button.on{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:700}
+input{width:100%;padding:0 14px;font-size:1.15rem;background:var(--bg);color:var(--ink)}
+textarea{width:100%;padding:10px 12px;font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.big{font-size:1.5rem;font-weight:700;margin:8px 0 14px}
+.muted{color:var(--muted);font-size:.9rem}
+.ok{color:var(--good)}.no{color:var(--bad)}
+.warn{color:#b7791f}
+@media (prefers-color-scheme:dark){.warn{color:#f0b965}}
+.mine{font-size:1.05rem;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.days{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.days button{min-height:42px;padding:0;position:relative;font-weight:700}
+.days button.sel{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.days button.p1{background:#F0B965;border-color:#F0B965;color:#2a1d05}
+.days button.p2{background:#F7E49A;border-color:#F7E49A;color:#2a1d05}
+.days button.sel.p1,.days button.sel.p2{outline:3px solid var(--ac);outline-offset:2px}
+.chip{min-height:40px;border-radius:999px;padding:0 16px;font-weight:700}
+.chip.sel{outline:3px solid var(--ac);outline-offset:2px}
+.chip.p1{background:#F0B965;border-color:#F0B965;color:#2a1d05}
+.chip.p2{background:#F7E49A;border-color:#F7E49A;color:#2a1d05}
+ol.wl{padding-left:20px;margin:10px 0 0}
+ol.wl li{margin-bottom:5px}
+ol.wl b{font-size:1.02rem}
+.cx{display:block;color:var(--muted);font-size:.88rem}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// 단어: Day|번호|영어|한글 뜻|교재 예문|예문 해석
+var ALL=`1|1|deed|명 행위, 행동|He always does good deeds and helps people.|그는 항상 선행을 하고 사람들을 돕는다.
+1|2|abandon|동 ① 버리다 ② 포기하다 ③ 떠나다|That house was abandoned over 10 years ago.|그 집은 10여 년 전에 버려졌다.
+1|3|negotiate|동 ① 협상하다, 협의하다 ② 빠져나가다|They wanted to negotiate over the price.|그들은 가격에 대해 협상하길 원했다.
+1|4|loan|명 대출, 빛 동 (돈을) 빌려주다, 대출해 주다|One of her friends asked her for a loan.|그녀의 친구 중 한 명이 그녀에게 돈을 빌려달라고 했다.
+1|5|breed|동 ① 번식하다 ② 기르다, 사육하다 (breed - bred - bred) 명 품종|Mr. Grey got into business of breeding cattle.|그레이 씨는 소를 기르는 사업을 시작했다.
+1|6|trace|동 ① 추적하다 ② 유래하다 명 흔적|We went there to trace our roots.|우리는 우리의 뿌리를 추적하러 거기에 갔다.
+1|7|fundamental|형 ① 근본적인 ② 기본적인 ③ 중요한|The company needs some fundamental changes.|그 회사는 몇 가지 근본적인 변화가 필요하다.
+1|8|assist|동 ① 돕다 ② 지원하다 명 ① 도움, 보조 ② (스포츠) 어시스트|Another doctor assisted him with the operation.|다른 의사가 그가 수술하는 데 도왔다.
+1|9|prejudice|명 편견, 선입관|They are fighting against racial prejudices.|그들은 인종적 편견들과 맞서 싸우고 있다.
+1|10|conform|동 ① 일치하다 ② 따르다|All paperwork must conform to their standards.|모든 서류 업무는 그들의 기준을 따라야 한다.
+1|11|presence|명 ① 참석 ② 남의 앞, 면전|She signed the treaty in the presence of two leaders.|두 명의 지도자가 참석한 가운데 그녀는 조약에 서명했다.
+1|12|digest|동 ① 소화하다 ② 이해하다 명 요약|You don’t digest meat easily.|당신은 육류를 잘 소화 못 시킨다.
+1|13|bankrupt|형 ① 파산한, 부도난 ② ~이 결핍된|They went bankrupt only after two years in business.|그들은 사업한 지 2년 후에 파산되었다.
+1|14|offspring|명 자녀, 새끼|There were conflicts between parents and offspring.|부모와 자녀 간에 갈등이 있었다.
+1|15|desperate|형 ① 필사적인, 절실한 ② 절망적인|She was desperate to see him again.|그녀는 그를 다시 만나는 데 필사적이었다.
+1|16|oriental|형 동양의, 동방의|We prefer oriental food to western food.|우리는 서양 음식보다는 동양 음식을 선호한다.
+1|17|spouse|명 배우자|Both spouses went out to work.|남편과 부인 모두 일하러 나갔다.
+1|18|striking|형 ① 두드러진 ② 놀라운|The library is a striking example of modern architecture.|그 도서관은 현대 건축의 놀라운 예이다.
+1|19|yearn|동 갈망하다, 동경하다|Sometimes he yearns to be alone.|가끔 그는 혼자 있기를 갈망한다.
+1|20|abolish|동 폐지하다, 철폐하다|Many people support abolishing death penalty.|많은 사람들이 사형제 폐지를 찬성한다.
+2|1|insight|명 통찰력|His book offers new insights into human nature.|그의 책은 인간성에 대한 새로운 통찰력을 제공한다.
+2|2|discourage|동 ① 낙담시키다 ② 단념시키다|Her criticism might discourage her students.|그녀의 비평은 학생들을 낙담시킬지 모른다.
+2|3|obvious|형 ① 분명한, 명백한 ② 뻔한|The answer seems obvious enough to me.|나에게 그 대답은 충분히 분명한 것 같다.
+2|4|enclose|동 ① 동봉하다, 첨부하다 ② 에워싸다|The boy enclosed a photo with the card.|소년은 카드에 사진을 동봉했다.
+2|5|deliberate|형 ① 신중한 ② 의도적인 동 심사숙고하다|You made a deliberate choice to choose a school.|당신은 학교를 고르는 데 신중한 선택을 했다.
+2|6|moderate|형 ① 온건한, 중도의 ② 적당한 동 완화하다|My doctor recommended moderate exercise.|의사 선생님은 적당한 운동을 권했다.
+2|7|alternative|명 대안, 대체 형 다른, 대신의|Can you suggest an alternative?|대안을 제시해 주시겠어요?
+2|8|associate|동 ① 연관시키다 ② ~와 친구로 지내다 명 동료, 친구|She has been associated with the project.|그녀는 그 프로젝트와 연관되어 있다.
+2|9|previous|형 먼저의, 사전의, 앞선|Who is the previous owner of the car?|이 차의 예전 주인은 누구죠?
+2|10|congress|명 ① 국회, 의회 ② 회의|Congress has approved a bill to raise taxes.|의회는 세금을 올리는 법안을 승인했다.
+2|11|presume|동 ① 추정하다, 가정하다 ② 주제넘게 ~하다|My parents presume I’ve already had lunch.|부모님은 내가 벌써 점심을 먹었다고 생각하신다.
+2|12|disable|동 ① (몸을) 불구로 만들다 ② (기계를) 망가뜨리다|The disease can kill or disable the old.|그 병은 노인들을 사망에 이르게 하거나 불구로 만들 수 있다.
+2|13|contaminate|동 ① 오염시키다 ② 악에 물들게 하다|The oil on your hands can contaminate food.|네 손에 있는 기름이 음식을 오염시킬 수 있다.
+2|14|devise|동 고안하다, 발명하다|Mike is devising interesting games for adults.|마이크는 성인을 위한 재미있는 게임들을 고안 중이다.
+2|15|moist|형 ① 축축한, 습기 있는 ② 촉촉한|The air was moist and heavy.|공기는 축축하고 무거웠다.
+2|16|overhear|동 (우연히) 엿듣다|He overheard a rumor about them.|그는 그들에 관한 소문을 엿들었다.
+2|17|sorrow|명 슬픔, 애도|She felt sorrow at the death of her friend.|그녀는 친구의 죽음에 슬픔을 느꼈다.
+2|18|province|명 ① (행정구역) 지방, 주 ② 분야, 영역|There are many beautiful cities in the province.|그 지방에는 아름다운 도시들이 많다.
+2|19|agony|명 (정신적 ·육체적) 고통|He was in terrible agony after breaking his leg.|그는 다리가 부러지고 나서 극심한 고통을 겪었다.
+2|20|stubborn|형 ① 완고한, 고집 센 ② 다루기 힘든|The lady was too stubborn to admit it.|그 여자는 너무 완고해서 그것을 인정할 수 없었다.
+3|1|jury|명 (집합) 배심원단|The jury found them both guilty.|배심원단은 그들 둘 다 유죄 평결을 내렸다.
+3|2|capacity|명 ① 능력 ② 용량|Does she have the capacity to handle the job?|그녀가 그 일을 처리할 만한 능력이 있나요?
+3|3|nonetheless|부 그럼에도 불구하고|Nonetheless, the man still played an important role.|그럼에도 불구하고 그 남자는 여전히 중요한 역할을 했다.
+3|4|ensure|동 ① 보증하다, 보장하다 ② 확보하다|They cannot ensure James a post.|그들은 제임스에게 일자리를 보장할 수 없다.
+3|5|output|명 ① 생산, 산출 ② (전기의) 출력|The manager wants to increase output from the factory.|매니저는 공장의 생산을 증가시키고 싶어 한다.
+3|6|formula|명 ① [수학] 공식 ② 제조법 ③ 방식, 방법|The product is made using a secret formula.|그 제품은 비밀 제조법을 이용해서 만든다.
+3|7|assume|동 ① 가정하다 ② (역할을) 맡다 ③ ~인 척하다|Let’s assume that she went to the movies yesterday.|그녀가 어제 영화관에 갔다고 가정해 보자.
+3|8|portion|명 ① 부분, 일부 ② 몫, 할당 동 분배하다|Some portions of the land were used for farming.|땅의 일부분들이 농사에 쓰였다.
+3|9|superior|형 ① 우수한, 뛰어난 ② 상급의, 상위의|He was chosen because he was the superior candidate.|그가 뛰어난 후보자였기 때문에 뽑혔다.
+3|10|prohibit|동 ① 금지하다 ② 방해하다|Parking is strictly prohibited in this area.|이 지역에서 주차는 엄격하게 금지된다.
+3|11|conservative|형 보수적인 명 보수주의자|My parents are very conservative in their eating habits.|부모님은 매우 보수적인 식습관을 갖고 있다.
+3|12|procedure|명 절차, 과정, 방법|The procedure will take about 10 days.|그 절차는 약 10일 정도 걸릴 것이다.
+3|13|cosmos|명 ① 우주 ② [식물] 코스모스|The young professor explained the origins of the cosmos.|그 젊은 교수는 우주의 기원에 대해 설명했다.
+3|14|overlook|동 ① 못보고 지나가다 ② 간과하다 ③ (아래에) ~이 내려다보이다|Our balcony overlooks the river.|우리 발코니에서 강이 내려다보인다.
+3|15|bruise|명 멍, 타박상 동 ① 멍들게 하다, 멍들다 ② (마음에) 상처를 주다|The soldier had a few cuts and bruises.|그 군인은 몇 군데 베이고 멍이 들었다.
+3|16|brutal|형 ① 잔인한 ② 무자비한|I’m sure that this was a brutal killing.|나는 이것이 잔인한 살인이었다고 확신한다.
+3|17|machinery|명 ① 기계류 ② 기구, 조직|Do you know how to run this sort of machinery?|이런 종류의 기계류를 어떻게 작동시키는지 아세요?
+3|18|sophisticated|형 ① 정교한 ② 세련된|A more sophisticated approach is required.|더 정교한 접근이 요구된다.
+3|19|reception|명 ① 수령, 받아들이기 ② 환영회, 피로연|Soft drinks will be served during the reception.|피로연 동안 음료수가 제공될 것이다.
+3|20|alert|형 ① 방심하지 않는 ② 기민한|He had trouble staying alert while he was driving.|그는 운전하는 동안 계속 정신을 차리는 데 어려움이 있었다.
+4|1|maintenance|명 ① 유지, 정비 ② 관리 ③ 부양, 지원|The old building needs a lot of maintenance.|그 오래된 건물은 유지 보수가 많이 필요하다.
+4|2|eliminate|동 ① 없애다, 제거하다 ② (경쟁 등에서) 탈락시키다|The company plans to eliminate 100 jobs next year.|그 회사는 내년에 100개의 일자리를 없앨 계획이다.
+4|3|boast|동 ① 자랑하다 ② (자랑거리를) 가지고 있다 명 자랑, 자랑거리|He boasts to us about his new computer.|그는 자신의 새 컴퓨터에 대해 우리에게 자랑한다.
+4|4|finance|명 재정, 금융 동 자금을 공급하다|The shop closed due to lack of finance.|그 매장은 재정 부족으로 문을 닫았다.
+4|5|lodge|동 ① 숙박하다, 머무르게 하다 ② ~을 맡기다|We lodged at the resort.|우리는 그 리조트에서 숙박했다.
+4|6|initial|형 초기의, 최초의 명 첫 글자, 머리글자|His initial popularity soon disappeared.|그의 초기 인기는 곧 사라졌다.
+4|7|atmosphere|명 ① (지구의) 대기, 공기 ② 분위기|The planets have different atmospheres.|행성들은 서로 다른 대기를 갖고 있다.
+4|8|protest|동 ① 항의하다 ② 시위하다 명 ① 항의 ② 시위|The decision was protested by dozens of people.|그 결정은 수십 명의 사람들에 의해 항의를 받았다.
+4|9|constitute|동 ① 구성하다 ② 제정하다, 설립하다|Eleven players constitute a soccer team.|11명의 선수가 하나의 축구팀을 구성한다.
+4|10|prompt|형 ① 즉각적인, 신속한 ② 시간 약속을 지키는 동 촉구하다|The patient needs prompt first aid treatment.|그 환자는 신속한 응급 치료가 필요하다.
+4|11|eclipse|명 ① [천문] (일식·월식의) 식 ② (권위, 인기 등이) 떨어짐|On Monday there will be a total eclipse of the sun.|월요일에 개기 일식이 있을 것이다.
+4|12|cherish|동 ① 소중히 여기다 ② 마음속에 품다|I will always cherish that memory.|나는 항상 그 기억을 소중하게 여길 것이다.
+4|13|legend|명 ① 전설 ② 전설적 인물 ③ (지도·도표 등의) 범례|She has become a legend in this field.|그녀는 이 분야에서 전설이 되었다.
+4|14|pavement|명 ① 포장도로 ② 인도|Do not ride your bike on the pavement.|인도에서 자전거 타지 마세요.
+4|15|customize|동 맞춤 제작하다, 요구에 맞게 변형시키다|The company specializes in customized systems.|그 회사는 고객에 맞춘 시스템이 전문이다.
+4|16|tribute|명 ① 감사의 표시, 찬사 ② (다른 나라에 바치는) 공물|This concert was a tribute to the singer.|이 콘서트는 그 가수에게 바치는 것이었다.
+4|17|solemn|형 엄숙한, 진지한|He spoke in a solemn manner.|그는 엄숙한 태도로 말했다.
+4|18|dine|동 (저녁) 식사를 하다|I’ll be dining alone tonight.|나는 오늘 밤에 혼자 저녁을 먹을 것이다.
+4|19|ally|명 동맹(국), 연합 동 ~와 동맹하다, 연합하다|They have allied with their former enemies.|그들은 예전 적들과 동맹을 맺었다.
+4|20|penalty|명 ① 처벌, 벌금 ② 불이익 ③ 벌칙, 페널티|The hokey player was given a penalty.|그 하키 선수는 벌칙을 받았다.
+5|1|qualify|동 ① 자격을 주다[얻다] ② 시험에 통과하다|Did they qualify to receive financial aid?|그들은 경제 원조를 받을 자격을 얻었나요?
+5|2|faint|형 (빛·소리·냄새 등이) 희미한, 약한 동 기절하다|We heard a faint noise.|우리는 희미한 소음을 들었다.
+5|3|certificate|명 ① 증서 ② 자격증, 학위|She earned a teaching certificate.|그녀는 교사 자격증을 땄다.
+5|4|persist|동 ① 지속하다 ② 고집하다|She persisted in denying that it was her fault.|그녀는 그것이 자신의 잘못이라는 점을 계속 부정했다.
+5|5|modest|형 ① 겸손한 ② 적당한|There has been a modest increase in sales.|판매에서 적당한 증가가 있었다.
+5|6|pinch|동 ① 꼬집다 ② 꽉 죄다 명 꼬집기|Her parents pinched her cheeks.|그녀의 부모님은 그녀의 볼을 꼬집었다.
+5|7|authority|명 ① 권위, 권한 ② 관계 당국 ③ 권위자, 전문가|Local authorities are investigating the accident.|지역 당국이 그 사건을 조사하고 있다.
+5|8|convention|명 ① 집회, 대회 ② 협약 ③ 관습|They went to the annual teachers’ convention.|그들은 연례 교사 집회에 갔다.
+5|9|diminish|동 ① 감소하다 ② (평판 등을) 손상하다|The snow will diminish in the north.|북부 지방에서는 눈이 감소할 것이다.
+5|10|interior|명 ① 내부 ② 내륙 지방 형 내부의, 실내의|The car has a spacious interior.|그 차는 내부가 넓다.
+5|11|prospect|명 ① 전망 ② 가능성|There is no prospect that they will reach an agreement.|그들이 합의에 이를 가능성은 없다.
+5|12|exhale|동 ① 숨을 내쉬다 ② (기체 등을) 내뿜다|You have to inhale deeply and exhale slowly.|당신은 깊게 숨을 들이마시고 천천히 숨을 내쉬어야 한다.
+5|13|complicated|형 복잡한, 어려운, 난해한|The game’s rules are too complicated.|그 경기의 규칙은 너무 복잡하다.
+5|14|ecology|명 ① 생태 환경 ② 생태학|It caused damage to the ecology of the coast.|그것은 해안 생태계에 피해를 주었다.
+5|15|inherit|동 ① 물려받다, 상속하다 ② 유전되다|All his children will inherit a fortune equally.|그의 모든 자녀들은 재산을 똑같이 물려받을 것이다.
+5|16|pedestrian|명 보행자 형 ① 보통의, 평범한 ② 보행자의|The area is open only to pedestrians.|이 지역은 보행자들만이 다닐 수 있다.
+5|17|sentimental|형 ① 감정에 따른 ② 감상적인|The old lady had sentimental ideas about the past.|그 노부인은 과거에 대해 감상적인 생각이 들었다.
+5|18|underline|동 ① 밑줄 긋다 ② 강조하다|The accident underlines our need for better safety.|그 사고는 더 나은 안전에 대한 우리의 필요성을 강조한다.
+5|19|outlook|명 ① 전망 ② 경치 ③ 견해|The political outlook is still uncertain.|정치적인 전망은 아직 분명하지 않다.
+5|20|awaken|동 ① 잠에서 깨다 ② 각성하다, 깨닫다|A loud noise awakened her.|시끄러운 소음이 그녀를 깨웠다.
+6|1|sacrifice|명 ① 희생 ② 제물 동 ① 희생하다, 포기하다 ② 제물을 바치다|The goat was offered as a sacrifice.|염소는 제물로 제공되었다.
+6|2|mature|형 ① 성숙한 ② 숙성된 ③ 만기된|She was mature enough to live on her own.|그녀는 혼자 살 수 있을 만큼 충분히 성숙했다.
+6|3|enforce|동 ① (법 등을) 집행하다, 적용하다 ② ~을 강요하다|The main role of the police is to enforce the law.|경찰의 주된 역할은 법을 집행하는 것이다.
+6|4|session|명 ① 회의 ② 회기 ③ 기간, 시간|A training session will be held soon.|교육 시간이 곧 열릴 것이다.
+6|5|overall|부 전반적으로 형 종합적인, 전체의|The overall winner will be announced in December.|전체 우승자가 12월에 발표될 것이다.
+6|6|regulate|동 ① 규제하다 ② 조절하다|The government regulates foreign trades.|정부는 해외 무역을 규제한다.
+6|7|exceed|동 ① 넘어서다, 초과하다 ② 능가하다|The cost exceeded our estimate.|비용은 우리 견적을 초과했다.
+6|8|automatic|형 ① 자동적인 ② 무의식적인|I think this automatic gate is broken again.|나는 이 자동문이 또 고장 났다고 생각한다.
+6|9|coordinate|동 ① 조정하다 ② 협력하다 ③ 잘 어울리다|We will have to coordinate with that department.|우리는 그 부서와 협력해야 할 것이다.
+6|10|employment|명 ① 고용, 취업 ② 취업률|The law encourages the employment of women.|그 법은 여성들의 고용을 장려한다.
+6|11|protocol|명 ① 의정서 ② 의례, 관습 ③ 통신규약|We need to follow the proper protocols.|우리는 적절한 의례를 따라야 한다.
+6|12|expel|동 ① 추방하다 ② 배출하다|He was expelled from school for bad behavior.|그는 나쁜 행동으로 학교에서 쫓겨났다.
+6|13|adolescence|명 사춘기, 청소년기|She spent most of her adolescence in Busan.|그녀는 청소년기의 대부분을 부산에서 보냈다.
+6|14|cigarette|명 담배, 궐련|My father used to smoke a packet of cigarettes a day.|아버지는 하루에 담배 한 갑씩을 피우시곤 하셨다.
+6|15|indifferent|형 ① 무관심한 ② 평범한, 대수롭지 않은|How can you be so indifferent?|당신은 어떻게 그렇게 무관심할 수 있죠?
+6|16|peer|명 동료 동 응시하다|He was respected by his peers.|그는 동료들로부터 존경을 받았다.
+6|17|sensible|형 ① 분별력 있는 ② 합리적인|The man gave his daughter some sensible advice.|그 남자는 딸에게 현명한 조언을 했다.
+6|18|demolish|동 파괴하다, 부수다|Their cars were demolished in the accident.|그들의 자동차는 사고로 부서졌다.
+6|19|anonymous|형 익명의, 미상의|The threat was made by an anonymous phone call.|그 위협은 익명의 전화로부터 왔다.
+6|20|verbal|형 언어의, 구두의|He gave only verbal instructions.|그는 말로만 지시를 했다.
+7|1|tap|동 가볍게 두드리다 명 ① 가벼운 두드림 ② 수도꼭지|Jen tapped her nose with her finger.|젠은 손가락으로 코를 가볍게 두드렸다.
+7|2|nerve|명 ① 신경 ② 용기|It took a lot of nerve for her to ask him out.|그녀가 그에게 데이트하자고 하는 데 많은 용기가 필요했다.
+7|3|federal|형 ① 연방의 ② 연방 정부의|He was charged with violating federal law.|그는 연방법을 어겨서 기소되었다.
+7|4|administer|동 ① 관리하다 ② 실시하다 ③ (약을) 투여하다|You’ve been hired to administer the fund.|당신은 기금을 관리하려고 채용되었다.
+7|5|phenomenon|명 현상, 사건|This trend is certainly not a new phenomenon.|이 트렌드는 분명 새로운 현상이 아니다.
+7|6|shift|동 바꾸다, 이동하다 명 ① 변화, 전환 ② 교대 근무(조)|The children shifted their positions slightly.|아이들은 각자의 위치를 조금씩 바꿨다.
+7|7|discipline|명 ① 기강, 규율 ② 훈련|There should be tougher discipline in schools.|학교에 좀 더 센 규율이 필요하다.
+7|8|contradict|동 ① 모순되다 ② 부정하다|Recent evidence has contradicted the theory.|최근 증거가 그 이론을 부정했다.
+7|9|remedy|명 ① 요법, 해결책 ② 약 동 ① 치료하다 ② 개선하다|The law provides a legal remedy.|법이 법률적인 해결책을 제시한다.
+7|10|fabulous|형 ① 멋진, 대단한 ② (양·크기가) 엄청난|You look fabulous today!|너 오늘 멋져 보인다!
+7|11|diagram|명 도표, 도식, 도형|This diagram shows how the system operates.|이 도표는 시스템이 어떻게 작동하는지 보여준다.
+7|12|enthusiasm|명 ① 열정 ② 열광|They seem to lack enthusiasm for the work.|그들은 일에 대해 열정이 부족해 보인다.
+7|13|hostile|형 ① 적대적인 ② 적의, 적군의|The small town was hostile to outsiders.|그 작은 도시는 외부인들에게 적대적이었다.
+7|14|plague|명 역병, 전염병 동 괴롭히다|Hundreds of people died of the plague.|수백 명의 사람들이 그 전염병으로 사망했다.
+7|15|ritual|명 의식 절차, 의식 형 의례적인, 의식의|Their meetings became a weekly ritual.|그들의 모임은 주간 의식이 되었다.
+7|16|furnish|동 ① (가구를) 비치하다 ② (물품을) 제공하다|Furnishing a new home can be very expensive.|새 집에 가구를 비치하는 것은 돈이 많이 들 수 있다.
+7|17|viewpoint|명 관점, 견해|Prayer gave them a positive viewpoint.|기도는 그들에게 긍정적인 관점을 주었다.
+7|18|invaluable|형 매우 귀중한|This book is an invaluable resource for humanity.|이 책은 인류에게 귀중한 자산이다.
+7|19|appliance|명 가전제품, 기기|Don’t plug in an electrical appliance with wet hands.|젖은 손으로 전자제품 선을 꽂지 마세요.
+7|20|command|동 ① 명령하다 ② 지휘하다 명 ① 명령 ② 통솔 ③ 능력, 구사력|The ship is under the command of Captain Taylor.|배는 테일러 선장의 통솔 하에 있다.
+8|1|valid|형 ① 유효한 ② 타당한, 근거 있는|He will need a valid passport.|그는 유효한 여권이 필요할 것이다.
+8|2|enterprise|명 ① 기업, 회사 ② 사업|This is a state-owned enterprise.|이것은 국가 소유의 기업이다.
+8|3|attorney|명 변호사|She finished law school and became an attorney.|그녀는 로스쿨을 졸업하고 변호사가 되었다.
+8|4|quote|동 ① 인용하다 ② 견적하다|How much did they quote for the replacement work?|그들은 교체 작업 견적을 얼마 냈나요?
+8|5|wage|명 임금, 급여 동 (전쟁·토론 등을) 하다|The union demanded a five percent wage increase.|노조는 5퍼센트의 임금 인상을 요구했다.
+8|6|potential|형 잠재적인, 가능성 있는 명 잠재성|The disease is a potential killer.|그 병은 잠재적인 살인자이다.
+8|7|comment|명 ① 말, 발언 ② 의견, 논평 동 언급하다|Did he make any comment about us?|그가 우리들에 대해 어떤 말을 했나요?
+8|8|distinct|형 ① 뚜렷한 ② 독특한 ③ 다른|There are five distinct categories.|다섯 개의 뚜렷한 카테고리가 있다.
+8|9|reputation|명 명성, 평판|You did not have a good reputation at that time.|당신은 그때 좋은 평판을 얻지 못했다.
+8|10|skeptical|형 회의적인, 의심하는|I’m very skeptical about the results of the survey.|나는 설문조사의 결과에 대해 매우 회의적이다.
+8|11|cruise|명 ① 크루즈, 유람선 ② 순항|We dreamed of cruising the Mediterranean.|우리는 지중해 항해를 꿈꾸었다.
+8|12|erupt|동 ① (화산 등이) 폭발하다, 분출하다 ② (감정이) 복받쳐 나오다|Violence erupted in the city last night.|어젯밤에 이 도시에서 폭력 사태가 터졌다.
+8|13|hospitality|명 ① 환대, 환영 ② 대접, 접대|The local people showed them great hospitality.|그 지역 사람들은 그들에게 극진한 환대를 했다.
+8|14|preview|명 ① 사전 검토 ② 시사회, 시연|Members got a chance to preview the new show.|회원들은 새로운 쇼를 미리 볼 기회를 얻었다.
+8|15|ridiculous|형 말도 안 되는, 우스운|It was a ridiculous suggestion.|그것은 말도 안 되는 제안이었다.
+8|16|volcano|명 화산|The volcano last erupted 80 years ago.|그 화산은 마지막으로 80년 전에 분출했다.
+8|17|gorgeous|형 ① 호화로운 ② 매우 매력적인|His hair style looks gorgeous as usual.|그의 머리 스타일은 평소처럼 멋져 보인다.
+8|18|reform|명 개혁, 개선, 쇄신 동 개혁하다, 쇄신하다|The laws need to be reformed.|그 법은 쇄신되어야 한다.
+8|19|peculiar|형 ① 특이한 ② 특유한|The dog’s peculiar behavior worried them.|그 개의 특이한 행동은 그들을 걱정시켰다.
+8|20|controversy|명 논란, 논쟁|The election ended in controversy.|선거는 논쟁으로 끝이 났다.
+9|1|absorb|동 ① 흡수하다, 빨아들이다 ② 열중하게 하다|The walls are made of a material that absorbs sound.|벽은 소리를 흡수하는 자재로 만들어졌다.
+9|2|vast|형 ① 광대한 ② 거대한 ③ 막대한, 방대한|The man ate a vast amount of food.|그 남자는 방대한 양의 음식을 먹었다.
+9|3|tendency|명 ① 경향, 추세 ② 성향, 버릇, 체질|There is a tendency for unemployment to rise in the|summer. 여름에 실업률이 올라가는 경향이 있다.
+9|4|fierce|형 ① 격렬한, 맹렬한 ② 사나운, 험악한|The plan will face fierce opposition from them.|그 계획은 그들로부터 맹렬한 반대에 직면할 것이다.
+9|5|ethic|명 ① 윤리, 도덕 ② 가치 체계|The company was known for its poor business ethics.|그 회사는 형편없는 기업 윤리로 유명했다.
+9|6|relevant|형 관련 있는, 적절한, 연관된|For further information, please refer to the relevant|brochure. 더 알고 싶다면 관련 안내 책자를 참고하세요.
+9|7|commit|동 ① 저지르다, 범하다 ② 위임하다 ③ 전념하다, 헌신하다|The study shows what makes people commit crimes.|그 연구는 무엇 때문에 사람들이 범죄를 저지르는지 보여 준다.
+9|8|cope|동 ① 대처하다 ② 맞서다, 겨루다|Young people especially find it difficult to cope with it.|젊은 사람들이 특히 그것에 대처하는 데 어려워한다.
+9|9|visual|형 시각의, 눈에 보이는|Television news brings us visual images.|텔레비전 뉴스는 우리에게 시각적인 이미지를 제공한다.
+9|10|satire|명 풍자|The movie is a political satire.|그 영화는 정치적인 풍자이다.
+9|11|daydream|명 공상, 백일몽 동 공상에 잠기다|Would you stop daydreaming and get back to work?|공상에 잠기는 거 그만두고 일하러 갈래?
+9|12|await|동 기다리다, 기대하다|They are awaiting the birth of their child.|그들은 아이의 탄생을 기다리고 있다.
+9|13|exotic|형 ① 이국적인, 이국풍의 ② 색다른|The room was full of exotic birds.|그 방은 이국적인 새들로 가득했다.
+9|14|handicap|명 ① (신체) 장애 ② 불리한 조건 동 불리하게 만들다|Not having a car was quite a handicap.|차가 없다는 것이 꽤나 불리한 조건이었다.
+9|15|resolve|동 ① 해결하다 ② 결심하다, 결정하다 ③ 분해하다|The couple resolved their differences.|그 커플은 그들의 차이점을 해결했다.
+9|16|privilege|명 특권, 특혜 동 특혜를 주다|The prince lived a life of wealth and privilege.|그 왕자는 부와 특권을 누리는 삶을 살았다.
+9|17|resemble|동 ~와 닮다, 유사하다|She strongly resembles her mother.|그녀는 엄마를 많이 닮았다.
+9|18|astronomy|명 천문학|I’ve had an interest in astronomy.|나는 천문학에 관심이 있었다.
+9|19|gloomy|형 ① 우울한 ② 어두운|He became very gloomy and depressed.|그는 매우 우울하고 의기소침해졌다.
+9|20|distribute|동 ① 분배하다 ② 유통시키다 ③ 살포하다|The products will be distributed free in the village.|제품들이 그 마을에 무료로 분배될 것이다.
+10|1|abstract|형 추상적인 명 발췌, 요약 동 추출하다|Your idea is rather vague and abstract.|당신의 생각은 다소 모호하고 추상적이다.
+10|2|carriage|명 ① 마차 ② 유모차 ③ (철도의) 객차|The man rode to the city in carriages.|그 남자는 마차를 타고 도시로 갔다.
+10|3|urgent|형 긴급한, 급박한|He has come to deliver an urgent message.|그는 긴급 메시지를 전하러 왔다.
+10|4|ministry|명 ① (집합적) 성직자, 목사 ② (정부의) 부서|She was moved to the Ministry of Education.|그녀는 교육부로 옮겼다.
+10|5|burden|명 ① 부담 ② 짐, 화물 동 부담을 안기다|They are willing to share the burden of the work.|그들은 그 일의 부담을 기꺼이 나눌 것이다.
+10|6|domestic|형 ① 국내의 ② 가정의 ③ (사람에게) 길들여진|The domestic economy showed signs of recovery.|국내 경제는 회복의 조짐을 보였다.
+10|7|cosmetic|명 화장품 형 ① 겉치레의 ② 성형의|Nuts oil is sometimes used in cosmetics.|견과류 기름은 때때로 화장품에 쓰인다.
+10|8|trend|명 ① 추세, 경향 ② 유행|A new trend is happening in South America.|새로운 유행이 남아메리카에서 일어나고 있다.
+10|9|companion|명 ① 친구, 동료 ② 동반자|He is one of my travelling companions.|그는 내 여행 동반자 중 한 명이다.
+10|10|dreadful|형 ① 매우 무서운 ② 지독한, 불쾌한|The food was bad and the service was dreadful.|음식은 별로였고 서비스도 끔찍했다.
+10|11|geography|명 ① 지리학 ② 지형|She hated geography class at school.|그녀는 학교에서 지리학 수업을 싫어했다.
+10|12|corporate|형 ① 기업의 ② 법인의|They tried to change the corporate structure.|그들은 기업 구조를 바꾸려고 애썼다.
+10|13|deposit|동 ① 퇴적[침전]시키다 ② 예금하다, 맡기다 ③ 놓다, 두다|I paid a $500 deposit.|나는 500달러의 보증금을 지불했다.
+10|14|famine|명 굶주림, 기아|Millions were killed by war, drought and famine.|수백만 명의 사람들은 전쟁, 가뭄, 기아로 사망했다.
+10|15|prose|명 산문|He was criticized for his old-fashioned prose style.|그는 구식 산문 스타일로 비난을 받았다.
+10|16|edible|형 먹을 수 있는, 식용의|The leaves of the plant are edible.|그 식물의 잎은 먹을 수 있다.
+10|17|duration|명 지속 기간|The duration of the film is 90 minutes.|그 영화의 상영 시간은 90분이다.
+10|18|bizarre|형 ① 기괴한 ② 특이한|James shocked us with his bizarre behavior.|제임스는 특이한 행동으로 우리를 놀라게 했다.
+10|19|bait|명 미끼, 먹이|They put some bait in the trap to catch the rats.|그들은 쥐를 잡기 위해 덫에 미끼를 좀 놓아두었다.
+10|20|foundation|명 ① 기초, 토대 ② 재단, 사업단 ③ 창설|We established a foundation to help patients.|우리는 환자들을 돕기 위한 재단을 설립했다.
+11|1|barrel|명 ① 통 ② 배럴, 한 통의 양|The price of oil is 25 dollars a barrel.|유가는 배럴당 25달러이다.
+11|2|emerge|동 ① 나타나다, 떠오르다 ② 알려지다|Several possible candidates have emerged.|몇몇 가능성 있는 후보자들이 나타났다.
+11|3|accuse|동 ① 고소[고발]하다 ② 비난하다|He was accused of robbery.|그는 강도 혐의로 고발되었다.
+11|4|nuisance|명 골칫거리, 성가신 사람[것]|She was a terrible nuisance.|그녀는 심한 골칫거리였다.
+11|5|descend|동 ① 내려오다[가다] ② 전해지다|Please wait for the elevator to descend.|엘리베이터가 내려오기를 기다리세요.
+11|6|widespread|형 널리 퍼진, 광범위한|The news of his escape was widespread.|그의 탈출 소식이 널리 퍼졌다.
+11|7|comparison|명 ① 비교 ② 비유|Direct comparison between them is impossible.|그것들 사이의 직접적인 비교는 불가능하다.
+11|8|reveal|동 ① 밝히다, 드러내다 ② 보여주다|They revealed the plans for the new building.|그들은 새 건물의 도면을 드러냈다.
+11|9|crucial|형 ① 결정적인 ② 중대한|Henry played a crucial role in finding her.|헨리는 그녀를 찾는 데 결정적인 역할을 했다.
+11|10|rod|명 ① 막대기 ② 회초리, 매|Spare the rod and spoil the child.|매를 아끼면 아이를 버린다.
+11|11|plaster|명 ① 회반죽, 플라스터 ② 반창고 ③ 깁스|The plaster on the walls was cracked.|벽에 붙어 있는 회반죽이 금이 갔다.
+11|12|blink|동 (눈 ·불빛 등이) 깜빡이다 명 깜빡임|Neon signs were blinking outside.|밖에 네온사인이 깜빡이고 있었다.
+11|13|era|명 시대, 시절|Her retirement marked the end of an era.|그녀의 은퇴는 한 시대의 종식을 보여 주었다.
+11|14|injure|동 ① 부상을 입히다 ② (감정·명성 등을) 해치다|No one was seriously injured.|아무도 심각하게 부상을 입지 않았다.
+11|15|legacy|명 유산, 유물|Her grandmother left her a small legacy.|할머니는 그녀에게 작은 유산을 남겨 주었다.
+11|16|nurture|동 ① 키우다, 양육하다 ② 교육하다|I wanted to stay at home and nurture my children.|나는 집에 머물며 아이들을 키우길 원했다.
+11|17|premature|형 ① 너무 이른, 시기상조의 ② 조산의|Their criticisms seem premature.|그들의 비판은 시기상조 같다.
+11|18|snore|동 코를 골다 명 코 고는 소리|Sometimes my father snores so loudly.|때때로 아버지는 너무 크게 코를 고신다.
+11|19|humanity|명 ① 인류 ② 인간성 ③ 인간애|This is a pretty dark side of humanity.|이것은 인간성의 꽤나 어두운 면이다.
+11|20|enlarge|동 확대하다, 확장하다|Reading is a good way to enlarge your vocabulary.|독서는 어휘력을 확장시키는 좋은 방법이다.
+12|1|grease|명 ① (녹은) 기름, 지방 ② 윤활유 동 기름칠하다|The chef greased the pan before cooking.|요리사는 요리 전에 팬에 기름칠을 했다.
+12|2|bond|명 ① 유대 ② 채권 ③ 속박 동 접합하다|We will try to strengthen our bonds.|우리는 유대 관계를 강화하려고 할 것이다.
+12|3|dare|동 ① 감히 ~하다 ② 남에게 ~하라고 부추기다|They didn’t dare to complain.|그들은 감히 불평하지 않았다.
+12|4|outcome|명 결과, 성과|He is still awaiting the final outcome.|그는 아직도 최종 결과를 기다리고 있다.
+12|5|forbid|동 금지하다 (forbid - forbade - forbidden)|You are forbidden from leaving the country.|당신은 출국 금지이다.
+12|6|apparent|형 ① 명백한 ② 외관상의, 표면상의|What is the apparent cause of the accident?|그 사고의 명백한 이유는 무엇인가?
+12|7|conduct|동 ① 행동하다 ② 수행하다 ③ 인도하다 명 행위, 처신|The interview was conducted by telephone.|인터뷰는 전화로 이뤄졌다.
+12|8|revenge|명 복수, 앙갚음 동 복수하다|They are seeking revenge for their defeat.|그들은 패배에 대해 복수를 노리고 있다.
+12|9|curriculum|명 교육 과정, 커리큘럼 복 curricula, curriculums|Spanish is no longer in the curriculum.|스페인어는 더 이상 교육 과정에 없다.
+12|10|rot|동 썩다, 부패하다 명 부패|The apples were left to rot.|사과들을 썩게 내버려두었다.
+12|11|straightforward|형 ① 곧장 나아가는 ② 간단한 ③ 솔직한|The teacher was very straightforward with his students.|선생님은 학생들에게 아주 솔직했다.
+12|12|brisk|형 ① 활발한, 기운찬 ② (바람 등이) 상쾌한 ③ 빠른, 분주한|The girl answered the phone in a brisk voice.|소녀는 활발한 목소리로 전화를 받았다.
+12|13|equality|명 평등, 동등|The organization has been trying to achieve basic|
+12|14|herd|명 무리, 집단, 군중|He kept a herd of cattle on a ranch.|그는 목장에서 한 무리의 소를 키웠다.
+12|15|flatter|동 ① 아첨하다 ② 돋보이게 하다|I knew you were only flattering me.|나는 당신이 아첨하고 있을 뿐이라는 걸 알았다.
+12|16|lease|명 임대차 계약 동 ① 임대하다 ② 빌려주다|The apartment is leased to a couple.|그 아파트는 한 커플에게 빌려 준 상태이다.
+12|17|obligation|명 (법적·윤리적) 의무|He felt a certain obligation towards her.|그는 그녀에게 어떤 의무를 느꼈다.
+12|18|prevail|동 ① 우세하다, 지배적이다 ② 능가하다 ③ 성공하다|The law still prevails in some states.|그 법은 몇몇 주에서 아직 지배적이다.
+12|19|sin|명 (종교적) 죄악 동 죄를 짓다|The man had committed a sin and confessed it.|남자는 죄를 지었고 그것을 고백했다.
+12|20|sob|동 ① 흐느끼며 울다 ② 흐느끼며 말하다|We could hear him sobbing.|우리는 그가 흐느끼며 우는 것을 들을 수 있었다.
+13|1|holy|형 신성한, 거룩한|He was regarded as a holy man.|그는 신성한 사람으로 여겨졌다.
+13|2|chamber|명 ① 방 ② 회의장|Meetings are held in the council chamber.|미팅은 의회 회의장에서 열린다.
+13|3|perspective|명 ① 견해, 관점 ② 전망, 가망 ③ 원근법|The movie deals with a woman’s perspective.|그 영화는 여성의 관점을 다루고 있다.
+13|4|genuine|형 ① 진짜의 ② 진실된|It was a genuine 19th century chair.|그것은 진짜로 19세기 의자였다.
+13|5|infrastructure|명 ① 기반 시설 ② 사회 간접 자본|The country’s infrastructure is the best in the world.|그 나라의 사회 간접 자본은 세계에서 최고이다.
+13|6|excess|명 ① 초과, 과잉 ② 지나침, 무절제 ③ 초과량, 차액|The store has an excess of stock.|상점은 재고 과잉의 상태이다.
+13|7|soothe|동 ① 완화하다, 덜다 ② 안심시키다|The medicine can soothe the pain.|약이 통증을 덜어줄 수 있다.
+13|8|conference|명 회의, 회담|He is attending a conference this coming Friday.|그는 돌아오는 이번 금요일에 회의에 참석할 것이다.
+13|9|primitive|형 ① 원시의, 미개한 ② 원래의, 근본의|It is a remote and primitive cottage.|그곳은 외딴 곳에 있는 원시적인 시골집이다.
+13|10|curse|명 ① 저주 ② 욕설 동 ① 저주하다 ② 욕하다, 악담하다|Someone put a curse on the house.|누군가 그 집에 저주를 했다.
+13|11|rob|동 빼앗다, 강탈하다|Danny was robbed of his watch.|대니는 그의 시계를 빼앗겼다.
+13|12|scenario|명 ① (영화·연극 등의) 대본, 시나리오 ② (사건의) 예상된 전개|She thought of all the possible scenarios.|그녀는 모든 가능한 시나리오를 생각했다.
+13|13|applaud|동 ① 박수를 보내다 ② 칭찬하다|We applaud them for their act of bravery.|우리는 그들의 용기 있는 행동에 박수를 보낸다.
+13|14|bureau|명 ① (정부의) 국, 부 ② 안내소, 접수처 ③ (신문사 등의) 지국|His uncle works for the Federal Bureau of Investigation.|그의 삼촌은 FBI(연방수사국)에서 일한다.
+13|15|enroll|동 ① (사람을) 명단에 기재하다 ② 입학하다, 입대하다|The man enrolled twelve volunteers for the research.|그 남자는 연구를 위해 12명의 지원자를 등록했다.
+13|16|hazard|명 위험 동 과감하게 ~을 해보다|Have you reported this hazard to your boss?|당신의 상사에게 이 위험을 보고했나요?
+13|17|leak|동 ① (액체·기체 등이) 새다 ② (비밀 등을) 누설하다|Gas is leaking from that pipe.|저 파이프에서 가스가 새고 있다.
+13|18|odor|명 냄새, 악취|This cheese has a strong odor.|이 치즈는 강한 악취가 난다.
+13|19|significant|형 ① 중요한 ② 의미심장한 ③ 상당한|She earned a significant amount of money.|그녀는 상당한 양의 돈을 벌었다.
+13|20|slang|명 ① 속어 ② 은어|Sometimes my elder brother uses slang on purpose.|때때로 우리 오빠는 일부러 속어를 사용한다.
+14|1|identical|형 똑같은, 동일한|All the plants were grown under identical conditions.|모든 식물들이 동일한 조건 하에서 재배되었다.
+14|2|occupy|동 ① 차지하다, 점유하다 ② 거주하다|Several seats on the bus were occupied.|버스의 몇 개 좌석에 사람들이 앉았다.
+14|3|budget|명 예산 동 예산을 짜다|There will be no increase in the education budget.|교육 예산에 증액은 없을 것이다.
+14|4|impose|동 ① (세금·의무·형벌 등을) 부과하다 ② 강요하다|High taxes have been imposed on cigarettes.|높은 세금이 담배에 부과되었다.
+14|5|logic|명 ① 논리 ② 논리학|There’s no logic in what he says.|그가 말하는 것에는 논리가 없다.
+14|6|weave|동 ① (실로) 짜다, 엮다 ② (이야기 등을) 만들다|The old ladies spent some time weaving.|노부인들은 옷감을 짜면서 시간을 좀 보냈다.
+14|7|inspect|동 ① 조사하다, 점검하다 ② 검사하다, 시찰하다|Engineers will inspect the machine carefully.|기술자들이 그 기계를 주의 깊게 점검할 것이다.
+14|8|orbit|명 ① (공전) 궤도 ② 세력권 동 궤도를 돌다|The satellites orbit at different heights.|인공위성들은 다른 높이에서 궤도를 돈다.
+14|9|confess|동 ① 고백하다, 자백하다 ② 인정하다|Eventually he confessed to the police.|결국 그는 경찰에 자백했다.
+14|10|superb|형 훌륭한, 최고의|The resort offers superb views of the ocean.|그 리조트는 훌륭한 바다 전망을 제공한다.
+14|11|equate|동 ① 동일시하다 ② ~와 일치하다|We shouldn’t equate those two things.|우리는 저 두 가지를 동일시해서는 안 된다.
+14|12|specify|동 ① 명기하다 ② 구체화하다|You must specify the date when you were born.|당신은 태어난 날짜를 명기해야 한다.
+14|13|publication|명 ① 출판, 발행 ② 출판물|She became famous after the publication of her novel.|그녀는 자신의 소설이 출판된 후 유명해졌다.
+14|14|habitual|형 ① 습관적인 ② 상습적인|The lawyer was a habitual smoker.|그 변호사는 상습적인 흡연자였다.
+14|15|endure|동 ① 참다, 견디다 ② 지속하다|He had to endure an eight-hour delay.|그는 8시간의 지연을 견뎌야 했다.
+14|16|splendid|형 ① 화려한 ② 훌륭한 ③ 멋진|They had a splendid holiday.|그들은 멋진 휴가를 보냈다.
+14|17|imprison|동 투옥하다, 구속하다|The politician was arrested and imprisoned.|그 정치가는 체포되어 구속되었다.
+14|18|refuge|명 ① 피난, 보호 ② 피난처, 도피처|These people are seeking refuge from the storm.|이 사람들은 폭풍으로부터 피난처를 찾고 있다.
+14|19|sparkle|동 ① 불꽃이 튀기다 ② 반짝거리다 ③ 활기를 띠다|His eyes sparkled with pride.|그의 눈은 자신감으로 반짝거렸다.
+14|20|harsh|형 ① 가혹한 ② 거친 ③ 강경한|They have to face the harsh realities of this situation.|그들은 이런 상황의 가혹한 현실에 직면해야 한다.
+15|1|justice|명 ① 정의 ② 사법 ③ 재판|He saw no justice in the court’s decision.|그는 법원의 판결에서 정의를 보지 못했다.
+15|2|accommodate|동 ① 수용하다 ② 적응시키다 ③ (숙박처를) 제공하다|The hotel can accommodate 200 guests.|그 호텔은 200명의 손님을 수용할 수 있다.
+15|3|liberal|형 ① 진보적인 ② 자유주의의 ③ 후하게 베푸는 명 진보주의자|His writings are based on liberal thinking.|그의 글들은 진보적인 사고에 바탕을 둔다.
+15|4|circumstance|명 상황, 환경, 사정|The circumstances of this case are unusual.|이 사건의 상황은 특이하다.
+15|5|shallow|형 ① 얕은 ② 얄팍한, 피상적인|They moved to the shallow part of the pool.|그들은 수영장의 얕은 쪽으로 이동했다.
+15|6|analogy|명 ① 유사 ② 비유 ③ 유추|However, I do agree with this analogy.|그러나 나는 이 비유에 정말로 동의한다.
+15|7|relief|명 ① 안도 ② 구원, 구조 ③ 완화|She felt such a sense of relief.|그녀는 꽤나 안도감이 들었다.
+15|8|supernatural|형 초자연의, 불가사의한|The man is said to have supernatural powers.|그 남자는 초자연적인 힘이 있다고 한다.
+15|9|confidence|명 ① 자신감, 확신 ② 신용, 신뢰 ③ 비밀|She should have more confidence in her abilities.|그녀는 자신의 능력에 더 자신감을 가져야 한다.
+15|10|stable|형 ① 안정된 ② 지속적인 명 마구간|The doctor said he was in a stable condition.|의사는 그가 안정된 상태라고 말했다.
+15|11|executive|명 ① 행정부, 집행부 ② 경영진 형 ① 경영의 ② 행정부의|This will be decided by the company’s top executives.|이것은 회사 최고 경영진에 의해 결정될 것이다.
+15|12|spite|명 ① 원한 ② 악의, 심술|The candidate was motivated by political spite.|후보자는 정치적인 원한에 의해 자극을 받았다.
+15|13|approve|동 ① 승인하다, 허가하다 ② ~을 좋다고 인정하다|She doesn’t approve of children wearing make-up.|그녀는 아이들이 화장을 하는 것을 허가하지 않는다.
+15|14|celebrity|명 유명인사, 연예인|There were so many celebrities at the party.|파티에 너무나 많은 유명인사들이 있었다.
+15|15|emit|동 ① (빛·에너지 등을) 방출하다 ② (소리를) 내다|The chimney emitted thick black smoke.|굴뚝은 자욱하고 시커먼 연기를 방출했다.
+15|16|handy|형 ① 유용한, 편리한 ② 가까이에 있는 ③ 손재주가 있는|The book is handy for quick reference.|그 책은 급하게 찾아볼 때 편리하다.
+15|17|irritate|동 ① 짜증나게 하다 ② (피부에) 염증을 일으키다|His arrogance really irritates many people.|그의 오만함은 정말로 많은 사람들을 짜증나게 한다.
+15|18|outbreak|명 ① (전쟁·질병 등의) 발발 ② (감정 등의) 폭발|They are afraid of the outbreak of war.|그들은 전쟁의 발발을 두려워한다.
+15|19|regardless|부 ~에 상관없이 (of ~)|This job is open to all regardless of experience.|이 일은 경력에 상관없이 모두에게 열려 있다.
+15|20|speculate|동 ① 추측하다 ② 심사숙고하다 ③ 투기하다|The detective speculates that this is deliberate.|탐정은 이것이 고의적이라고 추측한다.
+16|1|neglect|동 ① 무시하다 ② 소홀히 하다 명 ① 무시 ② 태만|The man often neglects his health.|그 남자는 자주 자신의 건강을 소홀히 한다.
+16|2|temper|명 ① 기질, 성격 ② 화, 분노 동 완화시키다|Tim has not yet learned how to control his temper.|팀은 자신의 화를 조절하는 법을 아직 배우지 못했다.
+16|3|mere|형 ① 단순한 ② 단지 ~에 불과한|What she said was a mere opinion.|그녀가 한 말은 단지 의견일 뿐이었다.
+16|4|affair|명 ① 문제, 일 ② 사건 ③ 행사|I don’t know much about your private affairs.|나는 당신의 사적인 문제들을 잘 모른다.
+16|5|vital|형 ① 중요한, 필수적인 ② 생명에 필요한 ③ 활기 있는|Exercise keeps you young and vital.|운동은 당신을 젊고 활기 있게 해 준다.
+16|6|collapse|동 ① 붕괴하다, 무너지다 ② 망하다 명 ① 붕괴 ② 실패|The civilization collapsed for many reasons.|그 문명은 여러 가지 이유 때문에 무너졌다.
+16|7|somewhat|부 다소, 약간|The situation has improved somewhat.|상황이 약간 개선되었다.
+16|8|criticize|동 ① 비난하다 ② 비판[비평]하다|Her boss criticized her for her work habits.|그녀의 상사는 그녀의 일하는 습관을 비난했다.
+16|9|stain|명 ① 얼룩, 오염 ② 오점 동 얼룩을 남기다, 더럽히다|His coat had become stained with oil.|그의 코트는 기름으로 얼룩졌다.
+16|10|split|동 ① 쪼개다 ② 나누다 ③ 분열시키다 (split - split - split)|He split the bread and gave me half.|그가 빵을 쪼개서 절반을 내게 주었다.
+16|11|existence|명 ① 존재, 실재 ② 생활, 생계|Some of them began to doubt the existence of God.|그들 중 일부는 신의 존재에 대해 의심을 품기 시작했다.
+16|12|contribute|동 ① 기부하다 ② 기여하다 ③ (저작물 등을) 기고하다|Jake did not contribute to the project.|제이크는 그 프로젝트에 기여하지 않았다.
+16|13|chronic|형 ① 만성의 ② 자주 발생하는|They suffer from a chronic shortage of food.|그들은 만성적인 식량 부족으로 고통 받는다.
+16|14|grieve|동 ① 슬퍼하다 ② 애도하다|He was grieving the death of his grandmother.|그는 자신의 할머니의 죽음을 슬퍼하고 있었다.
+16|15|elaborate|형 정교한, 공들인 동 ① 공들여 만들다 ② 자세히 설명하다|We made elaborate preparations for our wedding.|우리는 공들여서 결혼식 준비를 했다.
+16|16|invade|동 ① (국가를) 침략하다 ② (권리 등을) 침해하다|The island was invaded during the war.|전쟁 동안 그 섬은 침략을 받았다.
+16|17|outdated|형 시대에 뒤떨어진, 구식의|This computer program is outdated.|이 컴퓨터 프로그램은 구식이다.
+16|18|stimulate|동 ① 자극하다 ② 고무시키다|He sometimes tends to stimulate my nerves.|그는 때때로 나의 신경을 자극하는 경향이 있다.
+16|19|innate|형 타고난, 선천적인|The young singer has an innate sense of rhythm.|그 젊은 가수는 타고난 리듬 감각이 있다.
+16|20|territory|명 ① 지역, 영토 ② 영역, 분야|Those mountains belong to the Chinese territory.|저 산들은 중국 영토에 속한다.
+17|1|bulk|명 ① 크기, 용적 ② 대량 ③ 대부분|She bought paper and pens in bulk.|그녀는 종이와 펜을 대량으로 샀다.
+17|2|ethnic|형 인종의, 민족의|This country has a variety of ethnic groups.|이 나라는 다양한 인종 집단이 있다.
+17|3|burst|동 ① 파열하다 ② 터뜨리다 (burst - burst - burst)|He burst the little boy’s balloon.|그는 어린 소년의 풍선을 터뜨렸다.
+17|4|immediate|형 ① 즉각적인 ② 가까이 있는 ③ 직접적인|Our government must take immediate action.|우리 정부는 즉각적인 조치를 취해야 한다.
+17|5|acid|명 [화학] 산, 산성물질 형 ① 산성의 ② 신맛이 나는 ③ 신랄한|Vinegar is an acid.|식초는 산이다.
+17|6|obtain|동 얻다, 취득하다, 획득하다|The information may be difficult to obtain.|그 정보는 얻기가 어려울지도 모른다.
+17|7|steady|형 ① 꾸준한 ② 고정된 ③ 안정된|My brother finally had a steady job.|우리 형은 마침내 안정된 일자리를 가졌다.
+17|8|confirm|동 ① 확인하다 ② 공식화하다 ③ 승인하다|The award confirmed her status as a great singer.|그 상은 훌륭한 가수라는 그녀의 지위를 확인시켰다.
+17|9|expenditure|명 ① 지출, 소비 ② 비용|The energy expenditure was significant.|에너지 소비는 상당했다.
+17|10|drag|동 끌다, 끌어당기다|She dragged her suitcase down the path.|그녀는 길에서 여행 가방을 끌었다.
+17|11|chronicle|명 연대기 동 사건 순으로 싣다|His novel shows the chronicles of that time.|그의 소설은 그 시대의 연대기를 보여 준다.
+17|12|cooperate|동 협력하다, 협동하다|The child refused to cooperate with his friends.|그 아이는 친구들과 협력하기를 거부했다.
+17|13|therapy|명 (병에 대한) 치료, 요법|Joining a soccer club can be a therapy for loneliness.|축구 동아리에 가입하는 것이 외로움에 대한 치료가 될 수 있다.
+17|14|dwell|동 거주하다, 살다 (dwell - dwelt - dwelt)|Bats dwell in a cave.|박쥐는 동굴에서 산다.
+17|15|glance|동 ① 흘끗 보다 ② 대충 훑어보다 명 흘끗 봄|He sat quietly, glancing through a magazine.|그는 조용히 앉아서 잡지를 훑어보고 있었다.
+17|16|instinct|명 ① 본능 ② 타고난 재능 ③ 직감|Mike knew by instinct what to say.|마이크는 본능적으로 뭐라고 말해야 할지 알았다.
+17|17|statistic|명 ① 통계 수치 ② 통계 자료|This is a new statistic on household expenditure.|이것은 가계 지출에 관한 새로운 통계 수치이다.
+17|18|overdue|형 ① 연체된 ② (기차 등이) 연착되는 ③ 이미 늦어진|I reminded her that the rent was overdue.|나는 그녀에게 집세가 연체되었다는 것을 상기시켰다.
+17|19|resent|동 분개하다|The player resented being dropped from the team.|그 선수는 팀에서 탈락된 것을 분개했다.
+17|20|stun|동 ① 놀라게 하다 ② 기절시키다|The news stunned all of them.|그 소식은 그들 모두를 놀라게 했다.
+18|1|panel|명 ① 위원단, 패널 ② 판자 ③ 틀|The show features a panel of famous chefs.|그 프로그램은 유명한 요리사 패널들이 특색을 이룬다.
+18|2|scrape|동 문지르다, 긁어내다 명 ① 문대는 소리 ② 긁힌 자국|All of us scraped blue paint off the wall.|우리 모두는 벽에 파란색 페인트를 긁어냈다.
+18|3|inherent|형 타고난, 고유의|There are inherent risks in every sport.|모든 스포츠에는 고유한 위험들이 있다.
+18|4|enhance|동 강화하다, 향상시키다|We can enhance the flavor of the dish.|우리는 요리의 맛을 향상시킬 수 있다.
+18|5|cite|동 ① 인용하다, 예를 들다 ② 소환하다|He cited the three writers in his essay.|그는 에세이에서 3명의 작가들을 인용했다.
+18|6|stiff|형 ① 뻣뻣한, 경직된 ② 거센, 격렬한|Melissa was suffering from a stiff neck.|멜리사는 목이 뻣뻣해서 고생하고 있었다.
+18|7|evaluate|동 ① 평가하다 ② 견적하다|The performance of each employee is evaluated every|year. 매년 각 직원들의 실적이 평가된다.
+18|8|conscience|명 양심, 도덕심|It is a matter of individual conscience.|그것은 개인 양심의 문제이다.
+18|9|dramatic|형 ① 극적인 ② 인상적인 ③ 연극의|There was a dramatic increase in tourism.|관광 분야에서 극적인 증가가 있었다.
+18|10|extensive|형 ① 광범위한, 대규모의 ② 막대한, 상당한|The flood caused extensive damage to the village.|홍수는 그 마을에 대규모의 피해를 초래했다.
+18|11|install|동 ① (장비 등을) 설치하다, 장착하다 ② 임명하다, 취임시키다|New locks were installed on all the doors.|새 자물쇠가 모든 문에 장착되었다.
+18|12|stem|명 (식물의) 줄기 동 ~에서 일어나다, 생기다|Many of his problems stem from his family.|그의 많은 문제들은 가족으로부터 생긴다.
+18|13|destruction|명 ① 파괴 ② 멸망 ③ (문서 등의) 파기|The sculpture was saved from destruction.|그 조각상은 파괴로부터 구해졌다.
+18|14|compact|형 ① 소형의 ② 꽉 찬, 조밀한|Her car is compact but very comfortable.|그녀의 차는 소형이지만 매우 편안하다.
+18|15|durable|형 내구성 있는, 튼튼한|The device has to be made of durable materials.|그 장치는 내구성 있는 자재로 만들어져야 한다.
+18|16|gene|명 유전자|The scientists identified a defective gene.|과학자들은 결함 있는 유전자를 식별해냈다.
+18|17|overtake|동 ① 따라잡다, 추월하다 ② ~에게 불시에 닥치다|He overtook the other runners easily.|그는 쉽게 다른 주자들을 따라잡았다.
+18|18|reservoir|명 ① 저수지 ② 저장소 ③ 축적, 저장|We have to find water reservoirs in dams.|우리는 댐의 물 저장소를 찾아야 한다.
+18|19|subscribe|동 ① 구독하다 ② 가입하다 ③ 기부하다|She subscribes to multiple economic journals.|그녀는 다양한 경제 잡지들을 구독한다.
+18|20|treaty|명 조약, 협정|They signed a peace treaty with neighboring states.|그들은 이웃 국가들과 함께 평화 조약에 서명했다.
+19|1|radical|형 ① 급진적인 ② 근본적인 명 급진주의자|She described herself as a radical feminist.|그녀는 자신을 급진적인 페미니스트로 설명했다.
+19|2|veil|동 ① 베일로 가리다 ② 숨기다 명 면사포, 가리개|The women wore black veils.|여성들은 검은 가리개를 입었다.
+19|3|likewise|부 ① 마찬가지로 ② 또한|Water these plants once a week, and likewise the ones|
+19|4|reverse|형 ① 거꾸로 된, 반대의 ② 뒤의 명 정반대 동 뒤바꾸다|The children sang the songs in reverse order.|그 아이들은 반대의 순서로 그 노래들을 불렀다.
+19|5|reside|동 ~에 살다, 거주하다|My sister still resides at my parents’ house.|내 여동생은 아직도 부모님 집에서 산다.
+19|6|lord|명 ① 소유자, 지주 ② 영주, 군주 ③ (L~) 하느님, 주님|The people treat him as a lord.|사람들은 그를 지주로 대한다.
+19|7|supervise|동 감독하다, 감시하다|His job is to supervise the loading of the ship.|그의 임무는 배에 짐 싣는 것을 감독하는 것이다.
+19|8|mutual|형 ① 상호적인, 서로의 ② 공동의|Our relationship was based on mutual trust.|우리의 관계는 상호 신뢰에 기반을 두고 있었다.
+19|9|overwhelm|동 ① 압도하다 ② 제압하다 ③ 당황하게 하다|We were so overwhelmed by his charisma.|우리는 그의 카리스마에 완전히 압도당했다.
+19|10|dynamic|형 ① 역동적인, 힘찬 ② [물리] 역학적인|The IT sector is fast-growing and dynamic.|IT 분야는 급속히 성장하고 역동적이다.
+19|11|inhibit|동 ① 억제하다 ② 금지하다|Strict laws inhibited economic growth.|엄격한 법은 경제 성장을 억제했다.
+19|12|stock|명 ① 재고 ② 저장 ③ 주식|Most of their money was invested in stocks.|그들이 가진 돈의 대부분은 주식에 투자되었다.
+19|13|conscious|형 의식하는, 자각하는|He was fully conscious when he was found.|그는 발견되었을 때 완전히 의식이 있었다.
+19|14|blast|명 ① 폭발 ② 돌풍 ③ 큰 즐거움|Yesterday’s blast injured at least ten people.|어제 폭발로 적어도 10명의 사람들이 다쳤다.
+19|15|compromise|동 ① 타협하다, 절충하다 ② 손상시키다|Neither of them is willing to make compromises.|그들 중 아무도 타협하려 들지 않는다.
+19|16|strategy|명 ① 전략 ② 계획|They discovered successful investment strategies.|그들은 성공적인 투자 전략들을 발견했다.
+19|17|gaze|동 가만히 보다, 응시하다 명 주시, 시선|We gazed into each other’s eyes.|우리는 서로의 눈을 응시했다.
+19|18|inject|동 ① 주입하다 ② (액체를) 주사하다 ③ 끼워 넣다|She injected a little humor into her speech.|그녀는 연설에 약간의 유머를 끼워 넣었다.
+19|19|vice|명 ① 악덕 ② 범죄|My mother thought gambling was a vice.|어머니는 도박은 악덕이라고 생각하셨다.
+19|20|distress|명 ① 고통, 고난 ② 걱정 동 괴롭히다|The patient showed no obvious signs of distress.|환자는 명백한 고통의 흔적이 보이지 않았다.
+20|1|flesh|명 ① 살, 고기 ② 피부 ③ (과일의) 과육|They don’t eat animal flesh.|그들은 육류 고기를 먹지 않는다.
+20|2|illustrate|동 ① 설명하다, 예증하다 ② 삽화를 넣다|Please give a few examples to illustrate your point.|당신의 요점을 설명하기 위해 예를 몇 개 들어보세요.
+20|3|mill|명 ① 방앗간, 제분소 ② 분쇄기 ③ 공장 동 제분하다|The company closed several grain mills last year.|그 회사는 작년에 제분소 몇 곳을 폐쇄했다.
+20|4|tin|명 ① 주석, 양철 ② 통조림용 통|She has found a tin of beans in the fridge.|그녀는 냉장고에서 콩 통조림 한 통을 발견했다.
+20|5|tease|동 놀리다, 괴롭히다|The kid was always teased by his brother.|아이는 항상 형에게 놀림을 받았다.
+20|6|platform|명 ① 단, 대, 강단, 무대 ② (역의) 승강장|My teacher stepped up onto the platform.|우리 선생님은 강단에 올라갔다.
+20|7|consequence|명 ① 결과 ② 중요성, 가치|What are the consequences of the war?|전쟁의 결과는 어땠나요?
+20|8|painstaking|형 ① 애쓰는 ② 공들인, 고심한|Painstaking efforts are required to restore the painting.|그 그림을 복원하기 위해 공들인 노력이 요구된다.
+20|9|psychology|명 ① 심리 ② 심리학|He understands the psychology of women well.|그는 여자의 심리를 잘 이해한다.
+20|10|substitute|명 대체자, 대체물 형 대체하는 동 대신하다, 대용하다|This food is a good substitute for meat.|이 음식은 고기의 훌륭한 대용품이다.
+20|11|extract|동 ① 뽑아내다 ② 인용하다 ③ (물질 등을) 추출하다|This oil is extracted from olives.|이 기름은 올리브에서 추출되었다.
+20|12|substance|명 ① 물질 ② 본질, 실체 ③ 중요성|Is rubber a flexible substance?|고무는 유연한 물질인가요?
+20|13|beloved|형 아주 사랑하는|Her beloved dog died last year.|그녀가 아주 사랑하던 개가 작년에 죽었다.
+20|14|dispute|명 분쟁, 논쟁 동 ① 논쟁하다 ② (~을 두고) 다투다|He has been unable to settle the dispute over the issue.|그는 그 문제에 대한 논쟁을 해결할 수 없었다.
+20|15|fulfill|동 ① 이행하다, 수행하다 ② 달성하다, 성취하다|We failed to fulfill our obligations.|우리는 우리 의무를 이행하지 못했다.
+20|16|indispensable|형 필수적인, 없어서는 안 될|Kane is indispensable to our soccer team.|케인은 우리 축구팀에 없어서는 안 된다.
+20|17|publicity|명 ① 홍보, 광고 ② 평판|His comment is good publicity for the new book.|그의 논평은 새 책에 대한 좋은 홍보가 된다.
+20|18|retail|명 (소비자에게 직접 판매하는) 소매 형 소매의|There is an increase in the retail prices of petrol.|휘발유 소매가격이 인상되었다.
+20|19|surrender|동 ① 항복하다 ② 넘겨주다, 인도하다 명 항복, 포기; 양도|The gang finally surrendered after two months of fighting.|그 갱들은 2개월의 싸움 후에 마침내 항복했다.
+20|20|autonomy|명 ① 자율성 ② 자치권|They are demanding autonomy for the region.|그들은 그 지역에 대한 자치권을 요구하고 있다.
+21|1|undergo|동 ~을 겪다, 경험하다 (undergo - underwent - undergone)|He will have to undergo an operation.|그는 수술을 해야 할 것이다.
+21|2|bias|명 ① 편견 ② 성향|The decision was made without bias.|그 결정은 편견 없이 이뤄졌다.
+21|3|permanent|형 영구적인, 지속적인|The man suffered permanent brain damage.|그 남자는 영구적인 뇌 손상으로 고통받았다.
+21|4|indicate|동 ① 가리키다 ② 나타내다|The map indicates where the shop is located.|지도는 그 상점이 어디에 위치해 있는지 나타낸다.
+21|5|voluntary|형 ① 자발적인 ② 자원 봉사의|My job at the hospital is purely voluntary.|병원에서 나의 일은 순전히 자발적인 것이다.
+21|6|simulate|동 ① ~을 가장하다, ~한 체하다 ② 모의실험하다|The model will be used to simulate the effects.|그 모형은 결과를 모의실험하기 위해 이용될 것이다.
+21|7|cultivate|동 ① (토양을) 경작하다 ② (식물·작물을) 재배하다 ③ 계발시키다|They survive by cultivating vegetables and grain.|그들은 야채와 곡물을 경작해서 살아간다.
+21|8|sympathy|명 ① 동정 ② 공감|There was no sympathy between them.|그들 사이에는 공감이 없었다.
+21|9|conclude|동 ① 결론을 내리다 ② 끝마치다 ③ 체결하다|The investigation has not yet concluded.|그 조사는 아직 끝나지 않았다.
+21|10|supplement|명 ① 추가, 보완 ② 보충제 동 보충하다, 보완하다|She supplements her income by writing articles.|그녀는 기사를 쓰면서 자신의 수입을 보충한다.
+21|11|invoke|동 ① 호소하다, 부르다 ② 청하다 ③ (법·규칙 등을) 행사하다|Their dance is performed to invoke ancient gods.|그들의 춤은 고대 신들을 부르기 위해 행해진다.
+21|12|cuisine|명 ① 요리 ② 조리법|This restaurant is famous for its spicy cuisine.|이 식당은 매운 요리로 유명하다.
+21|13|expire|동 ① 만기되다 ② 죽다 ③ 숨을 내쉬다|His passport has expired.|그의 여권은 만기되었다.
+21|14|manuscript|명 ① (문서의) 원고 ② 사본, 필사본|The library owns the author’s original manuscript.|도서관은 그 작가의 원래 원고를 소장하고 있다.
+21|15|patriot|명 애국자|They devoted their lives to their country as great patriots.|그들은 위대한 애국자들로서 나라에 목숨을 바쳤다.
+21|16|smash|동 ① 박살내다 ② 부딪치다 ③ 분쇄하다 명 ① 강타 ② 분쇄|The ball smashed the window.|공이 창문을 박살냈다.
+21|17|deceit|명 속임수, 사기, 기만|Their behaviors were based on lies and deceit.|그들의 행동은 거짓말과 속임수에 기반을 두고 있었다.
+21|18|recipient|명 수령자, 받는 사람|She was the first recipient of an artificial heart.|그녀는 인공 심장의 최초의 수령자였다.
+21|19|retire|동 ① 은퇴하다 ② 철수하다|Most female models retires around the age of 25.|대부분 여성 모델들은 25세 정도에 은퇴한다.
+21|20|diplomacy|명 ① 외교(술) ② (사람을 다루는) 기술, 수완|She has had a distinguished career in diplomacy.|그녀는 외교 분야에서 눈부신 경력이 있다.
+22|1|boundary|명 경계(선), 한계, 테두리|The river forms the country’s northern boundary.|강은 그 나라의 북쪽 경계를 형성한다.
+22|2|abuse|동 ① 남용하다 ② 학대하다 ③ 욕하다|Physical abuse of children is too common.|아이들에 대한 육체적인 학대는 너무 흔하다.
+22|3|limb|명 ① 팔다리 ② (나무의) 큰 가지|She was struck by a falling limb from a large oak tree.|그녀는 큰 참나무에서 떨어지는 가지에 맞았다.
+22|4|deduce|동 추론하다, 연역하다|It can be deduced from an examination of the data.|그것은 자료 조사로 추론될 수 있다.
+22|5|alongside|부 옆에, 나란히 전 ① ~옆에, ~와 나란히 ② ~와 동시에|The railway runs alongside the road.|기찻길은 도로와 나란히 나 있다.
+22|6|weep|동 울다, 눈물을 흘리다 (weep - wept - wept)|My mother began to weep tears of joy.|어머니는 기쁨의 눈물을 흘리기 시작했다.
+22|7|courtesy|명 예의 바름 형 ① 예의상의 ② 무료의|He treats everyone with kindness and courtesy.|그는 모든 사람을 친절과 예의로 대한다.
+22|8|restrict|동 제한하다, 한정하다|Doctors have restricted the number of visits.|의사들은 방문의 횟수를 제한했다.
+22|9|warehouse|명 창고|Goods were delivered to the company’s warehouse.|상품은 회사 창고로 배송되었다.
+22|10|interact|동 ① 서로 작용하다 ② 교류하다|We have to understand how cells interact.|우리는 세포들이 어떻게 상호 작용하는지 이해해야 한다.
+22|11|sustain|동 ① 지탱하다 ② 유지하다, 지속하다 ③ 지지하다|The roof was unable to sustain the weight of the snow.|지붕은 눈의 무게를 지탱하지 못했다.
+22|12|forthcoming|형 ① 다가오는, 곧 있을 ② 준비된|No response was forthcoming.|어떤 응답도 준비되지 않았다.
+22|13|fabric|명 ① 천, 직물 ② (건물·사회 등의) 구조, 뼈대|The curtains are made of expensive fabric.|커튼은 비싼 천으로 만들어졌다.
+22|14|exclude|동 ① 제외하다 ② 차단하다|The prices on the menu exclude tax.|메뉴의 가격들은 세금을 제외한다.
+22|15|medieval|형 중세의|We visited some medieval castles in the city.|우리는 도시에서 중세의 성을 몇 군데 방문했다.
+22|16|witness|동 ① 목격하다 ② 증언하다 명 ① 목격자 ② 증언|There must be two witnesses present.|두 명의 목격자가 참석해야 한다.
+22|17|peak|명 ① (산의) 정상 ② 뾰족한 끝 ③ 절정, 정점|The traffic jam reaches its peak at 8:30 in the morning.|교통 체증은 아침 8시 30분에 절정에 이른다.
+22|18|slender|형 ① 날씬한 ② 가느다란|She has a tall slender figure.|그녀는 키가 크고 날씬하다.
+22|19|illuminate|동 ① (빛으로) 밝히다 ② 명확히 하다|The black sky was illuminated by lightning.|어두운 하늘은 번개로 밝혀졌다.
+22|20|recreation|명 레크리에이션, 오락|What do they do for recreation?|그들은 오락으로 무엇을 하니?
+23|1|candidate|명 ① (선거·직위) 후보자 ② 지원자|Josh emerged as the best candidate.|조쉬는 최고의 후보자로 부상했다.
+23|2|definite|형 ① 명확한 ② 확실한|It’s too soon to give a definite answer.|명확한 대답을 주기에 너무 이르다.
+23|3|mechanism|명 ① 기계 장치, 기계 부분 ② 구조, 체계|The camera’s shutter mechanism was broken.|카메라의 셔터 장치가 고장 났다.
+23|4|numerous|형 매우 많은, 다수의|They decided to leave for numerous reasons.|그들은 수많은 이유들로 떠날 것을 결심했다.
+23|5|analysis|명 분석, 분해|This report needs a careful analysis.|이 보고서는 신중한 분석이 필요하다.
+23|6|resign|동 ① (직위에서) 물러나다 ② 포기하다|The mayor was forced to resign his position.|시장은 자신의 자리에서 물러날 것을 강요받았다.
+23|7|wreck|명 ① 파손, 난파 ② 파손된 것 동 ① 파괴하다 ② 난파시키다|The town has been wrecked by the bombing.|마을은 폭격으로 파괴되었다.
+23|8|interval|명 ① 간격, 사이 ② 휴식 시간|How long is the interval?|간격은 얼마나 되나요?
+23|9|approximate|형 대강의, 근사치의 동 ① ~와 유사하다 ② ~을 어림잡다|Can you give me the approximate cost of the repair?|대강의 수리 비용은 얼마쯤 되나요?
+23|10|vow|명 맹세, 서약 동 맹세하다|The bride and groom exchanged wedding vows.|신랑과 신부는 혼인 서약을 주고받았다.
+23|11|input|명 ① 투입 ② 입력 ③ 조언|The job will require a considerable input of money.|그 일은 상당한 돈을 투입해야 할 것이다.
+23|12|decent|형 ① 제대로 된, 괜찮은 ② 품위 있는, 예의 바른|She impresses us as a decent woman.|그녀는 우리에게 예의 바른 여성이라는 인상을 준다.
+23|13|auction|명 경매 동 경매로 팔다|He bought this desk at an auction.|그는 경매에서 이 책상을 샀다.
+23|14|expand|동 확대하다, 확장하다|They have plans to expand the airport.|그들은 공항을 확장할 계획이 있다.
+23|15|farewell|명 작별|We said our farewells there at the church.|우리는 그곳 교회에서 작별 인사를 했다.
+23|16|misuse|명 ① 오용, 남용 동 ① 오용하다, 악용하다 ② 학대하다|He is charged with misusing company funds.|그는 회사 기금을 유용해서 기소되었다.
+23|17|peninsula|명 [지리] 반도|They don’t understand the political situation in the|
+23|18|slam|동 ① 쾅 닫다 ② ~을 내던지다 ③ 강타하다|She slammed the door and locked it.|그녀는 문을 쾅 닫고 잠갔다.
+23|19|illusion|명 ① 환상, 환각 ② 착각, 오해|He thinks that love is nothing but an illusion.|그는 사랑은 단지 환상이라고 생각한다.
+23|20|burglar|명 도둑, 강도|The burglar had left his fingerprints on the door handle.|강도는 문고리에 자신의 지문을 남겼다.
+24|1|efficiency|명 효율, 능률|We were impressed by the efficiency of the new system.|우리는 새 시스템의 효율에 감명받았다.
+24|2|offend|동 ① 불쾌하게 하다 ② (규범을) 어기다|I’m sorry. I didn’t mean to offend you.|죄송해요. 불쾌하게 할 의도는 아니었어요.
+24|3|enormous|형 거대한, 막대한|Evan earned an enormous amount of money.|에반은 막대한 양의 돈을 벌었다.
+24|4|momentary|형 순간적인, 찰나의|Her hesitation was only momentary.|그녀의 망설임은 단지 순간적인 것이었다.
+24|5|phase|명 ① 단계, 국면 ② (달·행성의) 위상, 모습|This project will be done in five phases.|이 프로젝트는 다섯 단계로 행해질 것이다.
+24|6|transition|명 ① 변천 ② 전환 ③ 이행|We wanted to have a smooth transition.|우리는 순조로운 전환이 이루어지길 원했다.
+24|7|extraordinary|형 ① 비상한, 비범한 ② 이상한, 놀라운|The whole idea was very extraordinary.|그 생각 전체가 대단히 놀라웠다.
+24|8|reproduce|동 ① 복사하다, 복제하다 ② 번식하다 ③ 재현하다|The virus is able to reproduce itself rapidly.|바이러스는 순식간에 스스로 복제할 수 있다.
+24|9|assembly|명 ① 집회, 회의 ② 의회 ③ 조립|There’s a religious assembly every morning.|아침마다 종교 집회가 있다.
+24|10|investigate|동 조사하다, 연구하다|The accident was thoroughly investigated.|그 사건은 철저하게 조사되었다.
+24|11|behalf|명 ① 이익 ② 원조 on behalf of ~을 대신하여|He had to attend the funeral on behalf of his company.|그는 회사를 대신하여 장례식에 참석해야 했다.
+24|12|dedicate|동 ① 바치다, 헌납하다 ② 헌신하다, 전념하다|She dedicated herself to her research.|그녀는 자신의 연구에 전념했다.
+24|13|counsel|명 ① 조언, 상담 ② 변호인 동 조언하다, 상담하다|Jake asked for legal counsel.|제이크는 법률적 조언을 요청했다.
+24|14|fatal|형 ① 치명적인 ② 운명의|You made a fatal mistake.|당신은 치명적인 실수를 했다.
+24|15|vacant|형 ① 텅 빈 ② 공석의 ③ (표정이) 멍한|These lockers are all vacant.|이 사물함들은 모두 비어 있다.
+24|16|outline|명 ① 윤곽 ② 개요 동 ① 윤곽을 그리다 ② 요약하다|This book outlines the major events of the world history.|이 책은 세계사의 주요 사건들을 요악하고 있다.
+24|17|pessimistic|형 비관적인|The movie gave a pessimistic view of human nature.|그 영화는 인간 본성에 대한 비관적인 견해를 제시했다.
+24|18|simultaneously|부 동시적으로|We simultaneously finished our homework.|우리는 동시에 숙제를 끝마쳤다.
+24|19|respective|형 각각의, 각자의|My parents talked about their respective childhoods.|부모님은 각자의 어린 시절에 대해 말씀하셨다.
+24|20|barren|형 ① 황량한, 불모의 ② 불임의|The research team visited a remote and barren island.|그 연구팀은 멀리 떨어져 있는 황량한 섬을 방문했다.
+25|1|shortage|명 부족, 결핍|They are facing serious food and fuel shortages.|그들은 심각한 식량 및 연료 부족에 직면해 있다.
+25|2|adore|동 ① 사모하다 ② 아주 좋아하다|I adored chocolate cake when I was young.|나는 어렸을 때 초콜릿 케이크를 아주 좋아했다.
+25|3|fetch|동 ① 가지고[데리고] 오다 ② 낙찰되다|If you throw the ball, the dog will fetch it.|네가 공을 던지면 개가 그것을 가지고 올 것이다.
+25|4|reference|명 ① 언급 ② 참고, 참조 ③ 문의, 조회|You have to choose the reference to an image file.|당신은 이미지 파일에 대한 참조를 선택해야 한다.
+25|5|colony|명 ① 식민지 ② 식민지 거주민 ③ (동·식물의) 군집|This country was a former French colony.|이 국가는 이전에 프랑스 식민지였다.
+25|6|cruel|형 잔인한, 잔혹한|The cruel dictator lost his political power.|그 잔인한 독재자는 그의 정치적 권력을 잃었다.
+25|7|represent|동 ① 대표하다 ② 대변하다 ③ 나타내다, 표현하다|She represents the company in the overseas market.|그녀는 해외 시장에서 회사를 대표한다.
+25|8|asset|명 ① 자산 ② 재산 ③ 장점, 이점|He was a great asset to his team.|그는 팀에 큰 자산이었다.
+25|9|isolate|동 ① 고립시키다 ② 격리하다 ③ 분리하다|They are trying to isolate her from her friends.|그들은 그녀를 친구들로부터 격리하려고 하고 있다.
+25|10|displace|동 ① 추방하다 ② 옮기다 ③ 대신하다|The war has displaced millions of people.|전쟁은 수백만 명의 사람들을 추방시켰다.
+25|11|bachelor|명 ① 미혼 남성 ② 학사 (학위)|My uncle remained a bachelor until he turned 50.|우리 삼촌은 50살이 될 때까지 미혼이었다.
+25|12|corrupt|형 ① 타락한 ② 썩은, 부패한 동 타락시키다|We were frustrated by the country’s corrupt legal system.|우리는 국가의 부패한 사법 체계에 좌절감을 느꼈다.
+25|13|feminine|형 여성적인, 여성스러운|Her clothes are very feminine.|그녀의 옷은 매우 여성스럽다.
+25|14|motivate|동 동기를 부여하다, 자극하다|They knew how to motivate people.|그들은 사람들에게 동기 부여하는 법을 알았다.
+25|15|pesticide|명 농약, 살충제|The pesticides that farmers spray on their crops kill pests.|농부들이 농작물에 뿌리는 살충제는 해충을 죽인다.
+25|16|proclaim|동 선언하다, 공표하다|He proclaimed that he will run for governor.|그는 주지사에 출마할 거라고 선언했다.
+25|17|upcoming|형 다가오는, 곧 일어나는|Upcoming events are posted on the board.|곧 있을 행사는 게시판에 게시된다.
+25|18|defect|명 결점, 결함 동 (국가·당·주의 등을) 버리다|They examined their products for defects.|그들은 결함이 있는지 제품을 조사했다.
+25|19|solitary|형 ① 혼자의 ② 고립된 ③ 유일한|A solitary house stood on top of the hill.|외딴 집이 언덕 위에 있었다.
+25|20|bundle|명 ① 묶음, 뭉치 ② 덩어리, 떼 ③ 보따리, 소포|She left several bundles of old newspapers for recycling.|그녀는 재활용을 위해 오래된 신문 몇 뭉치를 남겼다.
+26|1|basin|명 ① (강의) 유역 ② 분지 ③ 세면기|She is going to clean up the basin tonight.|그녀는 오늘밤 세면기를 청소할 예정이다.
+26|2|tempt|동 유혹하다, 꾀다|He tempted us to join the basketball club.|그는 우리에게 농구부에 들자고 꾀었다.
+26|3|income|명 소득, 수입|What was the company’s annual income?|회사의 연간 소득이 얼마였나요?
+26|4|endanger|동 위험에 빠뜨리다|The animal could endanger our children.|그 동물은 우리 아이들을 위험에 빠뜨릴 수 있었다.
+26|5|essence|명 ① 본질, 정수 ② (식물 등에서 추출한) 진액|The essence of love is unselfishness.|사랑의 본질은 이타심이다.
+26|6|fund|명 자금, 기금 동 자금을 공급하다|This fund was established to aid the poor.|이 기금은 가난한 이들을 돕기 위해 조성되었다.
+26|7|construct|동 ① 건축하다, 건설하다 ② 구성하다|The tunnel was constructed in 2016.|터널은 2016년에 건설되었다.
+26|8|remark|명 ① 말, 발언, 논평 ② 주목 동 언급하다|The clerk was offended by the customer’s remark.|점원은 고객의 말에 상처를 받았다.
+26|9|astonish|동 놀라게 하다|What astonished me was that he wasn’t present.|나를 놀라게 했던 것은 그가 참석하지 않았다는 점이다.
+26|10|offset|동 상쇄하다, 벌충하다 (offset - offset - offset) 명 상쇄하는 것|Gains in one area offset losses in another.|한 지역에서 이득은 다른 곳에서의 손실로 상쇄된다.
+26|11|division|명 ① 분할 ② 경계선, 칸막이 ③ (조직의) 부, 국|The civil war led the division of the country.|내전은 그 나라의 분할로 이어졌다.
+26|12|diagnose|동 ① (병을) 진단하다 ② (문제의 원인을) 규명하다|This injury is hard to diagnose.|이 상처는 진단하기 어렵다.
+26|13|sponsor|동 후원하다 명 ① 후원자 ② 보증인|The concert was sponsored by local businesses.|콘서트는 지역 기업체들의 후원을 받았다.
+26|14|fertile|형 ① 비옥한 ② 번식력 있는, 가임의|The corn grows in these fertile fields.|옥수수는 이 비옥한 들판에서 자란다.
+26|15|multiple|형 ① 많은, 다수의 ② 복합적인 ③ [수학] 배수의|James made multiple copies of the report.|제임스는 그 보고서의 여러 복사본을 만들었다.
+26|16|pirate|명 ① 해적 ② 저작권 침해자 동 (저작물을) 불법 복제하다|This software was pirated.|이 소프트웨어는 불법 복제되었다.
+26|17|sewage|명 하수, 오물|Raw sewage is being pumped into the sea.|처리되지 않은 하수가 바다에 버려지고 있다.
+26|18|prosper|동 번영하다, 번창하다|She hopes her business will prosper.|그녀는 자신의 사업이 번창하길 바란다.
+26|19|troop|명 ① 군대 ② 무리, 모임, 떼 동 떼를 지어 가다|They talked about a plan to withdraw troops.|그들은 군대를 철수시킬 계획에 대해 얘기했다.
+26|20|wholesale|명 도매 형 도매의|Is that price retail or wholesale?|저 가격은 소매인가요, 도매인가요?
+27|1|fade|동 ① 서서히 사라지다 ② 흐려지다 ③ 쇠퇴하다|The smile faded from her face.|그녀의 얼굴에서 웃음이 서서히 사라졌다.
+27|2|verse|명 ① 시, 운문 ② (시·노래의) 절|His three verses are about his childhood.|그의 3개의 시는 자신의 어린 시절에 관한 내용이다.
+27|3|notwithstanding|전 ~에도 불구하고 부 그럼에도 불구하고|They will go notwithstanding the weather.|그들은 그 날씨에도 불구하고 갈 것이다.
+27|4|virtue|명 ① 미덕, 선 ② 장점|We teach children the virtues of self-control.|우리는 아이들에게 자제의 미덕을 가르친다.
+27|5|innovation|명 혁신, 쇄신|Wireless Internet is the latest innovation in computer|
+27|6|consist|동 ① 구성하다(of) ② 존재하다(in) ③ 양립하다(with)|Breakfast consists of bread and a cup of tea.|아침은 빵과 차 한 잔으로 구성되어 있다.
+27|7|punctual|형 시간 약속을 잘 지키는|He thinks being punctual is the most important thing.|그는 시간을 잘 지키는 것이 가장 중요한 것이라고 생각한다.
+27|8|commission|명 ① 위원회 ② 수수료 ③ 위임, 위탁|He gets a commission for each car he sells.|그는 판매하는 차 한 대당 수수료를 받는다.
+27|9|ongoing|형 진행 중인, 계속된|There is an ongoing debate over the issue.|그 문제에 대해 진행 중인 논쟁이 있다.
+27|10|dominate|동 ① 지배하다, 통제하다 ② 우뚝 솟다 ③ 우세하다|Our company has dominated the market for years.|우리 회사는 수년 동안 시장을 지배했다.
+27|11|diameter|명 지름, 직경|What is the diameter of the circle?|그 원의 지름은 얼마인가요?
+27|12|execute|동 ① 실행하다 ② 처형하다, 사형하다|She carefully executed the plan.|그녀는 조심스럽게 계획을 실행했다.
+27|13|flaw|명 ① 결점, 흠 ② 금, 균열|There are serious flaws in your argument.|당신의 주장에는 심각한 결점이 있다.
+27|14|navigate|동 ① 항해하다, 비행하다 ② 조종하다 ③ 돌아다니다|The early sailors navigated by the stars.|옛날 뱃사람들은 별을 보고 항해를 했다.
+27|15|poll|명 ① 여론조사 ② 선거 ③ 투표(소)|The polls are open until 7 pm today.|투표는 오늘 오후 7시까지 한다.
+27|16|sensation|명 ① 감각, 지각 ② 느낌, 기분 ③ 센세이션, 선풍적인 것|I felt a burning sensation in my throat.|내 목이 타는 느낌이 들었다.
+27|17|provoke|동 ① 성나게 하다 ② 자극하다 ③ 선동하다|The animal will not attack you unless it is provoked.|자극받지 않으면 그 동물은 당신을 공격하지 않을 것이다.
+27|18|trivial|형 사소한, 하찮은|Compared to his problems, her problems seem trivial.|그의 문제와 비교해 보면 그녀의 문제는 사소해 보인다.
+27|19|estate|명 ① 재산, 유산 ② 사유지, 토지|Their estate is worth 100 million dollars.|그들의 토지는 1억 달러의 가치가 있다.
+27|20|countless|형 무수한, 매우 많은|I’ve heard countless arguments against this proposal.|이 제안에 대한 무수한 반론들을 들었다.
+28|1|ideology|명 이데올로기, 사상|This is the dominant free-market ideology of the 20th|
+28|2|accountable|형 ① 책임 있는 ② 설명할 수 있는|Politicians should be accountable to the public.|정치가들은 대중에게 책임을 다해야 한다.
+28|3|tension|명 ① 긴장, 갈등 ② 팽팽함|Do you sense the tension between those two?|저들 둘 사이의 긴장을 느끼세요?
+28|4|civil|형 ① 시민의 ② (군대가 아닌) 민간의 ③ 예의 바른|The country now has a civil government.|그 나라는 이제 시민 정부를 갖고 있다.
+28|5|flourish|동 ① 번창하다 ② 잘 자라다|Plants flourished here millions of years ago.|수백만 년 전에 식물들이 이곳에서 번성했다.
+28|6|lump|명 ① 덩어리 ② 혹|The child got a lump on his head.|아이는 머리에 혹이 생겼다.
+28|7|translate|동 ① 번역하다 ② 해석하다 ③ 옮기다, 바꾸다|The novel has been translated into 15 languages.|그 소설은 15개 언어로 번역되었다.
+28|8|contemporary|형 ① 동시대의 ② 현대의 명 동시대 사람|We call them contemporary literature.|우리는 그것들을 현대 문학이라고 부른다.
+28|9|institute|명 협회, 연구 기관 동 ① (법·시스템을) 제정하다 ② 실시하다|Doctor Wang founded a research institute.|왕 박사는 연구 기관을 설립했다.
+28|10|committee|명 위원회|The finance committee controls the schools’ budget.|재정 위원회는 학교 예산을 통제한다.
+28|11|onwards|부 ① (공간적으로) 앞으로 ② (시간적으로) ~부터|From then onwards, everything has changed.|그때부터 모든 것은 변했다.
+28|12|consonant|명 [음성학] 자음 형 ~과 일치하는|He pronounced each consonant and vowel precisely.|그는 각각의 자음과 모음을 정확히 발음했다.
+28|13|dim|형 ① 어둑한 ② 희미한 동 흐릿하게 하다 희미해지다|We have a dim memory of her last visit.|우리는 그녀의 마지막 방문에 대해 희미한 기억을 갖고 있다.
+28|14|excel|동 뛰어나다, 능가하다|The student excels everyone else in sports.|그 학생은 스포츠에서 다른 모든 이들을 능가한다.
+28|15|portray|동 ① 그리다, 묘사하다 ② 나타내다 ③ (극중 배역을) 연기하다|The man portrayed himself as a victim.|그 남자는 자신을 피해자로 묘사했다.
+28|16|frontier|명 ① 국경 (지역) ② 한계, 극한 ③ 미개척 분야|They were sent to explore the northern frontier.|그들은 북쪽 국경을 개척하기 위해 보내졌다.
+28|17|sarcastic|형 비꼬는, 빈정대는|He made some sarcastic comment about my book.|그는 내 책에 관해 빈정대는 말을 했다.
+28|18|tremendous|형 ① 엄청난, 대단한 ② 거대한|The result was a tremendous disappointment.|결과는 엄청나게 실망스러웠다.
+28|19|apparel|명 의복, 복장|We carry children’s and women’s apparel.|우리는 아동복과 여성복을 취급한다.
+28|20|nominate|동 ① 지명하다 ② 임명하다|She was nominated for the Player of the Year.|그녀는 올해의 선수로 지명되었다.
+29|1|kneel|동 무릎 꿇다 (kneel - knelt - knelt)|The mother was kneeling on the floor beside her child.|어머니는 아이 옆 바닥에 무릎을 꿇고 있었다.
+29|2|motive|명 동기, 이유|The motive for the attack is still unknown.|공격에 대한 동기는 아직 알려지지 않았다.
+29|3|victim|명 ① 희생자, 피해자 ② 제물|He fell victim to a rare disease.|그는 희귀병의 희생자가 되었다.
+29|4|entitle|동 ① 제목을 붙이다 ② ~에게 자격을 주다|Membership entitles you to reduced tickets.|회원권으로 할인 티켓의 자격이 생긴다.
+29|5|blade|명 ① 칼날 ② 잎, 잎사귀|She saw the blade of the knife shine.|그녀는 칼의 날이 빛나는 걸 보았다.
+29|6|welfare|명 ① 복지, 후생 ② 행복한 삶, 안녕|They are concerned about the child’s welfare.|그들은 그 아이의 행복을 염려한다.
+29|7|considerable|형 (수량·규모 등이) 상당한 부 considerably 상당히|We received a considerable number of complaints.|우리는 상당한 수의 불만들을 받았다.
+29|8|intense|형 ① 강렬한, 극심한 ② 열렬한|The work requires intense concentration.|그 일은 강렬한 집중을 요한다.
+29|9|commodity|명 ① 상품 ② 유용한 것|Oil is a commodity in high demand.|석유는 수요가 높은 상품이다.
+29|10|parameter|명 ① 규정요인, 조건 ② 한도, 한계|You have to operate within the parameters of the budget.|당신은 예산의 한도 내에서 운영해야 한다.
+29|11|convene|동 ① 소집하다 ② 모이다|The meeting will convene in October.|그 모임은 10월에 소집될 것이다.
+29|12|gracious|형 ① 친절한, 예의 바른 ② 우아한|Thank you for your gracious hospitality.|당신의 친절한 대접에 감사드립니다.
+29|13|exaggerate|동 과장하다|This book exaggerated his discovery.|이 책은 그의 발견을 과장했다.
+29|14|forefather|명 조상, 선조|His forefathers bought this farm.|그의 선조들이 이 농장을 샀다.
+29|15|notify|동 통보하다, 알리다|Customers were notified of the changes in the shop.|고객들은 매장의 변화에 대해 통보를 받았다.
+29|16|habitat|명 ① (동식물의) 서식지 ② 거주지|The bird is in danger of losing its natural habitat.|그 새는 자연 서식지를 잃을 위험에 처해 있다.
+29|17|scar|명 ① 상처 ② 흉터 동 ① 상처를 내다 ② (마음에) 상처를 주다|She has a scar under her nose.|그녀는 코 아래에 상처가 있다.
+29|18|savage|형 ① 야생의 ② 야만적인 ③ 잔인한|The critic wrote a savage review of his movie.|그 비평가는 그의 영화에 대해 잔인한 비평을 썼다.
+29|19|tolerate|동 ① 참다, 견디다 ② 용인하다|I can’t tolerate that noise anymore.|나는 더 이상 저 소음을 견딜 수가 없다.
+29|20|abortion|명 ① 낙태 ② 유산|Abortion is restricted in some American states.|낙태는 미국의 몇 개 주에서 제한된다.
+30|1|massive|형 ① 대규모의 ② 거대한, 막대한|He showed a massive collection of baseball cards.|그는 엄청나게 많이 모은 야구 카드를 보여 주었다.
+30|2|cease|동 멈추다, 끝내다|The factory ceased operations last month.|공장은 지난달에 가동을 멈추었다.
+30|3|acquire|동 ① 획득하다, 입수하다 ② 습득하다|The team acquired four new players this year.|그 팀은 올해 4명의 새로운 선수들이 생겼다.
+30|4|inevitable|형 ① 불가피한 ② 필연적인|War now seems inevitable.|전쟁은 이제 불가피해 보인다.
+30|5|refine|동 ① 정제하다 ② 세련되게 하다|They have refined the new system since it was launched.|그들은 새로운 시스템을 출시한 이후로 그것을 다듬었다.
+30|6|anticipate|동 ① 기대하다 ② 예상하다, 예견하다|We anticipate that the river level will rise.|우리는 강 수위가 올라갈 것으로 기대한다.
+30|7|contrary|형 ① 정반대의 ② (날씨 등이) 불리한|The introduction of the tax would be contrary to our policy.|그 세금의 도입은 우리 정책에 반하는 것이다.
+30|8|interfere|동 ① 방해하다 ② 간섭하다 ③ 중재하다|His mother has the right to interfere in his affairs.|그의 어머니는 그의 문제에 간섭할 권리가 있다.
+30|9|component|명 부품, 구성요소 형 구성하는|She sells the components of an electric circuit.|그녀는 전기 회로의 부품을 판다.
+30|10|precise|형 ① 정확한, 정밀한 ② 꼼꼼한|I can’t discover its precise meaning.|나는 그것의 정확한 의미를 발견할 수 없다.
+30|11|converse|동 대화하다 명 (the ~) 반대편의 것, 역 형 반대편의, 거꾸로|They often converse in French at school.|그들은 학교에서 가끔 프랑스어로 대화한다.
+30|12|disorder|명 ① 무질서, 혼란 ② 장애, 이상|The whole office was in a state of disorder.|사무실 전체가 무질서의 상태였다.
+30|13|eternal|형 영원한, 지속적인|Plato believed in eternal truths.|플라톤은 영원한 진리를 믿었다.
+30|14|foster|동 ① 촉진하다, 육성하다 ② (수양부모로서) 양육하다|They consider fostering a child.|그들은 아이를 입양해서 양육하는 것을 생각 중이다.
+30|15|rehearse|동 ① (공연 등을) 리허설하다, 예행연습하다 ② 자세히 말하다|She rehearsed her dance moves in front of the mirror.|그녀는 거울 앞에서 춤 동작을 연습했다.
+30|16|pregnant|형 ① 임신한 ② ~으로 가득 찬, 풍부한|She got pregnant soon after her marriage.|그녀는 결혼 후에 곧 임신했다.
+30|17|revive|동 ① 회복시키다 ② 부활시키다|The government is trying to revive the economy.|정부는 경제를 회복시키려고 한다.
+30|18|starve|동 ① 굶주리다, 굶어 죽다[죽게 하다] ② ~을 몹시 원하다|It was clear that the dog had been starved.|개가 굶어 죽었음에 틀림없다.
+30|19|tenant|명 세입자, 임차인|The laundry in the basement is for tenants only.|지하의 세탁실은 세입자만 이용 가능하다.
+30|20|wilderness|명 ① 황야, 황무지 ② 대자연|Alaska is the last great wilderness.|알래스카는 마지막 남은 위대한 황무지이다.`;
+
+// Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
+// 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)
+var FIXSEED='1220a';
+var FIXED=``;
+
+var W=[],BYSET={};
+ALL.split('\n').forEach(function(L){
+  var p=L.split('|');if(p.length<5)return;
+  var o={d:+p[0],i:+p[1],w:p[2],ko:p[3],ex:p[4],exk:p[5]||''};
+  W.push(o);var k=o.d+'#'+(o.i>10?1:0);(BYSET[k]=BYSET[k]||[]).push(o);
+});
+var IDX={};W.forEach(function(o){var k=norm(o.w);(IDX[k]=IDX[k]||[]).push(o)});
+
+var PROG={};try{PROG=JSON.parse(localStorage.getItem('tv_prog')||'{}')}catch(e){}
+function saveProg(){try{localStorage.setItem('tv_prog',JSON.stringify(PROG))}catch(e){}}
+var FIX={};try{FIX=JSON.parse(localStorage.getItem('tv_fix')||'{}')}catch(e){}
+function saveFix(){try{localStorage.setItem('tv_fix',JSON.stringify(FIX))}catch(e){}}
+
+var app=document.getElementById('app'),day=1,set=0,mode=0,list=null,i=0,done=null,score=0,missed=[],
+    sent={},fb=null,fk='',tries=0,shown=false,myAns='',flash='',showEx=false;
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function norm(s){return(s||'').toLowerCase().replace(/[\u2019']/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
+function say(t,r){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=r||.85;speechSynthesis.speak(u)}catch(e){}}
+function key(){return day+'#'+set}
+function F(w){return(FIX[fk]&&FIX[fk].w[w])||{}}
+function model3(w){var o=F(w);return o.n||o.f||''}
+function fxOf(k){var o=FIX[k],r={n:0,bad:0};if(!o)return r;for(var w in o.w){var v=o.w[w];if(!v.f)continue;r.n++;if(v.m&&norm(v.m)!==norm(v.f))r.bad++}return r}
+
+// ---- 문장에 그 단어를 썼는지 ----
+function reqStems(w){
+  var parts=w.toLowerCase().replace(/'s\b/g,'').replace(/[^a-z\- ]/g,'').split(/[\s-]+/).filter(Boolean);
+  var req=parts.filter(function(p){return p.length>=4});if(!req.length)req=parts;
+  return req.map(function(p){
+    var c=[p];
+    ['s','es','ed','d','ing','ly','y','e','al','ion','ation','ment','ness'].forEach(function(f){
+      if(p.length-f.length>=4&&p.slice(-f.length)===f){var b=p.slice(0,-f.length);c.push(b);if(b.slice(-1)==='i')c.push(b.slice(0,-1)+'y')}
+    });
+    return c;
+  });
+}
+function usedWord(sentence,w){
+  var toks=sentence.toLowerCase().match(/[a-z]+/g)||[];
+  return reqStems(w).every(function(cands){
+    return toks.some(function(t){return cands.some(function(c){
+      if(c.length<=3)return new RegExp('^'+c+'([a-z])?\\1?(s|es|ed|ing|ly|er)?$').test(t);
+      var ex=c.length===4?3:5;return t.indexOf(c)===0&&t.length<=c.length+ex})});
+  });
+}
+function review(sentence,x){
+  var s=sentence.trim(),wc=(s.match(/[A-Za-z']+/g)||[]).length;
+  var a=norm(s),b=norm(x.ex);
+  var r={used:usedWord(s,x.w),len:wc>=5,wc:wc,cap:/^[A-Z"\u201c']/.test(s),end:/[.!?]["\u201d']?$/.test(s),
+         one:!/[.!?]["\u201d']?\s+[A-Z]/.test(s),copy:b.length>12&&(a.indexOf(b)>-1||b.indexOf(a)>-1)};
+  r.pass=r.used&&r.len&&!r.copy;return r;
+}
+function mark(ok,good,bad,hard){return'<div class="'+(ok?'ok':(hard?'no':'warn'))+'">'+(ok?'\u2714 '+good:(hard?'\u2718 ':'\u26a0 ')+bad)+'</div>'}
+function diffWords(a,b){var h={};norm(a).split(' ').forEach(function(t){if(t)h[t]=1});var o=[];norm(b).split(' ').forEach(function(t){if(t&&!h[t]&&o.indexOf(t)<0)o.push(t)});return o}
+function hints(mine,model){
+  var mi=diffWords(mine,model),ex=diffWords(model,mine),h='';
+  if(mi.length>3)h+='<div class="no">많이 달라요. 빠진 말이 '+mi.length+'개 있어요.</div>';
+  else if(mi.length)h+='<div class="no">빠진 말: '+esc(mi.join(', '))+'</div>';
+  if(ex.length>3)h+='<div class="warn">빼야 할 말이 '+ex.length+'개 있어요.</div>';
+  else if(ex.length)h+='<div class="warn">빼야 할 말: '+esc(ex.join(', '))+'</div>';
+  if(!mi.length&&!ex.length)h+='<div class="warn">단어는 다 맞아요. 순서나 철자를 확인해 보세요.</div>';
+  return h;
+}
+function copyText(t,btn){
+  function ok(){btn.textContent='복사됨 \u2714'}
+  function fb2(){var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){btn.textContent='복사 실패'}document.body.removeChild(a)}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb2);else fb2();
+}
+function claudePrompt(){
+  var n=0,L=BYSET[key()].filter(function(x){return sent[x.w]}).map(function(x){n++;return n+'. '+x.w+' ('+x.ko+'): '+sent[x.w]});
+  return'The Voca 5 Day '+day+' ('+(set?'11-20':'1-10')+') 단어로 만든 내 영어 문장이야. 각 문장을 검사해 줘.\n'+
+   '(1) 그 단어를 뜻에 맞게 썼는지 (2) 문법·철자 오류 (3) 더 자연스러운 표현 — 이 순서로 알려주고, 틀린 문장은 고친 문장도 보여줘.\n\n'+
+   L.join('\n')+
+   '\n\n마지막에는 아래 형식 그대로 모든 문장의 최종본을 모아 줘. 원래 맞은 문장도 그대로 한 줄씩 넣고, 번호·굵은 글씨·한글 뜻 없이 아래 형식만 써 줘.\n\n'+
+   '###고친문장\n단어 | 내가 쓴 문장 | 고친 문장 | 더 자연스러운 문장(있으면)';
+}
+
+// ---- 첨삭 반영 ----
+function putSent(w,t){var o=FIX[fk]=FIX[fk]||{ts:0,w:{}};o.w[w]=o.w[w]||{};o.w[w].m=t;saveFix()}
+function loadSent(){var o=FIX[fk],r={};if(o)for(var w in o.w)if(o.w[w].m)r[w]=o.w[w].m;return r}
+function place(line,overwrite){
+  var p=line.split('|');if(p.length<2)return 0;
+  var c=IDX[norm(p[0].split('(')[0].replace(/\*/g,'').replace(/^\s*[-\u2022\d.)\s]+/,''))];if(!c)return -1;
+  var has3=p.length>2,mi=has3?p[1].replace(/\*/g,'').trim():'';
+  var v=(has3?p[2]:p[1]).replace(/\*/g,'').trim(),na=p.length>3?p.slice(3).join('|').replace(/\*/g,'').trim():'';
+  if(!v)return 0;
+  var e=c[c.length-1],k=e.d+'#'+(e.i>10?1:0);
+  var o=FIX[k]=FIX[k]||{ts:0,w:{}},t=o.w[e.w]=o.w[e.w]||{};
+  var rep=overwrite&&has3;
+  if(t.f&&!rep)return 0;
+  t.f=v;if(mi&&(rep||!t.m))t.m=mi;
+  if(na)t.n=na;else if(rep)delete t.n;
+  if(!o.ts)o.ts=Date.now();
+  return 1;
+}
+function seedFix(){
+  var tag='';try{tag=localStorage.getItem('tv_fix_seed')||''}catch(e){}
+  var fresh=tag!==FIXSEED,n=0;
+  FIXED.split('\n').forEach(function(L){if(place(L,fresh)>0)n++});
+  if(n)saveFix();
+  if(fresh){try{localStorage.setItem('tv_fix_seed',FIXSEED)}catch(e){}}
+}
+function parseFix(txt){
+  var t=String(txt||'').split(/###\s*고친\s*문장/).pop(),n=0,un=[];
+  t.split('\n').forEach(function(L){
+    var r=place(L,true);
+    if(r>0)n++;
+    else if(r<0){var w=L.split('|')[0].trim();if(w&&un.indexOf(w)<0&&un.length<6)un.push(w)}
+  });
+  if(n)saveFix();
+  return{n:n,unknown:un};
+}
+function pasteUI(msg){
+  app.innerHTML='<div class="card"><b>Claude 첨삭 붙여넣기</b><p class="muted">보통은 필요 없어요. Claude가 첨삭하면서 이 페이지에 같이 올려두거든요. 직접 넣고 싶을 때만 쓰세요.</p><textarea id="pst" rows="8" placeholder="단어 | 내가 쓴 문장 | 고친 문장"></textarea>'+(msg||'')+'<div class="row"><button class="on" data-a="psave">저장</button><button data-a="home">돌아가기</button></div></div>';
+  var t=document.getElementById('pst');if(t)t.focus();
+}
+
+// ---- 화면 ----
+function home(){
+  var h='<h2>The Voca 5 — 문장 쓰기</h2>';
+  if(flash){h+='<div class="card ok"><b>'+esc(flash)+'</b></div>';flash=''}
+  h+='<div class="card"><div class="muted" style="margin-bottom:8px">Day 고르기</div><div class="days">';
+  for(var n=1;n<=30;n++){
+    var b0=PROG[n+'#0']||0,b1=PROG[n+'#1']||0,f0=fxOf(n+'#0').n,f1=fxOf(n+'#1').n;
+    var full=(b0===(f0?7:1))&&(b1===(f1?7:1)),some=b0||b1;
+    h+='<button data-day="'+n+'" class="'+(n===day?'sel ':'')+(full?'p2':some?'p1':'')+'">'+n+'</button>';
+  }
+  h+='</div></div>';
+  var fx=fxOf(key()),ws=BYSET[key()];
+  h+='<div class="card"><div class="row" style="margin-top:0">';
+  [0,1].forEach(function(s){
+    var b=PROG[day+'#'+s]||0,f=fxOf(day+'#'+s).n;
+    h+='<button class="chip '+(s===set?'sel ':'')+(b===(f?7:1)?'p2':b?'p1':'')+'" data-set="'+s+'">'+(s?'11–20':'1–10')+'</button>';
+  });
+  h+='</div><div class="row"><button class="on" data-a="m1">1. 문장 만들기</button>';
+  if(fx.n)h+=(fx.bad?'<button class="on" data-a="m2">2. 내 문장 고치기 ('+fx.bad+')</button>':'')+'<button class="on" data-a="m3">3. 문장 받아쓰기 ('+fx.n+')</button>';
+  h+='</div>';
+  h+='<ol class="wl" start="'+(set?11:1)+'">'+ws.map(function(x){return'<li><b>'+esc(x.w)+'</b> <span class="muted">'+esc(x.ko)+'</span></li>'}).join('')+'</ol>';
+  h+='<div class="row"><button data-a="paste">첨삭 붙여넣기</button></div></div>';
+  app.innerHTML=h+'<div class="muted" style="text-align:center;margin:14px 0 4px">v'+FIXSEED+'</div>';
+}
+function start(l){list=l;i=0;score=0;missed=[];tries=0;shown=false;myAns='';showEx=false;ask()}
+function ask(){
+  if(i>=list.length)return result();
+  done=null;tries=0;shown=false;myAns='';showEx=false;draw();
+  var x=list[i];
+  if(mode===3)say(model3(x.w));else if(mode===1)say(x.w);
+}
+function head(){return'<div class="card"><div class="muted">'+(i+1)+' / '+list.length+' · Day '+day+' · '+(score)+'개 통과</div>'}
+function inputRow(extra){return'<input id="ans" autocomplete="off" autocapitalize="sentences" autocorrect="on" spellcheck="true" placeholder="Write one sentence" value="'+esc(myAns)+'"><div class="row"><button class="on" data-a="check">확인</button>'+extra+'<button data-a="skip">건너뛰기</button><button data-a="home">그만하기</button></div>'}
+function draw1(){
+  var x=list[i],h=head();
+  h+='<div class="big" style="margin-bottom:2px">'+esc(x.w)+'</div><div>'+esc(x.ko)+'</div>';
+  if(done===null){
+    h+='<p class="muted" style="margin:14px 0 8px">이 단어를 넣어서 영어 문장을 <b>하나</b> 만들어 보세요. (5단어 이상)</p>';
+    h+='<input id="ans" autocomplete="off" autocapitalize="sentences" autocorrect="on" spellcheck="true" placeholder="Write one sentence" value="'+esc(sent[x.w]||'')+'">';
+    h+='<div class="row"><button class="on" data-a="check">확인</button><button data-a="say">발음 듣기</button><button data-a="ex">'+(showEx?'교재 예문 숨기기':'교재 예문 보기')+'</button><button data-a="skip">건너뛰기</button><button data-a="home">그만하기</button></div>';
+    if(showEx)h+='<div class="mine" style="margin-top:12px">'+esc(x.ex)+'<span class="cx">'+esc(x.exk)+'</span></div>';
+  }else{
+    h+='<div class="big" style="font-size:1.2rem;margin:14px 0 6px">'+esc(sent[x.w])+'</div>'+
+      mark(fb.used,'단어를 썼어요','"'+x.w+'" 를 문장에 넣어 주세요',true)+
+      mark(fb.len,'5단어 이상 ('+fb.wc+'단어)','5단어 이상으로 써 보세요 (지금 '+fb.wc+'단어)',true)+
+      (fb.copy?mark(false,'','교재 예문을 그대로 쓰지 말고 내 문장으로 써 보세요',true):'')+
+      mark(fb.cap,'대문자로 시작','첫 글자를 대문자로',false)+
+      mark(fb.end,'문장 부호로 끝','마침표·물음표·느낌표로 끝내기',false)+
+      mark(fb.one,'한 문장','한 문장만 써 보세요',false)+
+      '<div class="muted" style="margin-top:8px">※ 자동 검사는 단어 사용·형식만 봐요. 문법과 자연스러움은 마지막에 Claude에게 검사받으세요.</div>'+
+      '<div class="mine" style="margin-top:10px">교재 예문: '+esc(x.ex)+'<span class="cx">'+esc(x.exk)+'</span></div>'+
+      '<div class="row"><button class="on" data-a="next">다음</button>'+(fb.pass?'':'<button data-a="retry">다시 쓰기</button>')+'<button data-a="say">발음 듣기</button></div>';
+  }
+  app.innerHTML=h+'</div>';focus();
+}
+function wrongRow(model){
+  if(shown||tries>=2)return'<div class="big ok" style="font-size:1.1rem;margin:12px 0 2px">정답 문장</div><div class="mine">'+esc(model)+'</div><div class="row"><button class="on" data-a="next">다음</button></div>';
+  return hints(myAns,model)+'<div class="row"><button class="on" data-a="retry">다시 쓰기</button><button data-a="reveal">정답 보기</button><button data-a="next">다음</button></div>';
+}
+function draw2(){
+  var x=list[i],o=F(x.w),h=head();
+  h+='<div class="big" style="margin:8px 0 2px">'+esc(x.w)+'</div><div class="muted">'+esc(x.ko)+'</div>';
+  h+='<p class="muted" style="margin:14px 0 4px">내가 썼다가 고쳐진 문장이에요</p><div class="mine no">'+esc(o.m||'')+'</div>';
+  if(done===null)h+='<p class="muted" style="margin:12px 0 6px">어디가 틀렸는지 생각해서 고쳐 써 보세요.</p>'+inputRow('<button data-a="reveal">정답 보기</button>');
+  else if(done)h+='<div class="big ok" style="font-size:1.1rem;margin:12px 0 2px">정답!</div><div class="mine">'+esc(o.f)+'</div><div class="row"><button class="on" data-a="next">다음</button></div>';
+  else h+=wrongRow(o.f);
+  app.innerHTML=h+'</div>';focus();
+}
+function draw3(){
+  var x=list[i],o=F(x.w),md=model3(x.w),h=head(),n=(String(md).match(/[A-Za-z0-9']+/g)||[]).length;
+  h+='<div class="big" style="margin:8px 0 2px">들은 문장 쓰기</div><div class="muted">'+n+'단어 · 단어 힌트: '+esc(x.w)+(o.n?' · 원어민식으로 다듬은 문장':'')+'</div>';
+  if(done===null)h+=inputRow('<button data-a="say">다시 듣기</button><button data-a="slow">느리게</button>');
+  else{
+    h+=done?'<div class="big ok" style="font-size:1.1rem;margin:12px 0 2px">정답!</div><div class="mine">'+esc(md)+'</div>'
+           :'<div class="mine no" style="margin-top:12px">'+esc(myAns)+'</div>'+wrongRow(md);
+    if(o.n&&o.m&&norm(o.m)!==norm(md))h+='<div class="muted" style="margin-top:10px">내가 쓴 문장: '+esc(o.m)+'</div>';
+    if(done)h+='<div class="row"><button class="on" data-a="next">다음</button><button data-a="say">다시 듣기</button></div>';
+  }
+  app.innerHTML=h+'</div>';focus();
+}
+function focus(){var a=document.getElementById('ans');if(a){a.focus();var v=a.value;a.value='';a.value=v}}
+function draw(){return mode===1?draw1():mode===2?draw2():draw3()}
+function check(){
+  var a=document.getElementById('ans');if(!a||!a.value.trim())return;
+  var x=list[i];
+  if(mode===1){
+    var t=a.value.trim();sent[x.w]=t;putSent(x.w,t);fb=review(t,x);done=fb.pass;
+    var k=missed.indexOf(x);
+    if(done){score++;if(k>-1)missed.splice(k,1)}else if(k<0)missed.push(x);
+    return draw();
+  }
+  var ans=mode===3?model3(x.w):F(x.w).f;
+  myAns=a.value.trim();done=norm(myAns)===norm(ans);
+  var j=missed.indexOf(x);
+  if(done){score++;if(j>-1)missed.splice(j,1)}else{tries++;if(j<0)missed.push(x)}
+  draw();
+}
+function result(){
+  PROG[fk]=(PROG[fk]||0)|(mode===1?1:mode===2?2:4);saveProg();
+  var h='<div class="card"><div class="big">'+score+' / '+list.length+'</div>';
+  if(mode===1){
+    h+='<b>내가 만든 문장</b><ol>'+BYSET[fk].filter(function(x){return sent[x.w]}).map(function(x){return'<li><b>'+esc(x.w)+'</b><span class="cx" style="color:var(--ink)">'+esc(sent[x.w])+'</span></li>'}).join('')+'</ol>';
+    if(missed.length)h+='<div class="muted">통과 못 한 단어: '+missed.map(function(x){return esc(x.w)}).join(', ')+'</div>';
+    h+='<div class="row"><button class="on" data-a="copy">Claude에게 검사받기 (문장 복사)</button>'+(missed.length?'<button class="on" data-a="redo">다시 풀기</button>':'')+'<button data-a="home">처음으로</button></div><p class="muted">복사해서 Claude에게 보내면 첨삭하면서 이 페이지에 바로 올려줘요. 새로고침하면 2·3번이 열려요.</p>';
+  }else{
+    h+=missed.length?'<b>다시 볼 문장</b><ul>'+missed.map(function(x){return'<li><b>'+esc(x.w)+'</b><span class="cx" style="color:var(--ink)">'+esc((mode===3?model3(x.w):F(x.w).f)||'')+'</span></li>'}).join('')+'</ul>':'<div>모두 맞혔어요!</div>';
+    h+='<div class="row">'+(missed.length?'<button class="on" data-a="redo">다시 풀기</button>':'')+'<button data-a="home">처음으로</button></div>';
+  }
+  app.innerHTML=h+'</div>';
+}
+
+document.addEventListener('click',function(e){
+  var t=e.target.closest('button');if(!t)return;
+  var a=t.dataset.a;
+  if(t.dataset.day){day=+t.dataset.day;set=0;return home()}
+  if(t.dataset.set!=null){set=+t.dataset.set;return home()}
+  if(/^m[123]$/.test(a)){
+    mode=+a[1];fk=key();
+    if(mode===1){sent=loadSent();return start(BYSET[fk].slice())}
+    var pool=BYSET[fk].filter(function(x){var v=F(x.w);return v.f&&(mode===3||(v.m&&norm(v.m)!==norm(v.f)))});
+    if(!pool.length)return home();
+    if(mode===3)say(' ');
+    return start(pool);
+  }
+  if(a==='paste'){fk=key();pasteUI()}
+  else if(a==='psave'){
+    var ta=document.getElementById('pst'),pr=parseFix(ta?ta.value:'');
+    if(pr.n){flash='첨삭 '+pr.n+'개를 저장했어요.';return home()}
+    pasteUI('<div class="no" style="margin:8px 0"><b>저장된 게 없어요.</b><br>'+(pr.unknown.length?'이 말들을 단어장에서 못 찾았어요: '+esc(pr.unknown.join(', ')):'"단어 | 문장" 모양의 줄을 못 찾았어요.')+'</div>');
+  }
+  else if(a==='home'){list=null;home()}
+  else if(a==='check')check();
+  else if(a==='next'){i++;ask()}
+  else if(a==='retry'){done=null;draw()}
+  else if(a==='reveal'){shown=true;if(done===null){var ia=document.getElementById('ans');myAns=ia?ia.value.trim():'';done=false;tries++;var kk=missed.indexOf(list[i]);if(kk<0)missed.push(list[i])}draw()}
+  else if(a==='skip'){if(missed.indexOf(list[i])<0)missed.push(list[i]);i++;ask()}
+  else if(a==='say')say(mode===3?model3(list[i].w):list[i].w);
+  else if(a==='slow')say(model3(list[i].w),.55);
+  else if(a==='ex'){showEx=!showEx;draw()}
+  else if(a==='copy')copyText(claudePrompt(),t);
+  else if(a==='redo')start(missed.slice());
+});
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter'||e.repeat||e.isComposing||!list||i>=list.length||e.target.tagName==='BUTTON'||e.target.tagName==='TEXTAREA')return;
+  if(done===null)check();
+  else if(document.querySelector('button[data-a=retry]')){done=null;draw()}
+  else{i++;ask()}
+});
+seedFix();
+home();
+</script>
+</body>
+</html>
