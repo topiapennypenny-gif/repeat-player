@@ -1892,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220e';
+var FIXSEED='1220f';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -1973,7 +1973,7 @@ function usedWord(sentence,w){
 function review(sentence,x){
   var s=sentence.trim(),wc=(s.match(/[A-Za-z']+/g)||[]).length;
   var a=norm(s),b=norm(x.ex);
-  var r={used:usedWord(s,x.w),len:wc>=5,wc:wc,cap:/^[A-Z"\u201c']/.test(s),end:/[.!?]["\u201d']?$/.test(s),
+  var r={used:usedWord(s,x.w),len:wc>=4,wc:wc,cap:/^[A-Z"\u201c']/.test(s),end:/[.!?]["\u201d']?$/.test(s),
          one:!/[.!?]["\u201d']?\s+[A-Z]/.test(s),copy:b.length>12&&(a.indexOf(b)>-1||b.indexOf(a)>-1)};
   r.pass=r.used&&r.len&&!r.copy;return r;
 }
@@ -2118,14 +2118,14 @@ function draw1(){
   var x=list[i],h=head();
   h+='<div class="big" style="margin-bottom:2px">'+esc(x.w)+'</div><div>'+esc(x.ko)+'</div>';
   if(done===null){
-    h+='<p class="muted" style="margin:14px 0 8px">이 단어를 넣어서 영어 문장을 <b>하나</b> 만들어 보세요. (5단어 이상)</p>';
+    h+='<p class="muted" style="margin:14px 0 8px">이 단어를 넣어서 영어 문장을 <b>하나</b> 만들어 보세요. (4단어 이상)</p>';
     h+='<input id="ans" autocomplete="off" autocapitalize="sentences" autocorrect="on" spellcheck="true" placeholder="Write one sentence" value="'+esc(sent[x.w]||'')+'">';
     h+='<div class="row"><button class="on" data-a="check">확인</button><button data-a="say">발음 듣기</button><button data-a="ex">'+(showEx?'교재 예문 숨기기':'교재 예문 보기')+'</button><button data-a="skip">건너뛰기</button><button data-a="home">그만하기</button></div>';
     if(showEx)h+=refBox(x);
   }else{
     h+='<div class="big" style="font-size:1.2rem;margin:14px 0 6px">'+esc(sent[x.w])+'</div>'+
       mark(fb.used,'단어를 썼어요','"'+x.w+'" 를 문장에 넣어 주세요',true)+
-      mark(fb.len,'5단어 이상 ('+fb.wc+'단어)','5단어 이상으로 써 보세요 (지금 '+fb.wc+'단어)',true)+
+      mark(fb.len,'4단어 이상 ('+fb.wc+'단어)','4단어 이상으로 써 보세요 (지금 '+fb.wc+'단어)',true)+
       (fb.copy?mark(false,'','교재 예문을 그대로 쓰지 말고 내 문장으로 써 보세요',true):'')+
       mark(fb.cap,'대문자로 시작','첫 글자를 대문자로',false)+
       mark(fb.end,'문장 부호로 끝','마침표·물음표·느낌표로 끝내기',false)+

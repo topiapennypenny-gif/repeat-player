@@ -292,7 +292,7 @@ function usedWord(sentence,w){
 function review(sentence,x){
   var s=sentence.trim(),wc=(s.match(/[A-Za-z']+/g)||[]).length,low=s.toLowerCase().replace(/[^a-z ]/g,' ').replace(/\s+/g,' ');
   var def=x.en.toLowerCase().replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim().split(' ').slice(0,5).join(' ');
-  var r={used:usedWord(s,x.w),len:wc>=5,wc:wc,cap:/^[A-Z"“']/.test(s),end:/[.!?]["”']?$/.test(s),one:!/[.!?]["”']?\s+[A-Z]/.test(s),copy:def.split(' ').length>=5&&low.indexOf(def)>-1};
+  var r={used:usedWord(s,x.w),len:wc>=4,wc:wc,cap:/^[A-Z"“']/.test(s),end:/[.!?]["”']?$/.test(s),one:!/[.!?]["”']?\s+[A-Z]/.test(s),copy:def.split(' ').length>=5&&low.indexOf(def)>-1};
   r.pass=r.used&&r.len;return r;
 }
 function mark(ok,good,bad,hard){return'<div class="'+(ok?'ok':(hard?'no':'warn'))+'">'+(ok?'✔ '+good:(hard?'✘ ':'⚠ ')+bad)+'</div>'}
@@ -486,11 +486,11 @@ function ask(){
 function draw3(){
   var x=list[i],h='<div class="card"><div class="muted">'+(i+1)+' / '+list.length+' · 통과 '+score+'</div><div class="big" style="margin-bottom:4px">'+esc(x.w)+'</div><div>'+esc(x.ko)+'</div><div class="muted">'+esc(x.en)+'</div>';
   if(done===null){
-    h+='<p class="muted" style="margin:14px 0 8px">이 단어를 넣어서 영어 문장을 <b>하나</b> 만들어 보세요. (5단어 이상)</p><input id="ans" autocomplete="off" autocapitalize="sentences" autocorrect="on" spellcheck="true" placeholder="Write one sentence" value="'+esc(sent[x.w]||'')+'"><div class="row"><button class="on" data-a="check">확인</button><button data-a="say">발음 듣기</button><button data-a="skip">건너뛰기</button><button data-a="home">그만하기</button></div>';
+    h+='<p class="muted" style="margin:14px 0 8px">이 단어를 넣어서 영어 문장을 <b>하나</b> 만들어 보세요. (4단어 이상)</p><input id="ans" autocomplete="off" autocapitalize="sentences" autocorrect="on" spellcheck="true" placeholder="Write one sentence" value="'+esc(sent[x.w]||'')+'"><div class="row"><button class="on" data-a="check">확인</button><button data-a="say">발음 듣기</button><button data-a="skip">건너뛰기</button><button data-a="home">그만하기</button></div>';
   }else{
     h+='<div class="big" style="font-size:1.2rem;margin:14px 0 6px">'+esc(sent[x.w])+'</div>'+
       mark(fb.used,'단어를 썼어요','"'+x.w+'" 를 문장에 넣어 주세요',true)+
-      mark(fb.len,'5단어 이상 ('+fb.wc+'단어)','5단어 이상으로 써 보세요 (지금 '+fb.wc+'단어)',true)+
+      mark(fb.len,'4단어 이상 ('+fb.wc+'단어)','4단어 이상으로 써 보세요 (지금 '+fb.wc+'단어)',true)+
       mark(fb.cap,'대문자로 시작','첫 글자를 대문자로',false)+
       mark(fb.end,'문장 부호로 끝','마침표(.)·물음표·느낌표로 끝내기',false)+
       mark(fb.one,'한 문장','한 문장만 써 보세요',false)+
