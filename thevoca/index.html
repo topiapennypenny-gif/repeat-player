@@ -1892,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220t';
+var FIXSEED='1220u';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -1992,7 +1992,17 @@ var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I 
 5-5 sentimental|I get sentimental on rainy days.|I get sentimental on rainy days.
 5-5 underline|I underlined several important points.|I underlined several important points.
 5-5 outlook|The room has a great outlook.|The room has a great outlook.|The room has a great view.
-5-5 awaken|He awakened early in the morning.|He awakened early in the morning.|He woke up early in the morning.`;
+5-5 awaken|He awakened early in the morning.|He awakened early in the morning.|He woke up early in the morning.
+5-6 sacrifice|They killed young animals for the sacrifice|They killed young animals for the sacrifice.|They killed young animals as a sacrifice.
+5-6 mature|The fruit is fresh and mature.|The fruit is fresh and mature.|The fruit is fresh and ripe.
+5-6 enforce|The authorities makes sure to enforce the law.|The authorities make sure to enforce the law.
+5-6 session|The first session starts at 10.|The first session starts at 10.
+5-6 overall|She sent me the overall report for my finance.|She sent me the overall report on my finances.
+5-6 regulate|The government regulates the amount of fume.|The government regulates the amount of fumes.
+5-6 exceed|It exceeded the estimate.|It exceeded the estimate.
+5-6 automatic|The robot has an automatic calculation.|The robot has an automatic calculation.|The robot calculates automatically.
+5-6 coordinate|He can coordinate with anyone.|He can coordinate with anyone.
+5-6 employment|The employment rate has been decreased.|The employment rate has decreased.`;
 
 var W=[],BYSET={},DAYSOF={},IDX={};
 ALL.split('\n').forEach(function(L){
@@ -2042,6 +2052,7 @@ hear|hear of/hear about|~에 대해 들어보다|말하기 수업
 prey|prey on|~을 잡아먹다|말하기 수업
 inherit|inherit from/be inherited by|~에게서 물려받다|5권 Day5
 watch|watch out for|~을 조심하다|5권 Day5
+report|report on/a report on|~에 대한 보고서|5권 Day6
 face|in the face of|(어려움·감정) 앞에서|5권 Day2
 despite|despite|~에도 불구하고|함정
 discuss|discuss|~에 대해 논의하다|함정
