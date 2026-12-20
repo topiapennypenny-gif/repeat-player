@@ -1892,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220p';
+var FIXSEED='1220q';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -1972,7 +1972,17 @@ var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I 
 5-4 solemn|The solemn air made me slient.|The solemn air made me silent.|The solemn atmosphere made me fall silent.
 5-4 dine|Can we dine sometime?|Can we dine sometime?|Can we have dinner sometime?
 5-4 ally|He decided to ally with Japan.|He decided to ally with Japan.|He decided to ally himself with Japan.
-5-4 penalty|The penalty for three fouls is going out of the game.|The penalty for three fouls is going out of the game.|The penalty for three fouls is being removed from the game.`;
+5-4 penalty|The penalty for three fouls is going out of the game.|The penalty for three fouls is going out of the game.|The penalty for three fouls is being removed from the game.
+5-5 qualify|She was qualified to enter the college.|She was qualified to enter the college.
+5-5 faint|I can smell the faint smell of paint.|I can smell the faint smell of paint.|There's a faint smell of paint.
+5-5 certificate|He could get the certificate after 4 years of study.|He was able to get the certificate after 4 years of study.|He got the certificate after four years of study.
+5-5 persist|He persisted to live with them.|He persisted in living with them.
+5-5 modest|I want to buy a modest dress for my sister's wedding.|I want to buy a modest dress for my sister's wedding.
+5-5 pinch|She pinched herself not to fall asleep.|She pinched herself so as not to fall asleep.|She pinched herself to stay awake.
+5-5 authority|The authority banned the spread of the book.|The authorities banned the spread of the book.|The authorities banned the distribution of the book.
+5-5 convention|The convention legalized the custom.|The convention legalized the custom.
+5-5 diminish|The population gradually diminished.|The population gradually diminished.
+5-5 interior|Its interior design is known for the perfect synnatry.|Its interior design is known for its perfect symmetry.`;
 
 var W=[],BYSET={},DAYSOF={},IDX={};
 ALL.split('\n').forEach(function(L){
@@ -2017,6 +2027,7 @@ prohibit|prohibit from/prohibit somebody from/prohibit sb from|~하지 못하게
 depend|depend on|~에 달려 있다|5권 Day3
 boast|boast about/boast of|~을 자랑하다|5권 Day4
 tribute|tribute to/a tribute to|~에 대한 헌정·찬사|5권 Day4
+persist|persist in|~을 고집하다, 계속하다|5권 Day5
 face|in the face of|(어려움·감정) 앞에서|5권 Day2
 despite|despite|~에도 불구하고|함정
 discuss|discuss|~에 대해 논의하다|함정
