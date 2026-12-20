@@ -1892,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220o';
+var FIXSEED='1220p';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -1962,7 +1962,17 @@ var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I 
 5-4 atmosphere|Their argue made the awkward atmosphere.|Their argument made the atmosphere awkward.|Their argument created an awkward atmosphere.
 5-4 protest|Many people gathered to protest.|Many people gathered to protest.
 5-4 constitute|The foundation constituted many educational institutions.|The foundation constituted many educational institutions.|The foundation established many educational institutions.
-5-4 prompt|I appreciate your prompt reply.|I appreciate your prompt reply.`;
+5-4 prompt|I appreciate your prompt reply.|I appreciate your prompt reply.
+5-4 eclipse|I went to the observatory to see the lunar eclipse.|I went to the observatory to see the lunar eclipse.
+5-4 cherish|She cherished her first doll.|She cherished her first doll.
+5-4 legend|She is a living legend.|She is a living legend.
+5-4 pavement|Don't drive on the pavement.|Don't drive on the pavement.
+5-4 customize|The store customized coffee.|The store customized coffee.|The store customized the coffee for me.
+5-4 tribute|She played the song as a tribute for her teacher.|She played the song as a tribute to her teacher.
+5-4 solemn|The solemn air made me slient.|The solemn air made me silent.|The solemn atmosphere made me fall silent.
+5-4 dine|Can we dine sometime?|Can we dine sometime?|Can we have dinner sometime?
+5-4 ally|He decided to ally with Japan.|He decided to ally with Japan.|He decided to ally himself with Japan.
+5-4 penalty|The penalty for three fouls is going out of the game.|The penalty for three fouls is going out of the game.|The penalty for three fouls is being removed from the game.`;
 
 var W=[],BYSET={},DAYSOF={},IDX={};
 ALL.split('\n').forEach(function(L){
@@ -2006,6 +2016,7 @@ operate|operate on|(환자를) 수술하다|5권 Day2
 prohibit|prohibit from/prohibit somebody from/prohibit sb from|~하지 못하게 금지하다|5권 Day3
 depend|depend on|~에 달려 있다|5권 Day3
 boast|boast about/boast of|~을 자랑하다|5권 Day4
+tribute|tribute to/a tribute to|~에 대한 헌정·찬사|5권 Day4
 face|in the face of|(어려움·감정) 앞에서|5권 Day2
 despite|despite|~에도 불구하고|함정
 discuss|discuss|~에 대해 논의하다|함정
