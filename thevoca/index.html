@@ -1892,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220i';
+var FIXSEED='1220j';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -2010,7 +2010,7 @@ var vm=new Date();vm=new Date(vm.getFullYear(),vm.getMonth(),1);
 if(BOOKS.indexOf(book)<0)book=BOOKS[0];
 
 var app=document.getElementById('app'),day=1,set=0,mode=0,list=null,i=0,done=null,score=0,missed=[],
-    sent={},fb=null,fk='',tries=0,shown=false,myAns='',flash='',showEx=false;
+    sent={},fb=null,fk='',tries=0,shown=false,myAns='',flash='',showEx=false,atResult=false;
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function norm(s){return(s||'').toLowerCase().replace(/[\u2019']/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
 function say(t,r){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=r||.85;speechSynthesis.speak(u)}catch(e){}}
@@ -2151,6 +2151,7 @@ function topBar(){
     '</div></div>';
 }
 function home(){
+  atResult=false;
   var h=topBar();
   if(flash){h+='<div class="card ok"><b>'+esc(flash)+'</b></div>';flash=''}
   h+='<div class="card"><div class="muted" style="margin-bottom:8px">'+book+'권 · Day '+dayCount(book)+'개</div><div class="days">';
@@ -2175,7 +2176,7 @@ function home(){
   app.innerHTML=h+'<div class="muted" style="text-align:center;margin:14px 0 4px">v'+FIXSEED+'</div>';
   side();
 }
-function start(l){list=l;i=0;score=0;missed=[];tries=0;shown=false;myAns='';showEx=false;ask()}
+function start(l){list=l;i=0;score=0;missed=[];tries=0;shown=false;myAns='';showEx=false;atResult=false;ask()}
 function ask(){
   if(i>=list.length)return result();
   done=null;tries=0;shown=false;myAns='';showEx=false;draw();
@@ -2280,6 +2281,7 @@ function check(){
   draw();
 }
 function result(){
+  atResult=true;
   if(mode===4){
     logSet('chunks');side();
     var gr=list.filter(function(c){return chDone(c)});
@@ -2347,13 +2349,19 @@ document.addEventListener('keydown',function(e){
   var ae=document.activeElement;
   if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'))return;
   var rows=app.querySelectorAll('.row');if(!rows.length)return;
-  var bs=rows[rows.length-1].querySelectorAll('button');if(bs.length<2)return;
+  var bs=rows[rows.length-1].querySelectorAll('button');if(!bs.length)return;
   e.preventDefault();
   var at=-1;for(var j=0;j<bs.length;j++)if(bs[j]===ae)at=j;
   bs[(at+1)%bs.length].focus();
 });
 document.addEventListener('keydown',function(e){
-  if(e.key!=='Enter'||e.repeat||e.isComposing||!list||i>=list.length||e.target.tagName==='BUTTON'||e.target.tagName==='TEXTAREA')return;
+  if(e.key!=='Enter'||e.repeat||e.isComposing||!list||e.target.tagName==='BUTTON'||e.target.tagName==='TEXTAREA')return;
+  if(atResult){                            // 결과 화면: 엔터로 가장 중요한 버튼 누르기
+    var rr=app.querySelectorAll('.row');if(!rr.length)return;
+    var lr=rr[rr.length-1],bt=lr.querySelector('button.on')||lr.querySelector('button');
+    if(bt){e.preventDefault();bt.click()}
+    return;
+  }
   if(done===null)check();
   else if(document.querySelector('button[data-a=retry]')){done=null;draw()}
   else{i++;ask()}
