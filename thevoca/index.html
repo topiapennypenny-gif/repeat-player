@@ -1892,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220j';
+var FIXSEED='1220k';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -1932,7 +1932,17 @@ var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I 
 5-2 sorrow|I couldn't say anything in front of her sorrow.|I couldn't say anything in front of her sorrow.|I couldn't say anything in the face of her sorrow.
 5-2 province|It took a lot of time to go to the neighboring province.|It took a lot of time to go to the neighboring province.|It took a long time to get to the neighboring province.
 5-2 agony|I believe agony makes me stronger.|I believe agony makes me stronger.
-5-2 stubborn|What a stubborn boy you are!|What a stubborn boy you are!`;
+5-2 stubborn|What a stubborn boy you are!|What a stubborn boy you are!
+5-3 jury|The jury was supposed to arrive by noon.|The jury was supposed to arrive by noon.
+5-3 capacity|The battery almost used its capacity.|The battery has almost used up its capacity.|The battery has almost run out of charge.
+5-3 nonetheless|Nonetheless, I won't give up.|Nonetheless, I won't give up.
+5-3 ensure|The document can ensure your right.|The document can ensure your rights.
+5-3 output|The output is up to the input.|The output depends on the input.
+5-3 formula|The formula shouldn't be revealed.|The formula shouldn't be revealed.
+5-3 assume|Let's assume that we can spend 500 dollars a month.|Let's assume that we can spend 500 dollars a month.
+5-3 portion|I'd like to get the biggest portion.|I'd like to get the biggest portion.|I'd like the biggest portion.
+5-3 superior|She is literally superior student.|She is literally a superior student.|She is truly a superior student.
+5-3 prohibit|The principal prohibited to go upstairs.|The principal prohibited going upstairs.|The principal prohibited students from going upstairs.`;
 
 var W=[],BYSET={},DAYSOF={},IDX={};
 ALL.split('\n').forEach(function(L){
@@ -1973,6 +1983,8 @@ taunt|taunt somebody/taunt someone/taunt sb|~를 놀리다 (목적어 필요)|Cl
 lap|lap off|~에서 핥아 먹다|Clash
 gird|gird with|~로 두르다|Clash
 operate|operate on|(환자를) 수술하다|5권 Day2
+prohibit|prohibit from/prohibit somebody from/prohibit sb from|~하지 못하게 금지하다|5권 Day3
+depend|depend on|~에 달려 있다|5권 Day3
 face|in the face of|(어려움·감정) 앞에서|5권 Day2
 despite|despite|~에도 불구하고|함정
 discuss|discuss|~에 대해 논의하다|함정
