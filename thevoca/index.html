@@ -1975,6 +1975,7 @@ var CB={};try{CB=JSON.parse(localStorage.getItem('tv_chunk')||'{}')}catch(e){}
 function saveCB(){try{localStorage.setItem('tv_chunk',JSON.stringify(CB))}catch(e){}}
 function chDone(c){return(CB[c.id]||[]).length>=2}
 function chLeft(){return CH.filter(function(c){return!chDone(c)})}
+function chTodo(){var t=ymd(new Date());return chLeft().filter(function(c){return(CB[c.id]||[]).indexOf(t)<0})}
 function chPick(){
   var a=chLeft().slice();
   a.sort(function(x,y){return(CB[x.id]||[]).length-(CB[y.id]||[]).length});
@@ -2273,7 +2274,9 @@ function result(){
     var h2='<div class="card"><div class="big">'+score+' / '+list.length+'</div>';
     if(gr.length)h2+='<div class="ok" style="margin-bottom:8px"><b>졸업: '+gr.map(function(c){return esc(c.a[0])}).join(', ')+'</b></div>';
     if(missed.length)h2+='<b>다시 볼 숙어</b><ul>'+missed.map(function(c){return'<li><b>'+esc(c.a[0])+'</b><span class="cx">'+esc(c.ko)+'</span></li>'}).join('')+'</ul>';
-    h2+='<div class="muted">통장에 '+chLeft().length+'개 남았어요.</div>';
+    var td2=chTodo().length;
+    h2+='<div class="muted">통장에 '+chLeft().length+'개 남았어요. '+
+      (td2?'그중 <b>'+td2+'개</b>는 오늘 아직 못 맞혔어요 — 한 판 더 하면 만나요.':'오늘 할 건 다 했어요. 내일 한 번 더 맞히면 졸업해요.')+'</div>';
     h2+='<div class="row">'+(missed.length?'<button class="on" data-a="redo">다시 풀기</button>':'')+'<button data-a="home">처음으로</button></div></div>';
     app.innerHTML=h2;return;
   }
