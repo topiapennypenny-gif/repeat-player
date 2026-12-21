@@ -1892,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1221a';
+var FIXSEED='1221b';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -2062,7 +2062,17 @@ var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I 
 4-2 tone|He speaks in a mono tone.|He speaks in a monotone.
 4-2 innocent|She seemed innocent, so I let her go.|She seemed innocent, so I let her go.
 4-2 embassy|Where is the South Korean embassy?|Where is the South Korean embassy?
-4-2 diverse|Diverse species of animals live on the island.|Diverse species of animals live on the island.|Many diverse animal species live on the island.`;
+4-2 diverse|Diverse species of animals live on the island.|Diverse species of animals live on the island.|Many diverse animal species live on the island.
+4-2 explode|He was thought to be dead when the bomb exploded.|He was thought to be dead when the bomb exploded.|He was thought to have died when the bomb exploded.
+4-2 insurance|I spent about 30 dollars for health insurance each month.|I spend about 30 dollars on health insurance each month.
+4-2 steep|The mountain has steep valleys.|The mountain has steep valleys.|The mountain has steep slopes.
+4-2 narrative|The narrative has been passed down orally.|The narrative has been passed down orally.
+4-2 afterward|You will remember this afterward.|You will remember this afterward.
+4-2 property|I'm interested in gaining properties.|I'm interested in acquiring property.|I'm interested in investing in property.
+4-2 discount|The ticket has a 20% discount.|The ticket has a 20% discount.|There's a 20% discount on the ticket.
+4-2 efficient|What is the most efficient way to get to the airport>|What is the most efficient way to get to the airport?
+4-2 outfit|This is my outfit for a picnic.|This is my outfit for a picnic.
+4-2 surgery|The doctor is performing a surgery.|The doctor is performing surgery.`;
 
 var W=[],BYSET={},DAYSOF={},IDX={};
 ALL.split('\n').forEach(function(L){
@@ -2125,7 +2135,8 @@ mention|mention|~을 언급하다|함정
 resemble|resemble|~와 닮다|함정
 contradict|contradict|~와 모순되다|함정
 beware|beware of/beware|~을 조심하다|4권 Day1
-check|check for|~가 있는지 확인하다|6권 Day1`;
+check|check for|~가 있는지 확인하다|6권 Day1
+spend|spend on|~에 돈을 쓰다|4권 Day2`;
 var CH=[];CHUNKS.split('\n').forEach(function(L){var p=L.split('|');if(p.length<4)return;
   CH.push({id:p[0],a:p[1].split('/'),ko:p[2],src:p[3],trap:p[3]==='함정'})});
 var CB={};try{CB=JSON.parse(localStorage.getItem('tv_chunk')||'{}')}catch(e){}
