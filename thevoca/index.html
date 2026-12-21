@@ -1892,7 +1892,7 @@ var ALL=`4|1|1|bare|형 벌거벗은, 노출된||She covered his bare arm with h
 
 // Claude 첨삭 (붙여넣기 없이 모든 기기에서 열림)
 // 형식: 단어|내가 쓴 문장|고친 문장|더 자연스러운 문장(있으면)   ← 앞에 "책-Day " 를 붙이면 그 책으로 콕 집어 넣음
-var FIXSEED='1220aa';
+var FIXSEED='1221a';
 var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I can't understand his cruel deed.
 5-1 abandon|The area has been abandoned.|The area has been abandoned.
 5-1 negotiate|The leaders has negotiate the issue.|The leaders have negotiated the issue.
@@ -2052,7 +2052,17 @@ var FIXED=`5-1 deed|I can't understand his deed.|I can't understand his deed.|I 
 6-1 filthy|Don't touch this filthy thing.|Don't touch this filthy thing.
 6-1 implicit|The phrase has an implicit meaning.|The phrase has an implicit meaning.
 6-1 intimate|They keep intimate relationship.|They have an intimate relationship.
-6-1 magnificent|The castle is magnificent.|The castle is magnificent.`;
+6-1 magnificent|The castle is magnificent.|The castle is magnificent.
+4-2 calculate|I calculate how much I earned and spent money.|I calculate how much I earned and spent.|Each month I calculate how much I earned and spent.
+4-2 maximum|The room can accommodate a maximum of 50 people.|The room can accommodate a maximum of 50 people.
+4-2 rare|The animal is rare to spot.|The animal is rare to spot.|It's rare to spot this animal.
+4-2 engineering|He is studying electric engineering.|He is studying electrical engineering.
+4-2 nuclear|How do you think about nuclear weapons?|What do you think about nuclear weapons?
+4-2 flexible|I have a flexible schedule.|I have a flexible schedule.
+4-2 tone|He speaks in a mono tone.|He speaks in a monotone.
+4-2 innocent|She seemed innocent, so I let her go.|She seemed innocent, so I let her go.
+4-2 embassy|Where is the South Korean embassy?|Where is the South Korean embassy?
+4-2 diverse|Diverse species of animals live on the island.|Diverse species of animals live on the island.|Many diverse animal species live on the island.`;
 
 var W=[],BYSET={},DAYSOF={},IDX={};
 ALL.split('\n').forEach(function(L){
