@@ -2071,7 +2071,9 @@ function aiShow(items,rv,meta){
     h+='<div style="margin:6px 0">① 단어 쓰임 · '+(r.meaning_ok?'<span class="ok">✔ 뜻에 맞게 썼어요</span>':'<span class="warn">⚠ '+esc(r.meaning_note||'뜻이 조금 어색해요')+'</span>')+'</div>';
     h+='<div style="margin:6px 0">② 문법·철자 · '+(r.errors&&r.errors.length?r.errors.map(function(e){return'<div class="warn">• '+esc(e)+'</div>'}).join(''):'<span class="ok">✔ 오류 없음</span>')+'</div>';
     if(!same)h+='<div style="margin:6px 0"><span class="muted">고친 문장</span><br><b class="ok">'+esc(r.fixed)+'</b></div>';
-    h+='<div style="margin:6px 0">③ 더 자연스럽게 · '+(r.natural?'<b>'+esc(r.natural)+'</b>'+(r.natural_note?'<div class="muted">'+esc(r.natural_note)+'</div>':''):'<span class="ok">그대로도 자연스러워요</span>')+'</div>';
+    var bad3=!same||!r.meaning_ok||(r.errors&&r.errors.length);   // 틀린 문장이면 "그대로도 자연스러워요"는 빼고, 진짜 제안이 있을 때만 ③을 보여요
+    if(r.natural)h+='<div style="margin:6px 0">③ 더 자연스럽게 · <b>'+esc(r.natural)+'</b>'+(r.natural_note?'<div class="muted">'+esc(r.natural_note)+'</div>':'')+'</div>';
+    else if(!bad3)h+='<div style="margin:6px 0">③ 더 자연스럽게 · <span class="ok">그대로도 자연스러워요</span></div>';
     h+='</div>';
   });
   o.ts=Date.now();saveFix();
