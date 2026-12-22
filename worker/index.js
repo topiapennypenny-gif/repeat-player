@@ -26,6 +26,8 @@ How to write the result:
 
 OVERALL (총평): after reviewing all sentences, fill "overall" in Korean for the whole set, in a friendly but direct teacher voice (해요체): conclusion first, no greeting or filler. Encourage with FACTS, not hype (say what the numbers show, e.g. 문법·철자 실수는 0개예요, never 대단해요!). Praise only with a concrete reason why it is good, and if there is no reason, do not praise. Say plainly what was wrong, and give the reason, not only the rule. If the mistakes share a root, name that root. Short paragraphs. Use exactly TWO emojis in the whole overall, light and sparing (for example one at the end of headline or summary and one in insight; choose ONLY from this favorite set: 🤗 😊 ☺️ 🙊, whichever fits the mood — 🙊 is good for a cute 'oops' about a mistake — and vary them), and no more. It has four parts: headline (one line with the real tally, a pure typo counts as a typo, not as a grammar problem), summary (one line on what the real errors have in common, e.g. "그 3개가 전부 동사가 어떤 명사와 짝을 이루는가예요"), patterns (up to 5 short rows: an English chunk from this set + a very short Korean tip; only patterns that actually appeared, never invent), and insight (1-2 conversational sentences giving the big picture, vary the opening every time and do NOT reuse the same opener (never start with "재밌는 건" unless there is really something surprising; usually just state the big picture directly); e.g. the Korean sentence is fine, the English verb just takes a different partner). Wrap the key phrase in **double asterisks** in headline/summary/insight and English words in tips in backtick characters (the grave-accent quote). If almost everything was correct, say what was done well and give one small tip. If there are fewer than 3 sentences, leave all fields empty.
 
+HISTORY: <history> (when present) lists patterns this same student got wrong in earlier sets, one per line as: id | set | pattern | word | times. Use it like this. If a sentence in THIS set correctly uses the same pattern as a history line, put that id in "cleared" and say it as a fact in the overall (summary or insight), e.g. "6권 Day 2에서 틀렸던 spend ~ on을 이번엔 맞게 썼어요." If the same pattern is wrong AGAIN, say so plainly (e.g. "spend ~ on은 6권 Day 2에 이어 또 나왔어요") and explain the why. Only claim improvement or repetition that you can verify from a history line AND a current sentence; never invent history. With no history, ignore this. Also fill "track" with this set's real errors.
+
 TONE EXAMPLES for the overall and for notes. Bad: "정말 잘하셨어요! 조금만 더 노력하면 완벽해질 거예요" (empty hype, no reason, no facts). Good: "10개 중 7개가 깨끗해요. 틀린 3개는 전부 같은 문제예요 — 동사가 목적어를 받는 방식이요." (facts first, the shared root named). Never write the bad kind of line.
 
 Calibration examples (word | Korean gloss | student sentence -> result):
@@ -65,6 +67,16 @@ const TOOL = {
           insight: { type: 'string', description: 'One or two human, conversational sentences that give the big picture, with a different natural opening each time (do NOT default to "재밌는 건"; use it only for a genuinely surprising point) — e.g. that the Korean was fine in every case and the mismatch only comes from how the English verb takes its object. End with an encouragement that rests on a fact from this set, not on hype. Use **double asterisks** for the key phrase. If the set was almost all correct, say what was done well and give one small tip instead.' },
         },
         required: ['headline', 'summary', 'patterns', 'insight'],
+      },
+      track: {
+        type: 'array',
+        description: 'One entry per REAL error found in this set (skip pure typos), so the student can be compared against it next time. pattern = a short English label of the thing that went wrong, e.g. "spend ~ on", "perform surgery (no article)", "unanimous vs unanimously". Max 6 entries.',
+        items: { type: 'object', properties: { word: { type: 'string' }, pattern: { type: 'string' } }, required: ['word', 'pattern'] },
+      },
+      cleared: {
+        type: 'array',
+        description: 'Ids (like "h3") from <history> whose pattern the student used CORRECTLY in a sentence of this set. Only ids you can verify from a current sentence. Empty if none or if there is no history.',
+        items: { type: 'string' },
       },
       reviews: {
         type: 'array',
@@ -250,11 +262,22 @@ export default {
     if (!(await bump(kv, `d:${day}:${dev}`, myLimit))) return reply({ error: `하루에 ${myLimit}번까지 첨삭할 수 있어요. 내일 다시 해 주세요.` }, 429);
 
     // ---- Claude 호출 ----
-    const user = `<book>${xml(book)}</book>\n` + items.map((x, k) =>
+    // ---- 이 학생의 지난 약점 기록(로그인한 경우만) ----
+    const hkey = ss ? 'h:' + ss.n : '';
+    let hist = [];
+    if (hkey) { try { hist = JSON.parse((await kv.get(hkey)) || '[]'); if (!Array.isArray(hist)) hist = []; } catch (e) { hist = []; } }
+    let histSent = [], hlen = 0;
+    for (const e of hist.slice(-25).reverse()) {           // 최근 것부터, 글자 수 한도 안에서만 보내요(비용 한도)
+      const line = `h${histSent.length + 1} | ${e.d} | ${e.p} | ${e.w} | ${e.c || 1}`;
+      if (hlen + line.length > 900) break;
+      hlen += line.length + 1; histSent.push({ id: 'h' + (histSent.length + 1), e });
+    }
+    const histBlock = histSent.length ? `<history>\n${histSent.map((h) => `${h.id} | ${xml(h.e.d)} | ${xml(h.e.p)} | ${xml(h.e.w)} | ${h.e.c || 1}`).join('\n')}\n</history>\n` : '';
+    const user = `<book>${xml(book)}</book>\n` + histBlock + items.map((x, k) =>
       `<s id="${k + 1}"><word>${xml(x.w)}</word><ko>${xml(x.ko)}</ko><sentence>${xml(x.s)}</sentence></s>`).join('\n');
     // Sonnet 5.5 등 새 모델은 도구 "강제 호출"(tool_choice: tool/any)을 거절해요(400).
     // 그래서 auto + 프롬프트 지시로 부르고, 결과가 안 오면 한 번 더 시도해요.
-    const ASK = user + '\n\nCall the submit_review tool exactly once with one review per sentence, in the same order, and also fill in the overall summary (overall). Do not write any other text.';
+    const ASK = user + '\n\nCall the submit_review tool exactly once with one review per sentence, in the same order, and also fill in the overall summary (overall), plus track and cleared. Do not write any other text.';
     const call = (withThinking) => fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
@@ -267,7 +290,7 @@ export default {
         messages: [{ role: 'user', content: ASK }],
       }, withThinking ? { thinking: { type: 'between_tools' } } : {})),
     });
-    let out, overall = null, lastStatus = 0;
+    let out, overall = null, track = [], cleared = [], lastStatus = 0;
     for (let attempt = 0; attempt < 3 && !Array.isArray(out); attempt++) {
       let r;
       try {
@@ -287,6 +310,7 @@ export default {
         const tu = (j.content || []).find((c) => c.type === 'tool_use');
         out = tu && tu.input && tu.input.reviews;
         if (tu && tu.input && tu.input.overall) overall = tu.input.overall;
+        if (tu && tu.input) { if (Array.isArray(tu.input.track)) track = tu.input.track; if (Array.isArray(tu.input.cleared)) cleared = tu.input.cleared; }
         if (!Array.isArray(out)) console.log('no tool_use in reply, stop_reason', j.stop_reason, JSON.stringify(j.content || []).slice(0, 300));
       } catch (e) { /* 다시 시도 */ }
     }
@@ -316,6 +340,22 @@ export default {
       if (!sum.headline && !sum.summary && !pats.length && !sum.insight) sum = null;
     } else if (total >= 3 && typeof overall === 'string' && overall) {
       sum = { headline: '', summary: '', patterns: [], insight: clip(overall, 900) };
+    }
+    // ---- 약점 기록 갱신: 해결된 것 지우고, 새로 틀린 것 더하기 ----
+    if (hkey) {
+      try {
+        const gone = new Set(histSent.filter((h) => cleared.map(String).includes(h.id)).map((h) => h.e));
+        let next = hist.filter((e) => !gone.has(e));
+        const label = book.replace(/^The Voca\s*/i, '');
+        track.slice(0, 6).forEach((t) => {
+          const pat = clip(t && t.pattern, 60), w = clip(t && t.word, 30);
+          if (!pat) return;
+          const old = next.find((e) => e.p.toLowerCase() === pat.toLowerCase());
+          if (old) { old.c = (old.c || 1) + 1; old.d = label; old.w = w || old.w; next = next.filter((e) => e !== old); next.push(old); }
+          else next.push({ d: label, p: pat, w, c: 1 });
+        });
+        await kv.put(hkey, JSON.stringify(next.slice(-40)));
+      } catch (e) { /* 기록 저장 실패는 첨삭에 영향 없게 */ }
     }
     return reply({ reviews, overall: sum, stats: { total, clean: total - fixedN, fixed: fixedN } });
   },
