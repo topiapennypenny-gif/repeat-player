@@ -2345,7 +2345,7 @@ function result(){
   if(mode===1){
     h+='<b>내가 만든 문장</b><ol>'+BYSET[fk].filter(function(x){return sent[x.w]}).map(function(x){return'<li><b>'+esc(x.w)+'</b><span class="cx" style="color:var(--ink)">'+esc(sent[x.w])+'</span></li>'}).join('')+'</ol>';
     if(missed.length)h+='<div class="muted">통과 못 한 단어: '+missed.map(function(x){return esc(x.w)}).join(', ')+'</div>';
-    h+='<div class="row">'+(AI_URL?'<button class="on" data-a="aicheck">✨ 바로 첨삭 받기</button><button data-a="copy">다른 AI로 검사받기 (문장 복사)</button>':'<button class="on" data-a="copy">Claude에게 검사받기 (문장 복사)</button>')+(missed.length?'<button class="on" data-a="redo">다시 풀기</button>':'')+'<button data-a="home">처음으로</button></div><div id="aimsg"></div><p class="muted">'+(AI_URL?'✨ 버튼을 누르면 20초쯤 뒤에 첨삭이 나오고, 고친 문장이 저장돼서 2·3번 복습이 열려요.':'복사해서 Claude에게 보내면 첨삭하면서 이 페이지에 바로 올려줘요. 새로고침하면 2·3번이 열려요.')+'</p>';
+    h+='<div class="row">'+(AI_URL?'<button class="on" data-a="aicheck">✨ 바로 첨삭 받기</button>':'<button class="on" data-a="copy">Claude에게 검사받기 (문장 복사)</button>')+(missed.length?'<button class="on" data-a="redo">다시 풀기</button>':'')+'<button data-a="home">처음으로</button></div><div id="aimsg"></div><p class="muted">'+(AI_URL?'✨ 버튼을 누르면 20초쯤 뒤에 첨삭이 나오고, 고친 문장이 저장돼서 2·3번 복습이 열려요.':'복사해서 Claude에게 보내면 첨삭하면서 이 페이지에 바로 올려줘요. 새로고침하면 2·3번이 열려요.')+'</p>';
   }else{
     h+=missed.length?'<b>다시 볼 문장</b><ul>'+missed.map(function(x){return'<li><b>'+esc(x.w)+'</b><span class="cx" style="color:var(--ink)">'+esc((mode===3?model3(x.w):F(x.w).f)||'')+'</span></li>'}).join('')+'</ul>':'<div>모두 맞혔어요!</div>';
     h+='<div class="row">'+(missed.length?'<button class="on" data-a="redo">다시 풀기</button>':'')+'<button data-a="home">처음으로</button></div>';

@@ -651,7 +651,7 @@ function aiShow(items,rv,meta){
 function result3(){
   var h='<div class="card"><div class="big">'+score+' / '+list.length+'</div><b>내가 만든 문장</b><ol>'+setList.filter(function(x){return sent[x.w]}).map(function(x){return'<li><b>'+esc(x.w)+'</b><span class="cx" style="color:var(--ink)">'+esc(sent[x.w])+'</span></li>'}).join('')+'</ol>';
   if(missed.length)h+='<div class="muted">단어를 안 쓰거나 너무 짧아서 통과 못 한 단어: '+missed.map(function(x){return esc(x.w)}).join(', ')+'</div>';
-  app.innerHTML=h+'<div class="row">'+(AI_URL?'<button class="on" data-a="aicheck">✨ 바로 첨삭 받기</button><button data-a="copy">다른 AI로 검사받기 (문장 복사)</button>':'<button class="on" data-a="copy">Claude에게 검사받기 (문장 복사)</button>')+'<button data-a="paste">첨삭 붙여넣기</button>'+(missed.length?'<button class="on" data-a="redo">다시 풀기</button>':'')+'<button data-a="home">처음으로</button></div><div id="aimsg"></div><p class="muted">'+(AI_URL?'✨ 버튼을 누르면 20초쯤 뒤에 첨삭이 나오고, 고친 문장이 저장돼서 2·3번 복습 퀴즈가 열려요.':'복사해서 Claude에게 붙여넣고, 받은 첨삭의 "###고친문장" 블록을 다시 여기 붙여넣으면 2·3번 복습 퀴즈가 열려요.')+'</p></div>';
+  app.innerHTML=h+'<div class="row">'+(AI_URL?'<button class="on" data-a="aicheck">✨ 바로 첨삭 받기</button>':'<button class="on" data-a="copy">Claude에게 검사받기 (문장 복사)</button>')+'<button data-a="paste">첨삭 붙여넣기</button>'+(missed.length?'<button class="on" data-a="redo">다시 풀기</button>':'')+'<button data-a="home">처음으로</button></div><div id="aimsg"></div><p class="muted">'+(AI_URL?'✨ 버튼을 누르면 20초쯤 뒤에 첨삭이 나오고, 고친 문장이 저장돼서 2·3번 복습 퀴즈가 열려요.':'복사해서 Claude에게 붙여넣고, 받은 첨삭의 "###고친문장" 블록을 다시 여기 붙여넣으면 2·3번 복습 퀴즈가 열려요.')+'</p></div>';
 }
 function result(){
   if(cur){PROG[cur]=(PROG[cur]||0)|(mode===1?1:mode===2?2:mode===3?4:mode===4?8:16);saveProg();cur=null}
