@@ -9,9 +9,9 @@
 @media (prefers-color-scheme:dark){:root{--bg:#0f1a20;--card:#17252d;--ink:#e8eff2;--muted:#9aaab4;--line:#2a3b45;--ac:#4fc3d1;--on:#04262b;--good:#4cc47f;--bad:#ff7a70}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
-main{flex:1 1 640px;max-width:640px;padding:16px}
-.wrap{display:flex;gap:4px;max-width:960px;margin:auto;align-items:flex-start}
-aside{flex:0 0 272px;padding:16px 16px 16px 0;position:sticky;top:16px}
+main{flex:1 1 720px;max-width:720px;padding:16px;word-break:keep-all;overflow-wrap:break-word}
+.wrap{display:flex;gap:4px;max-width:720px;margin:auto;align-items:flex-start}
+aside{display:none;flex:0 0 272px;padding:16px 16px 16px 0;position:sticky;top:16px}
 @media (max-width:940px){.wrap{display:block}aside{position:static;max-width:640px;margin:auto;padding:0 16px 16px}}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
 .cal .h{font-size:.72rem;color:var(--muted);padding:2px 0}
@@ -2156,6 +2156,7 @@ function streak(){
 }
 function side(){
   var el=document.getElementById('side');if(!el)return;
+  el.innerHTML='';el.style.display='none';return;  // 달력 숨김 (요청)
   var y=vm.getFullYear(),m=vm.getMonth(),td=ymd(new Date());
   var first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();
   var h='<div class="card"><div class="mnav"><button data-a="mprev">\u2039</button><b>'+y+'년 '+(m+1)+'월</b><button data-a="mnext">\u203a</button></div><div class="cal">';
