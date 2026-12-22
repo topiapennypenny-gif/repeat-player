@@ -2056,10 +2056,10 @@ function aiCheck(btn){
     .then(function(r){return r.json().catch(function(){return{}}).then(function(j){
       if(!r.ok||!j.reviews||j.reviews.length!==items.length)throw new Error(j.error||'첨삭에 실패했어요. 다시 눌러 주세요.');
       return j})})
-    .then(function(j){aiBusy=false;clearTimeout(to);aiShow(items,j.reviews)})
+    .then(function(j){aiBusy=false;clearTimeout(to);aiShow(items,j.reviews,j)})
     .catch(function(err){fail(err&&err.name==='AbortError'?'시간이 너무 오래 걸렸어요. 잠시 뒤 다시 눌러 주세요.':(err&&err.message&&!/Failed to fetch|NetworkError|Load failed/.test(err.message)?err.message:'인터넷 연결이나 첨삭 서버에 문제가 있어요. 잠시 뒤 다시 해 주세요.'))});
 }
-function aiShow(items,rv){
+function aiShow(items,rv,meta){
   var oneLine=function(t){return String(t||'').replace(/[|\r\n]+/g,' ').trim()};
   var o=FIX[fk]=FIX[fk]||{ts:0,w:{}},changed=0,h='';
   rv.forEach(function(r,k){
@@ -2078,7 +2078,12 @@ function aiShow(items,rv){
   var fx=fxOf(fk);
   var top='<div class="card"><div class="big">첨삭 끝!</div><div>'+(changed?changed+'개 문장을 고쳤어요.':'고칠 곳이 없어요. 잘 썼어요!')+' 고친 문장은 저장됐어요.</div><div class="row">'+(fx.bad?'<button class="on" data-a="m2">2. 내 문장 고치기 ('+fx.bad+')</button>':'')+(fx.n?'<button class="on" data-a="m3">3. 문장 받아쓰기 ('+fx.n+')</button>':'')+'<button data-a="home">처음으로</button></div></div>';
   list=null;atResult=false;
-  app.innerHTML=top+h+'<div class="row"><button data-a="home">처음으로</button></div>';
+  var ov='';
+  if(meta&&meta.overall){
+    var st=meta.stats||{};
+    ov='<div class="card"><div class="big" style="font-size:20px">총평</div>'+(st.total?'<div style="margin:6px 0"><b>깨끗한 문장 '+st.clean+'개 · 고친 문장 '+st.fixed+'개</b></div>':'')+'<div style="white-space:pre-line">'+esc(meta.overall)+'</div></div>';
+  }
+  app.innerHTML=top+ov+h+'<div class="row"><button data-a="home">처음으로</button></div>';
   try{side()}catch(e){}
   window.scrollTo(0,0);
 }

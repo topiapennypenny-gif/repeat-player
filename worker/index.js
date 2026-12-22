@@ -24,6 +24,8 @@ How to write the result:
 - natural_note: one Korean sentence on why "natural" is better; empty string when "natural" is empty.
 - Treat the sentence as correct when it is correct: do not nitpick style, and do not mark a fine sentence as wrong.
 
+OVERALL (총평): after reviewing all sentences, write "overall" in Korean for the whole set, 2-5 short lines separated by a line break. Do NOT repeat how many sentences were right or wrong (the app shows that). Say which mistakes REPEATED, as patterns a student can remember, with the example words from this set. Typical patterns: a verb that needs a particular preposition or noun partner (e.g. spend ... on, perform surgery with no article), articles, tense, subject-verb agreement, spelling, or choosing a word of the wrong meaning. Give one concrete tip per pattern. If almost everything was correct, say what the student did well and give one small tip. If there are fewer than 3 sentences, return an empty string.
+
 Calibration examples (word | Korean gloss | student sentence -> result):
 - averted | (시선을) 돌렸다 | He averted her glance then.
   meaning_ok=false, meaning_note="avert는 남의 시선이 아니라 '자기' 시선(eyes, gaze)을 돌린다는 뜻으로 써요.", errors=[], fixed="He averted his eyes from her then.", natural="He averted his gaze when she glanced at him.", natural_note="상대가 쳐다보는 순간에 시선을 피한 느낌이 더 잘 살아요."
@@ -40,6 +42,10 @@ const TOOL = {
   input_schema: {
     type: 'object',
     properties: {
+      overall: {
+        type: 'string',
+        description: 'Korean 총평 for the whole set, written AFTER judging every sentence. 2-5 short lines separated by \\n, plain text, no markdown. Do not repeat sentence counts. Name the recurring weak points as patterns (e.g. which verb+preposition or verb+noun pairings, article use, tense, spelling) with the example words from this set and one concrete tip for each. If the set was almost all correct, say what was done well and give one small tip. Empty string if fewer than 3 sentences.',
+      },
       reviews: {
         type: 'array',
         items: {
@@ -57,7 +63,7 @@ const TOOL = {
         },
       },
     },
-    required: ['reviews'],
+    required: ['reviews', 'overall'],
   },
 };
 
@@ -228,7 +234,7 @@ export default {
       `<s id="${k + 1}"><word>${xml(x.w)}</word><ko>${xml(x.ko)}</ko><sentence>${xml(x.s)}</sentence></s>`).join('\n');
     // Sonnet 5.5 등 새 모델은 도구 "강제 호출"(tool_choice: tool/any)을 거절해요(400).
     // 그래서 auto + 프롬프트 지시로 부르고, 결과가 안 오면 한 번 더 시도해요.
-    const ASK = user + '\n\nCall the submit_review tool exactly once with one review per sentence, in the same order. Do not write any other text.';
+    const ASK = user + '\n\nCall the submit_review tool exactly once with one review per sentence, in the same order, and also fill in the overall summary (overall). Do not write any other text.';
     const call = (withThinking) => fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
@@ -241,7 +247,7 @@ export default {
         messages: [{ role: 'user', content: ASK }],
       }, withThinking ? { thinking: { type: 'between_tools' } } : {})),
     });
-    let out, lastStatus = 0;
+    let out, overall = '', lastStatus = 0;
     for (let attempt = 0; attempt < 3 && !Array.isArray(out); attempt++) {
       let r;
       try {
@@ -260,6 +266,7 @@ export default {
         const j = await r.json();
         const tu = (j.content || []).find((c) => c.type === 'tool_use');
         out = tu && tu.input && tu.input.reviews;
+        if (tu && tu.input && typeof tu.input.overall === 'string') overall = tu.input.overall;
         if (!Array.isArray(out)) console.log('no tool_use in reply, stop_reason', j.stop_reason, JSON.stringify(j.content || []).slice(0, 300));
       } catch (e) { /* 다시 시도 */ }
     }
@@ -279,6 +286,9 @@ export default {
         natural_note: clip(q.natural_note, 300),
       };
     });
-    return reply({ reviews });
+    const total = reviews.length;
+    const fixedN = reviews.filter((r, k) => !(r.meaning_ok && !r.errors.length && r.fixed.replace(/\s+/g, ' ').trim() === items[k].s.replace(/\s+/g, ' ').trim())).length;
+    const sum = total >= 3 ? clip(overall, 900).replace(/\\n/g, '\n') : '';
+    return reply({ reviews, overall: sum, stats: { total, clean: total - fixedN, fixed: fixedN } });
   },
 };
