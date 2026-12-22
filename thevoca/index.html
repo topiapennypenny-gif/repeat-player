@@ -2430,9 +2430,9 @@ window.addEventListener('pagehide',function(){syncNow(true)});
 function loginUI(msg){
   document.getElementById('side').innerHTML='';
   app.innerHTML='<div class="card"><h2 style="margin:0 0 6px">The Voca — 문장 쓰기</h2>'+
-    '<p class="muted">한글 이름과 선생님이 알려 준 비밀번호(숫자 4자리)를 넣고 들어오세요. 같은 이름·비밀번호로 들어오면 내 기록이 이어져요. (선생님은 이름만 쓰고 들어와요.)</p>'+
+    '<p class="muted">한글 이름과 선생님이 알려 준 비밀번호(숫자 4자리)를 넣고 들어오세요. 같은 이름·비밀번호로 들어오면 내 기록이 이어져요.</p>'+
     '<input id="lgn" placeholder="이름 (예: 김하나)" autocomplete="off" maxlength="20" aria-label="이름">'+
-    '<input id="lgp" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="비밀번호 숫자 4자리 (선생님은 비워 두세요)" autocomplete="off" style="margin-top:8px" aria-label="비밀번호 숫자 4자리">'+
+    '<input id="lgp" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="비밀번호 숫자 4자리" autocomplete="off" style="margin-top:8px" aria-label="비밀번호 숫자 4자리">'+
     '<div id="lgm">'+(msg?'<div class="no" style="margin:10px 0"><b>'+esc(msg)+'</b></div>':'')+'</div>'+
     '<div class="row"><button class="on" id="lgb">들어가기</button></div></div>';
   var go=function(){
