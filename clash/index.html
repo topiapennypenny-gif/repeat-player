@@ -296,7 +296,7 @@ function home(){
 }
 // 공부 기록: 날짜#묶음 → 1=한글뜻, 2=영영뜻, 4=문장 만들기, 8=내 문장 고치기, 16=받아쓰기
 // 첨삭 저장: ck_fix → {"날짜#묶음":{ts:저장시각, w:{단어:{m:내 문장, f:고친 문장}}}}
-var BUILD='1221a',flash='';
+var BUILD='1222a',flash='';
 function booksView(){
   clearTimeout(timer);list=null;
   var h='<div class="mh"><h2 style="margin:0">📚 책 고르기</h2><button class="pill" data-a="home">← 돌아가기</button></div>';
@@ -588,10 +588,50 @@ function check(){
   if(done)score++;else missed.push(list[i]);
   draw();
 }
+var AI_URL='';  // 첨삭 서버 주소 (설정법: worker/README.md). 비어 있으면 ✨ 버튼이 안 보여요.
+var aiBusy=false;
+function devId(){var d='';try{d=localStorage.getItem('ck_dev')||''}catch(e){}if(!d){d=(self.crypto&&crypto.randomUUID)?crypto.randomUUID():('d'+Date.now()+Math.random().toString(36).slice(2,12));try{localStorage.setItem('ck_dev',d)}catch(e){}}return d}
+function aiMsg(t){var m=document.getElementById('aimsg');if(m)m.innerHTML=t?'<div class="no" style="margin:10px 0"><b>'+esc(t)+'</b></div>':''}
+function aiCheck(btn){
+  if(aiBusy||!AI_URL)return;
+  var items=setList.filter(function(x){return sent[x.w]}).map(function(x){return{w:x.w,ko:x.ko,s:sent[x.w]}});
+  if(!items.length)return aiMsg('첨삭할 문장이 없어요.');
+  aiBusy=true;aiMsg('');btn.disabled=true;btn.textContent='첨삭하는 중… (20초쯤 걸려요)';
+  var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},75000);
+  function fail(m){aiBusy=false;clearTimeout(to);btn.disabled=false;btn.textContent='✨ 바로 첨삭 받기';aiMsg(m)}
+  fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dev:devId(),book:bookName(),items:items}),signal:ctl.signal})
+    .then(function(r){return r.json().catch(function(){return{}}).then(function(j){
+      if(!r.ok||!j.reviews||j.reviews.length!==items.length)throw new Error(j.error||'첨삭에 실패했어요. 다시 눌러 주세요.');
+      return j})})
+    .then(function(j){aiBusy=false;clearTimeout(to);aiShow(items,j.reviews)})
+    .catch(function(err){fail(err&&err.name==='AbortError'?'시간이 너무 오래 걸렸어요. 잠시 뒤 다시 눌러 주세요.':(err&&err.message&&!/Failed to fetch|NetworkError|Load failed/.test(err.message)?err.message:'인터넷 연결이나 첨삭 서버에 문제가 있어요. 잠시 뒤 다시 해 주세요.'))});
+}
+function aiShow(items,rv){
+  var oneLine=function(t){return String(t||'').replace(/[|\r\n]+/g,' ').trim()};
+  var txt='###고친문장\n'+rv.map(function(r,k){return[items[k].w,items[k].s,r.fixed,r.natural].map(oneLine).join(' | ')}).join('\n');
+  var pr=parseFix(txt),changed=0;
+  var h='';
+  rv.forEach(function(r,k){
+    var mine=items[k].s,same=oneLine(r.fixed)===oneLine(mine),bad=!same||!r.meaning_ok||(r.errors&&r.errors.length);
+    if(!same)changed++;
+    h+='<div class="card"><b>'+esc(items[k].w)+'</b> <span class="muted">'+esc(items[k].ko)+'</span>';
+    h+='<div style="margin:8px 0 4px"><span class="muted">내 문장</span><br>'+esc(mine)+'</div>';
+    h+='<div style="margin:6px 0">① 단어 쓰임 · '+(r.meaning_ok?'<span class="ok">✔ 뜻에 맞게 썼어요</span>':'<span class="warn">⚠ '+esc(r.meaning_note||'뜻이 조금 어색해요')+'</span>')+'</div>';
+    h+='<div style="margin:6px 0">② 문법·철자 · '+(r.errors&&r.errors.length?r.errors.map(function(e){return'<div class="warn">• '+esc(e)+'</div>'}).join(''):'<span class="ok">✔ 오류 없음</span>')+'</div>';
+    if(!same)h+='<div style="margin:6px 0"><span class="muted">고친 문장</span><br><b class="ok">'+esc(r.fixed)+'</b></div>';
+    h+='<div style="margin:6px 0">③ 더 자연스럽게 · '+(r.natural?'<b>'+esc(r.natural)+'</b>'+(r.natural_note?'<div class="muted">'+esc(r.natural_note)+'</div>':''):'<span class="ok">그대로도 자연스러워요</span>')+'</div>';
+    h+='</div>';
+  });
+  var fx=fxOf(fk);
+  var top='<div class="card"><div class="big">첨삭 끝!</div><div>'+(changed?changed+'개 문장을 고쳤어요.':'고칠 곳이 없어요. 잘 썼어요!')+' 고친 문장은 저장됐어요.</div><div class="row">'+(fx.bad?'<button class="on" data-a="m4">2. 내 문장 고치기 ('+fx.bad+')</button>':'')+(fx.n?'<button class="on" data-a="m5">3. 문장 받아쓰기 ('+fx.n+')</button>':'')+'<button data-a="home">처음으로</button></div></div>';
+  list=null;
+  app.innerHTML=top+h+'<div class="row"><button data-a="home">처음으로</button></div>';
+  window.scrollTo(0,0);
+}
 function result3(){
   var h='<div class="card"><div class="big">'+score+' / '+list.length+'</div><b>내가 만든 문장</b><ol>'+setList.filter(function(x){return sent[x.w]}).map(function(x){return'<li><b>'+esc(x.w)+'</b><span class="cx" style="color:var(--ink)">'+esc(sent[x.w])+'</span></li>'}).join('')+'</ol>';
   if(missed.length)h+='<div class="muted">단어를 안 쓰거나 너무 짧아서 통과 못 한 단어: '+missed.map(function(x){return esc(x.w)}).join(', ')+'</div>';
-  app.innerHTML=h+'<div class="row"><button class="on" data-a="copy">Claude에게 검사받기 (문장 복사)</button><button data-a="paste">첨삭 붙여넣기</button>'+(missed.length?'<button class="on" data-a="redo">다시 풀기</button>':'')+'<button data-a="home">처음으로</button></div><p class="muted">복사해서 Claude에게 붙여넣고, 받은 첨삭의 "###고친문장" 블록을 다시 여기 붙여넣으면 2·3번 복습 퀴즈가 열려요.</p></div>';
+  app.innerHTML=h+'<div class="row">'+(AI_URL?'<button class="on" data-a="aicheck">✨ 바로 첨삭 받기</button><button data-a="copy">다른 AI로 검사받기 (문장 복사)</button>':'<button class="on" data-a="copy">Claude에게 검사받기 (문장 복사)</button>')+'<button data-a="paste">첨삭 붙여넣기</button>'+(missed.length?'<button class="on" data-a="redo">다시 풀기</button>':'')+'<button data-a="home">처음으로</button></div><div id="aimsg"></div><p class="muted">'+(AI_URL?'✨ 버튼을 누르면 20초쯤 뒤에 첨삭이 나오고, 고친 문장이 저장돼서 2·3번 복습 퀴즈가 열려요.':'복사해서 Claude에게 붙여넣고, 받은 첨삭의 "###고친문장" 블록을 다시 여기 붙여넣으면 2·3번 복습 퀴즈가 열려요.')+'</p></div>';
 }
 function result(){
   if(cur){PROG[cur]=(PROG[cur]||0)|(mode===1?1:mode===2?2:mode===3?4:mode===4?8:16);saveProg();cur=null}
@@ -631,6 +671,7 @@ app.addEventListener('click',function(e){
   }
   else if(a==='reveal'){shown=true;if(done===null){var ia=document.getElementById('ans');myAns=ia?ia.value.trim():'';done=false;tries++;var kk=missed.indexOf(list[i]);if(kk<0)missed.push(list[i])}draw()}
   else if(a==='slow')say(model5(list[i].w),.55);
+  else if(a==='aicheck')aiCheck(t);
   else if(a==='copy')copyText(claudePrompt(),t);
   else if(a==='retry'){done=null;draw()}
   else if(a==='check')check();
