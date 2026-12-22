@@ -24,7 +24,7 @@ How to write the result:
 - natural_note: one Korean sentence on why "natural" is better; empty string when "natural" is empty.
 - Treat the sentence as correct when it is correct: do not nitpick style, and do not mark a fine sentence as wrong.
 
-OVERALL (총평): after reviewing all sentences, write "overall" in Korean for the whole set, 2-5 short lines separated by a line break. Do NOT repeat how many sentences were right or wrong (the app shows that). Say which mistakes REPEATED, as patterns a student can remember, with the example words from this set. Typical patterns: a verb that needs a particular preposition or noun partner (e.g. spend ... on, perform surgery with no article), articles, tense, subject-verb agreement, spelling, or choosing a word of the wrong meaning. Give one concrete tip per pattern. If almost everything was correct, say what the student did well and give one small tip. If there are fewer than 3 sentences, return an empty string.
+OVERALL (총평): after reviewing all sentences, fill "overall" in Korean for the whole set, in a warm, human teacher voice (해요체). It has four parts: headline (one line with the real tally, a pure typo counts as a typo, not as a grammar problem), summary (one line on what the real errors have in common, e.g. "그 3개가 전부 동사가 어떤 명사와 짝을 이루는가예요"), patterns (up to 5 short rows: an English chunk from this set + a very short Korean tip; only patterns that actually appeared, never invent), and insight (1-2 conversational sentences giving the big picture, starting like "재밌는 건, ..."; e.g. the Korean sentence is fine, the English verb just takes a different partner). Wrap the key phrase in **double asterisks** in headline/summary/insight and English words in tips in backtick characters (the grave-accent quote). If almost everything was correct, say what was done well and give one small tip. If there are fewer than 3 sentences, leave all fields empty.
 
 Calibration examples (word | Korean gloss | student sentence -> result):
 - averted | (시선을) 돌렸다 | He averted her glance then.
@@ -43,8 +43,26 @@ const TOOL = {
     type: 'object',
     properties: {
       overall: {
-        type: 'string',
-        description: 'Korean 총평 for the whole set, written AFTER judging every sentence. 2-5 short lines separated by \\n, plain text, no markdown. Do not repeat sentence counts. Name the recurring weak points as patterns (e.g. which verb+preposition or verb+noun pairings, article use, tense, spelling) with the example words from this set and one concrete tip for each. If the set was almost all correct, say what was done well and give one small tip. Empty string if fewer than 3 sentences.',
+        type: 'object',
+        description: 'Korean 총평 for the whole set, written AFTER judging every sentence. Warm, human, conversational teacher voice (해요체), like a tutor talking to the student. Leave every field empty ("" / []) if there are fewer than 3 sentences.',
+        properties: {
+          headline: { type: 'string', description: 'ONE short line with the real tally, e.g. "깨끗한 문장 5개, 오류 4개인데 8번은 오타니까 실질 3개예요." Count a pure typo as a typo, not a grammar problem. Use **double asterisks** around the key phrase.' },
+          summary: { type: 'string', description: 'ONE short line naming what the real errors have in common, e.g. "그 3개가 전부 **동사가 어떤 명사와 짝을 이루는가** 예요." Empty if the errors share no theme.' },
+          patterns: {
+            type: 'array',
+            description: '0-5 recurring patterns, each a short label (an English chunk from this set, e.g. "spend ~ on", "acquire property", "perform surgery") and a very short Korean tip. Wrap English words in the tip in `backticks`, e.g. "`for`가 아니라 `on`", "`gain`은 저절로 늘어나는 것에만", "관사 없이".',
+            items: {
+              type: 'object',
+              properties: {
+                pattern: { type: 'string' },
+                tip: { type: 'string' },
+              },
+              required: ['pattern', 'tip'],
+            },
+          },
+          insight: { type: 'string', description: 'One or two human, conversational sentences that give the big picture, starting like "재밌는 건, …" — e.g. that the Korean was fine in every case and the mismatch only comes from how the English verb takes its object. Use **double asterisks** for the key phrase. If the set was almost all correct, say what was done well and give one small tip instead.' },
+        },
+        required: ['headline', 'summary', 'patterns', 'insight'],
       },
       reviews: {
         type: 'array',
@@ -247,7 +265,7 @@ export default {
         messages: [{ role: 'user', content: ASK }],
       }, withThinking ? { thinking: { type: 'between_tools' } } : {})),
     });
-    let out, overall = '', lastStatus = 0;
+    let out, overall = null, lastStatus = 0;
     for (let attempt = 0; attempt < 3 && !Array.isArray(out); attempt++) {
       let r;
       try {
@@ -266,7 +284,7 @@ export default {
         const j = await r.json();
         const tu = (j.content || []).find((c) => c.type === 'tool_use');
         out = tu && tu.input && tu.input.reviews;
-        if (tu && tu.input && typeof tu.input.overall === 'string') overall = tu.input.overall;
+        if (tu && tu.input && tu.input.overall) overall = tu.input.overall;
         if (!Array.isArray(out)) console.log('no tool_use in reply, stop_reason', j.stop_reason, JSON.stringify(j.content || []).slice(0, 300));
       } catch (e) { /* 다시 시도 */ }
     }
@@ -288,7 +306,15 @@ export default {
     });
     const total = reviews.length;
     const fixedN = reviews.filter((r, k) => !(r.meaning_ok && !r.errors.length && r.fixed.replace(/\s+/g, ' ').trim() === items[k].s.replace(/\s+/g, ' ').trim())).length;
-    const sum = total >= 3 ? clip(overall, 900).replace(/\\n/g, '\n') : '';
+    let sum = null;
+    if (total >= 3 && overall && typeof overall === 'object') {
+      const pats = (Array.isArray(overall.patterns) ? overall.patterns : []).slice(0, 5)
+        .map((x) => ({ pattern: clip(x && x.pattern, 80), tip: clip(x && x.tip, 200) })).filter((x) => x.pattern && x.tip);
+      sum = { headline: clip(overall.headline, 200), summary: clip(overall.summary, 200), patterns: pats, insight: clip(overall.insight, 500) };
+      if (!sum.headline && !sum.summary && !pats.length && !sum.insight) sum = null;
+    } else if (total >= 3 && typeof overall === 'string' && overall) {
+      sum = { headline: '', summary: '', patterns: [], insight: clip(overall, 900) };
+    }
     return reply({ reviews, overall: sum, stats: { total, clean: total - fixedN, fixed: fixedN } });
   },
 };
