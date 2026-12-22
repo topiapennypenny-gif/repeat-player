@@ -588,7 +588,7 @@ function check(){
   if(done)score++;else missed.push(list[i]);
   draw();
 }
-var AI_URL='';  // 첨삭 서버 주소 (설정법: worker/README.md). 비어 있으면 ✨ 버튼이 안 보여요.
+var AI_URL='https://clash-check.topiapennypenny.workers.dev';  // 첨삭 서버 주소 (설정법: worker/README.md). 비어 있으면 ✨ 버튼이 안 보여요.
 var aiBusy=false;
 function devId(){var d='';try{d=localStorage.getItem('ck_dev')||''}catch(e){}if(!d){d=(self.crypto&&crypto.randomUUID)?crypto.randomUUID():('d'+Date.now()+Math.random().toString(36).slice(2,12));try{localStorage.setItem('ck_dev',d)}catch(e){}}return d}
 function aiMsg(t){var m=document.getElementById('aimsg');if(m)m.innerHTML=t?'<div class="no" style="margin:10px 0"><b>'+esc(t)+'</b></div>':''}
