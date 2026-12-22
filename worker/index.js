@@ -81,8 +81,25 @@ async function sha(text) {
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 const randHex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, '0')).join('');
-function normName(n) { return String(n || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
-const NAME_OK = /^[a-z0-9가-힣 ._'-]{2,20}$/;
+// 이름 비교용: 한글 조합 통일 + 소문자 + 모든 공백 제거 ("김 하나" = "김하나", "AMY" = "amy")
+function normName(n) { return String(n || '').normalize('NFC').toLowerCase().replace(/\s+/g, ''); }
+const NAME_OK = /^[a-z0-9가-힣._'-]{1,20}$/;
+// 선생님: 이름만으로 입장 (비밀번호 없음). 환경변수 TEACHERS(쉼표/줄바꿈)로 바꿀 수 있어요.
+const DEFAULT_TEACHERS = 'Avery, Chloe, Emma, Eugene, Hannah, Penny, Summer, Janice, Jannew';
+function teacherMap(env) {
+  const m = new Map();
+  String(env.TEACHERS || DEFAULT_TEACHERS).split(/[,\n;]+/).forEach((t) => { const nm = t.trim(); if (nm) m.set(normName(nm), nm); });
+  return m;
+}
+// 학생 명단: 환경변수 ROSTER (비밀값). 한 줄에 "이름 4자리숫자" (예: 김하나 1234)
+function rosterMap(env) {
+  const m = new Map();
+  String(env.ROSTER || '').split(/[\n;]+/).forEach((L) => {
+    const x = L.trim().match(/^(.+?)[\s:=,\t]+(\d{4})$/);
+    if (x) m.set(normName(x[1]), { name: x[1].trim(), pin: x[2] });
+  });
+  return m;
+}
 async function session(env, token) {
   if (!/^[a-f0-9]{64}$/.test(String(token || ''))) return null;
   const v = await env.RATE.get('s:' + token);
@@ -121,46 +138,42 @@ export default {
     const ip = req.headers.get('CF-Connecting-IP') || 'noip';
     const kv = env.RATE;
 
-    // ================= 로그인 (이름 + 숫자 4자리) =================
+    // ================= 로그인 =================
+    // 선생님: 이름만 / 학생: 선생님이 정해 준 이름 + 숫자 4자리(명단 ROSTER)
     if (route === '/auth') {
-      const name = clip(body.name, 20).replace(/\s+/g, ' ');
-      const pin = String(body.pin || '');
-      const n = normName(name);
-      if (!NAME_OK.test(n)) return reply({ error: '이름은 영어(또는 한글) 2~20자로 써 주세요.' }, 400);
-      if (!/^\d{4}$/.test(pin)) return reply({ error: '비밀번호는 숫자 4자리예요.' }, 400);
-      const teacherName = normName(env.TEACHER_NAME || 'Penny');
+      const typed = clip(body.name, 20).replace(/\s+/g, ' ');
+      const pin = String(body.pin || '').trim();
+      const n = normName(typed);
+      if (!n || !NAME_OK.test(n)) return reply({ error: '이름을 확인해 주세요.' }, 400);
       const failIp = `fi:${day}:${ip}`;
-      if ((await count(kv, failIp)) >= 40) return reply({ error: '오늘은 이 와이파이에서 틀린 횟수가 너무 많아요. 선생님께 말해 주세요.' }, 429);
+      if ((await count(kv, failIp)) >= 150) return reply({ error: '오늘은 이 와이파이에서 틀린 횟수가 너무 많아요. 선생님께 말해 주세요.' }, 429);
 
-      let role = 'student', created = false;
-      if (n === teacherName) {
-        const failT = `ft:${day}:${ip}`;
-        if ((await count(kv, failT)) >= 8) return reply({ error: '오늘은 더 시도할 수 없어요.' }, 429);
-        if (!env.TEACHER_PIN) return reply({ error: '선생님 계정이 아직 설정되지 않았어요.' }, 403);
-        if (pin !== String(env.TEACHER_PIN)) {
-          await bump(kv, failT, 8);
-          return reply({ error: '이름이나 비밀번호가 맞지 않아요.' }, 401);
-        }
-        role = 'teacher';
+      let role = 'student', name = typed;
+      const tName = teacherMap(env).get(n);
+      if (tName) {
+        role = 'teacher'; name = tName;
       } else {
+        const roster = rosterMap(env);
+        if (!roster.size) return reply({ error: '학생 명단이 아직 설정되지 않았어요. 선생님께 말해 주세요.' }, 403);
         const failN = `f:${day}:${n}`;
         if ((await count(kv, failN)) >= 8) return reply({ error: '오늘은 이 이름으로 틀린 횟수가 너무 많아요. 선생님께 말해 주세요.' }, 429);
-        const rec = JSON.parse((await kv.get('u:' + n)) || 'null');
+        const rec = roster.get(n);
         if (!rec) {
-          if (!(await bump(kv, `nu:${day}:${ip}`, 40))) return reply({ error: '오늘 이 와이파이에서 새로 만들 수 있는 계정 수가 찼어요.' }, 429);
-          const salt = randHex(8);
-          await kv.put('u:' + n, JSON.stringify({ name, salt, hash: await sha(`${salt}:${pin}`), created: Date.now() }));
-          created = true;
-        } else if ((await sha(`${rec.salt}:${pin}`)) !== rec.hash) {
-          await bump(kv, failN, 8);
-          await bump(kv, failIp, 40);
-          return reply({ error: '비밀번호가 달라요. 처음이라면 이미 다른 친구가 쓰는 이름일 수 있어요. 이름 뒤에 알파벳을 붙여 보세요 (예: Amy K).' }, 401);
+          await bump(kv, failIp, 150);
+          return reply({ error: '명단에 없는 이름이에요. 선생님이 알려 준 한글 이름 그대로 써 주세요.' }, 401);
         }
+        if (!/^\d{4}$/.test(pin)) return reply({ error: '비밀번호(숫자 4자리)를 넣어 주세요.' }, 400);
+        if ((await sha('p:' + pin)) !== (await sha('p:' + rec.pin))) {
+          await bump(kv, failN, 8);
+          await bump(kv, failIp, 150);
+          return reply({ error: '비밀번호가 달라요. 선생님이 알려 준 숫자 4자리를 다시 확인해 보세요.' }, 401);
+        }
+        name = rec.name;
       }
       const token = randHex(32);
       await kv.put('s:' + token, JSON.stringify({ n, name, role }), { expirationTtl: SESSION_TTL });
       const hasData = !!(await kv.get('x:' + n));
-      return reply({ token, name, role, created, hasData });
+      return reply({ token, name, role, created: false, hasData });
     }
 
     // ================= 기록 불러오기 / 저장 =================
@@ -205,8 +218,10 @@ export default {
     const ipLimit = parseInt(env.IP_LIMIT || '60', 10);           // 같은 와이파이(학원) 하루 총 횟수
     const globalLimit = parseInt(env.GLOBAL_LIMIT || '200', 10);  // 전체 하루 총 횟수
     if (!(await bump(kv, `g:${day}`, globalLimit))) return reply({ error: '오늘 첨삭 횟수가 모두 찼어요. 내일 다시 해 주세요.' }, 429);
-    if (!(await bump(kv, `i:${day}:${ip}`, ipLimit))) return reply({ error: '이 와이파이에서 오늘 쓸 수 있는 횟수가 찼어요. 내일 다시 해 주세요.' }, 429);
-    if (!(await bump(kv, `d:${day}:${dev}`, devLimit))) return reply({ error: `하루에 ${devLimit}번까지 첨삭할 수 있어요. 내일 다시 해 주세요.` }, 429);
+    const isTeacher = !!(ss && ss.role === 'teacher');   // 선생님은 시험해 볼 수 있게 와이파이 한도는 건너뛰고 따로 넉넉한 한도
+    if (!isTeacher && !(await bump(kv, `i:${day}:${ip}`, ipLimit))) return reply({ error: '이 와이파이에서 오늘 쓸 수 있는 횟수가 찼어요. 내일 다시 해 주세요.' }, 429);
+    const myLimit = isTeacher ? parseInt(env.TEACHER_LIMIT || '100', 10) : devLimit;
+    if (!(await bump(kv, `d:${day}:${dev}`, myLimit))) return reply({ error: `하루에 ${myLimit}번까지 첨삭할 수 있어요. 내일 다시 해 주세요.` }, 429);
 
     // ---- Claude 호출 ----
     const user = `<book>${xml(book)}</book>\n` + items.map((x, k) =>
