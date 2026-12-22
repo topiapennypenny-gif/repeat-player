@@ -2231,7 +2231,7 @@ function aiCheck(btn){
   aiBusy=true;aiMsg('');btn.disabled=true;btn.textContent='첨삭하는 중… (20초쯤 걸려요)';
   var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},75000);
   function fail(m){aiBusy=false;clearTimeout(to);btn.disabled=false;btn.textContent='✨ 바로 첨삭 받기';aiMsg(m)}
-  fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dev:devId(),book:'The Voca '+book+'권 Day '+day,items:items}),signal:ctl.signal})
+  fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dev:devId(),token:(AU&&AU.token)||undefined,book:'The Voca '+book+'권 Day '+day,items:items}),signal:ctl.signal})
     .then(function(r){return r.json().catch(function(){return{}}).then(function(j){
       if(!r.ok||!j.reviews||j.reviews.length!==items.length)throw new Error(j.error||'첨삭에 실패했어요. 다시 눌러 주세요.');
       return j})})
@@ -2569,8 +2569,108 @@ document.addEventListener('keydown',function(e){
   else if(document.querySelector('button[data-a=retry]')){done=null;draw()}
   else{i++;ask()}
 });
-seedFix();
-home();
+// ---- 로그인(이름 + 숫자 4자리)과 기록 저장 — AI_URL 이 있을 때만 켜져요 ----
+var AU=null,AUTH_KEY='tvauth',rawSet=Storage.prototype.setItem,rawRem=Storage.prototype.removeItem,chg=0,syncBusy=false,syncT=null;
+function reloadPage(){location.reload()}
+function auGet(){try{return JSON.parse(localStorage.getItem(AUTH_KEY)||'null')}catch(e){return null}}
+function auSave(){try{rawSet.call(localStorage,AUTH_KEY,JSON.stringify(AU))}catch(e){}}
+function api(path,body,keep){
+  return fetch(AI_URL.replace(/\/+$/,'')+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:!!keep})
+    .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error(j.error||'서버에 문제가 있어요.');e.status=r.status;throw e}return j})});
+}
+function tvKeys(){var a=[];try{for(var q=0;q<localStorage.length;q++){var k=localStorage.key(q);if(/^tv_/.test(k))a.push(k)}}catch(e){}return a}
+function collect(){var d={};tvKeys().forEach(function(k){d[k]=localStorage.getItem(k)});return d}
+function applyData(d){tvKeys().forEach(function(k){rawRem.call(localStorage,k)});Object.keys(d||{}).forEach(function(k){if(/^tv_/.test(k))rawSet.call(localStorage,k,String(d[k]))})}
+function pill(t){var e=document.getElementById('whoami');if(!e)return;var st=e.querySelector('i');if(st)st.textContent=t||''}
+function markDirty(){
+  if(!AU||!AU.token)return;
+  chg++;AU.dirty=true;auSave();pill('저장 대기…');
+  clearTimeout(syncT);syncT=setTimeout(syncNow,4000);
+}
+Storage.prototype.setItem=function(k,v){rawSet.call(this,k,v);if(this===localStorage&&/^tv_/.test(k))markDirty()};
+Storage.prototype.removeItem=function(k){rawRem.call(this,k);if(this===localStorage&&/^tv_/.test(k))markDirty()};
+function syncNow(leaving){
+  clearTimeout(syncT);
+  if(!AU||!AU.token||!AU.dirty||syncBusy)return Promise.resolve();
+  var sent=chg,data=collect();syncBusy=true;pill('저장 중…');
+  var small=JSON.stringify(data).length<50000;
+  return api('/save',{token:AU.token,data:data},leaving&&small).then(function(j){
+    syncBusy=false;AU.ts=j.ts;if(sent===chg)AU.dirty=false;auSave();pill(AU.dirty?'저장 대기…':'☁ 저장됨');
+    if(AU.dirty)syncT=setTimeout(syncNow,4000);
+  }).catch(function(e){
+    syncBusy=false;
+    if(e.status===401){pill('다시 로그인 필요');return}
+    pill('저장 실패 · 인터넷 확인');syncT=setTimeout(syncNow,20000);
+  });
+}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')syncNow(true)});
+window.addEventListener('pagehide',function(){syncNow(true)});
+function loginUI(msg){
+  document.getElementById('side').innerHTML='';
+  app.innerHTML='<div class="card"><h2 style="margin:0 0 6px">The Voca — 문장 쓰기</h2>'+
+    '<p class="muted">영어 이름과 비밀번호(숫자 4자리)를 넣고 들어오세요. 처음이면 쓰고 싶은 비밀번호를 정하면 돼요. 다음에 같은 이름·비밀번호로 들어오면 내 기록이 이어져요. 같은 이름의 친구가 있으면 이름 뒤에 알파벳을 붙여요 (예: Amy K).</p>'+
+    '<input id="lgn" placeholder="영어 이름 (예: Amy K)" autocomplete="off" autocapitalize="words" maxlength="20" aria-label="영어 이름">'+
+    '<input id="lgp" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="비밀번호 숫자 4자리" autocomplete="off" style="margin-top:8px" aria-label="비밀번호 숫자 4자리">'+
+    '<div id="lgm">'+(msg?'<div class="no" style="margin:10px 0"><b>'+esc(msg)+'</b></div>':'')+'</div>'+
+    '<div class="row"><button class="on" id="lgb">들어가기</button></div></div>';
+  var go=function(){
+    var n=document.getElementById('lgn').value.trim(),pw=document.getElementById('lgp').value.trim(),b=document.getElementById('lgb'),m=document.getElementById('lgm');
+    if(n.length<2)return m.innerHTML='<div class="no" style="margin:10px 0"><b>이름을 써 주세요.</b></div>';
+    if(!/^\d{4}$/.test(pw))return m.innerHTML='<div class="no" style="margin:10px 0"><b>비밀번호는 숫자 4자리예요.</b></div>';
+    b.disabled=true;b.textContent='확인 중…';m.innerHTML='';
+    var prev=auGet(),info;
+    api('/auth',{name:n,pin:pw}).then(function(j){
+      info=j;
+      var same=prev&&prev.name&&prev.name.toLowerCase()===j.name.toLowerCase()&&prev.dirty;
+      if(j.role==='teacher'&&!j.hasData)return{keep:true};          // 선생님 첫 로그인: 이 기기의 기록을 서버로 올려요
+      if(same)return{keep:true};                                    // 같은 사람이 저장 못 한 기록이 있으면 지키기
+      return api('/load',{token:j.token}).then(function(d){applyData(d.data||{});return{ts:d.ts||0}});
+    }).then(function(r){
+      AU={token:info.token,name:info.name,role:info.role,ts:r.ts||0,dirty:!!r.keep};auSave();
+      reloadPage();
+    }).catch(function(e){
+      b.disabled=false;b.textContent='들어가기';
+      m.innerHTML='<div class="no" style="margin:10px 0"><b>'+esc(e.status?e.message:'인터넷 연결이나 서버에 문제가 있어요. 잠시 뒤 다시 해 주세요.')+'</b></div>';
+    });
+  };
+  document.getElementById('lgb').onclick=go;
+  ['lgn','lgp'].forEach(function(id){document.getElementById(id).addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();go()}})});
+  document.getElementById('lgn').focus();
+}
+function logout(){
+  var done=function(){try{rawRem.call(localStorage,AUTH_KEY)}catch(e){}reloadPage()};
+  syncNow(false).then(function(){
+    if(AU&&AU.dirty&&!confirm('아직 저장되지 않은 기록이 있어요. 그래도 나갈까요?'))return;
+    done();
+  });
+}
+function addPill(){
+  var e=document.createElement('div');e.id='whoami';
+  e.style.cssText='position:fixed;right:10px;bottom:10px;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;font-size:.82rem;color:var(--muted);display:flex;gap:8px;align-items:center;box-shadow:0 1px 4px rgba(0,0,0,.12)';
+  e.innerHTML='<span>👤 '+esc(AU.name)+'</span><i style="font-style:normal"></i><button id="lgo" style="min-height:30px;padding:0 10px;border-radius:999px;font-size:.8rem">나가기</button>';
+  document.body.appendChild(e);
+  document.getElementById('lgo').onclick=logout;
+  pill(AU.dirty?'저장 대기…':'☁ 저장됨');
+}
+function boot(){
+  if(!AU||AU.role==='teacher')seedFix();      // 선생님 첨삭 모음은 선생님 계정에만
+  home();
+  if(AU)addPill();
+  if(AU&&AU.dirty)syncT=setTimeout(syncNow,1500);
+}
+function authBoot(){
+  AU=auGet();
+  if(!AU||!AU.token)return loginUI();
+  app.innerHTML='<div class="card muted">불러오는 중…</div>';
+  api('/load',{token:AU.token}).then(function(j){
+    if(j.data&&j.ts&&j.ts>(AU.ts||0)&&!AU.dirty){applyData(j.data);AU.ts=j.ts;auSave();return reloadPage()}
+    boot();
+  }).catch(function(e){
+    if(e.status===401){try{rawRem.call(localStorage,AUTH_KEY)}catch(x){}AU=null;return loginUI('다시 로그인해 주세요.')}
+    boot();                                   // 인터넷이 안 되면 이 기기에 있는 기록으로 시작
+  });
+}
+if(AI_URL)authBoot();else{seedFix();home()}
 </script>
 </body>
 </html>

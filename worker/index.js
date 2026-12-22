@@ -66,12 +66,27 @@ const clip = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f]+/g, '
 const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const clean = (s, n) => clip(s, n).replace(/\|/g, '/');
 const kstDay = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+const SESSION_TTL = 30 * 86400;
+const MAX_DATA = 400000; // 학생 1명의 저장 데이터 최대 크기(글자 수)
 
 async function bump(kv, key, limit) {
   const n = parseInt((await kv.get(key)) || '0', 10);
   if (n >= limit) return false;
   await kv.put(key, String(n + 1), { expirationTtl: 172800 });
   return true;
+}
+async function count(kv, key) { return parseInt((await kv.get(key)) || '0', 10); }
+async function sha(text) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+const randHex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, '0')).join('');
+function normName(n) { return String(n || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+const NAME_OK = /^[a-z0-9가-힣 ._'-]{2,20}$/;
+async function session(env, token) {
+  if (!/^[a-f0-9]{64}$/.test(String(token || ''))) return null;
+  const v = await env.RATE.get('s:' + token);
+  return v ? JSON.parse(v) : null;
 }
 
 export default {
@@ -93,17 +108,92 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (req.method !== 'POST') return reply({ error: 'POST로만 쓸 수 있어요.' }, 405);
     if (!okOrigin) return reply({ error: '허용되지 않은 주소에서 보낸 요청이에요.' }, 403);
-    if (!env.ANTHROPIC_API_KEY) return reply({ error: '서버에 API 키가 설정되지 않았어요.' }, 500);
-    if (!env.RATE) return reply({ error: '서버에 사용량 제한(KV)이 설정되지 않았어요.' }, 500);
+    if (!env.RATE) return reply({ error: '서버에 저장소(KV)가 설정되지 않았어요.' }, 500);
 
-    // ---- 입력 검사 ----
     let raw = '';
     try { raw = await req.text(); } catch (e) { /* fallthrough */ }
-    if (!raw || raw.length > 20000) return reply({ error: '보낸 내용이 너무 길거나 비어 있어요.' }, 400);
+    if (!raw || raw.length > MAX_DATA + 20000) return reply({ error: '보낸 내용이 너무 길거나 비어 있어요.' }, 400);
     let body;
     try { body = JSON.parse(raw); } catch (e) { return reply({ error: '요청 형식이 이상해요.' }, 400); }
-    const dev = String(body.dev || '');
-    if (!/^[A-Za-z0-9-]{8,64}$/.test(dev)) return reply({ error: '기기 정보가 이상해요. 새로고침 후 다시 해 보세요.' }, 400);
+
+    const route = new URL(req.url).pathname.replace(/\/+$/, '');
+    const day = kstDay();
+    const ip = req.headers.get('CF-Connecting-IP') || 'noip';
+    const kv = env.RATE;
+
+    // ================= 로그인 (이름 + 숫자 4자리) =================
+    if (route === '/auth') {
+      const name = clip(body.name, 20).replace(/\s+/g, ' ');
+      const pin = String(body.pin || '');
+      const n = normName(name);
+      if (!NAME_OK.test(n)) return reply({ error: '이름은 영어(또는 한글) 2~20자로 써 주세요.' }, 400);
+      if (!/^\d{4}$/.test(pin)) return reply({ error: '비밀번호는 숫자 4자리예요.' }, 400);
+      const teacherName = normName(env.TEACHER_NAME || 'Penny');
+      const failIp = `fi:${day}:${ip}`;
+      if ((await count(kv, failIp)) >= 40) return reply({ error: '오늘은 이 와이파이에서 틀린 횟수가 너무 많아요. 선생님께 말해 주세요.' }, 429);
+
+      let role = 'student', created = false;
+      if (n === teacherName) {
+        const failT = `ft:${day}:${ip}`;
+        if ((await count(kv, failT)) >= 8) return reply({ error: '오늘은 더 시도할 수 없어요.' }, 429);
+        if (!env.TEACHER_PIN) return reply({ error: '선생님 계정이 아직 설정되지 않았어요.' }, 403);
+        if (pin !== String(env.TEACHER_PIN)) {
+          await bump(kv, failT, 8);
+          return reply({ error: '이름이나 비밀번호가 맞지 않아요.' }, 401);
+        }
+        role = 'teacher';
+      } else {
+        const failN = `f:${day}:${n}`;
+        if ((await count(kv, failN)) >= 8) return reply({ error: '오늘은 이 이름으로 틀린 횟수가 너무 많아요. 선생님께 말해 주세요.' }, 429);
+        const rec = JSON.parse((await kv.get('u:' + n)) || 'null');
+        if (!rec) {
+          if (!(await bump(kv, `nu:${day}:${ip}`, 40))) return reply({ error: '오늘 이 와이파이에서 새로 만들 수 있는 계정 수가 찼어요.' }, 429);
+          const salt = randHex(8);
+          await kv.put('u:' + n, JSON.stringify({ name, salt, hash: await sha(`${salt}:${pin}`), created: Date.now() }));
+          created = true;
+        } else if ((await sha(`${rec.salt}:${pin}`)) !== rec.hash) {
+          await bump(kv, failN, 8);
+          await bump(kv, failIp, 40);
+          return reply({ error: '비밀번호가 달라요. 처음이라면 이미 다른 친구가 쓰는 이름일 수 있어요. 이름 뒤에 알파벳을 붙여 보세요 (예: Amy K).' }, 401);
+        }
+      }
+      const token = randHex(32);
+      await kv.put('s:' + token, JSON.stringify({ n, name, role }), { expirationTtl: SESSION_TTL });
+      const hasData = !!(await kv.get('x:' + n));
+      return reply({ token, name, role, created, hasData });
+    }
+
+    // ================= 기록 불러오기 / 저장 =================
+    if (route === '/load' || route === '/save') {
+      const ss = await session(env, body.token);
+      if (!ss) return reply({ error: '다시 로그인해 주세요.' }, 401);
+      const key = 'x:' + ss.n;
+      if (route === '/load') {
+        const rec = JSON.parse((await kv.get(key)) || 'null');
+        return reply({ ts: rec ? rec.ts : 0, data: rec ? rec.data : null });
+      }
+      const d = body.data;
+      if (!d || typeof d !== 'object' || Array.isArray(d)) return reply({ error: '저장할 내용이 이상해요.' }, 400);
+      const data = {};
+      let size = 0;
+      for (const k of Object.keys(d)) {
+        if (!/^tv_[A-Za-z0-9_]{1,40}$/.test(k) || typeof d[k] !== 'string') continue;
+        size += k.length + d[k].length;
+        data[k] = d[k];
+      }
+      if (size > MAX_DATA) return reply({ error: '저장할 기록이 너무 커요. 선생님께 알려 주세요.' }, 413);
+      const prev = JSON.parse((await kv.get(key)) || 'null');
+      if (prev && Date.now() - prev.ts < 2500) return reply({ error: '너무 자주 저장하고 있어요.' }, 429);
+      const ts = Date.now();
+      await kv.put(key, JSON.stringify({ ts, data }));
+      return reply({ ts });
+    }
+
+    // ================= 문장 첨삭 (기본 경로) =================
+    if (!env.ANTHROPIC_API_KEY) return reply({ error: '서버에 API 키가 설정되지 않았어요.' }, 500);
+    const ss = await session(env, body.token);
+    const dev = ss ? 'u-' + ss.n : String(body.dev || '');
+    if (!ss && !/^[A-Za-z0-9-]{8,64}$/.test(dev)) return reply({ error: '기기 정보가 이상해요. 새로고침 후 다시 해 보세요.' }, 400);
     const items = (Array.isArray(body.items) ? body.items : []).slice(0, MAX_ITEMS).map((x) => ({
       w: clip(x && x.w, 40), ko: clip(x && x.ko, 80), s: clip(x && x.s, 300),
     })).filter((x) => x.w && x.s);
@@ -111,14 +201,12 @@ export default {
     const book = clip(body.book, 80) || 'A Clash of Kings';
 
     // ---- 사용량 제한 (하루, 한국시간 기준) ----
-    const day = kstDay();
-    const ip = req.headers.get('CF-Connecting-IP') || 'noip';
-    const devLimit = parseInt(env.DAILY_LIMIT || '5', 10);       // 기기 1대당 하루 첨삭 횟수
+    const devLimit = parseInt(env.DAILY_LIMIT || '5', 10);       // 학생(또는 기기) 1명당 하루 첨삭 횟수
     const ipLimit = parseInt(env.IP_LIMIT || '60', 10);           // 같은 와이파이(학원) 하루 총 횟수
     const globalLimit = parseInt(env.GLOBAL_LIMIT || '200', 10);  // 전체 하루 총 횟수
-    if (!(await bump(env.RATE, `g:${day}`, globalLimit))) return reply({ error: '오늘 첨삭 횟수가 모두 찼어요. 내일 다시 해 주세요.' }, 429);
-    if (!(await bump(env.RATE, `i:${day}:${ip}`, ipLimit))) return reply({ error: '이 와이파이에서 오늘 쓸 수 있는 횟수가 찼어요. 내일 다시 해 주세요.' }, 429);
-    if (!(await bump(env.RATE, `d:${day}:${dev}`, devLimit))) return reply({ error: `하루에 ${devLimit}번까지 첨삭할 수 있어요. 내일 다시 해 주세요.` }, 429);
+    if (!(await bump(kv, `g:${day}`, globalLimit))) return reply({ error: '오늘 첨삭 횟수가 모두 찼어요. 내일 다시 해 주세요.' }, 429);
+    if (!(await bump(kv, `i:${day}:${ip}`, ipLimit))) return reply({ error: '이 와이파이에서 오늘 쓸 수 있는 횟수가 찼어요. 내일 다시 해 주세요.' }, 429);
+    if (!(await bump(kv, `d:${day}:${dev}`, devLimit))) return reply({ error: `하루에 ${devLimit}번까지 첨삭할 수 있어요. 내일 다시 해 주세요.` }, 429);
 
     // ---- Claude 호출 ----
     const user = `<book>${xml(book)}</book>\n` + items.map((x, k) =>
