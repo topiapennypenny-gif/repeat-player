@@ -7,8 +7,8 @@ API 키는 이 서버에만 있고 웹페이지(GitHub)에는 들어가지 않�
 
 ## 1. Anthropic API 키 만들기
 
-1. https://console.anthropic.com 에 가입/로그인
-2. Billing(결제)에서 크레딧 충전 (처음엔 소액이면 충분해요)
+1. https://platform.claude.com (Claude Console) 에 가입/로그인. 예전 주소는 console.anthropic.com 이에요
+2. Settings → Billing(결제) → Buy credits 에서 크레딧 충전 (처음엔 소액이면 충분해요)
 3. **월 사용 한도(spend limit)를 정해 두세요.** 예: 월 5달러. 혹시 주소가 새도 이 금액을 못 넘어요.
 4. API Keys → Create Key → 키를 복사 (이 키는 다른 사람에게 말하거나 채팅에 붙이지 마세요)
 
