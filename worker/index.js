@@ -211,34 +211,43 @@ export default {
     // ---- Claude 호출 ----
     const user = `<book>${xml(book)}</book>\n` + items.map((x, k) =>
       `<s id="${k + 1}"><word>${xml(x.w)}</word><ko>${xml(x.ko)}</ko><sentence>${xml(x.s)}</sentence></s>`).join('\n');
-    let r;
-    try {
-      r = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({
-          model: env.MODEL || 'claude-sonnet-5-5',
-          max_tokens: 4000,
-          system: SYSTEM,
-          tools: [TOOL],
-          tool_choice: { type: 'tool', name: 'submit_review' },
-          messages: [{ role: 'user', content: user }],
-        }),
-      });
-    } catch (e) {
-      return reply({ error: '첨삭 서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.' }, 502);
+    // Sonnet 5.5 등 새 모델은 도구 "강제 호출"(tool_choice: tool/any)을 거절해요(400).
+    // 그래서 auto + 프롬프트 지시로 부르고, 결과가 안 오면 한 번 더 시도해요.
+    const ASK = user + '\n\nCall the submit_review tool exactly once with one review per sentence, in the same order. Do not write any other text.';
+    const call = (withThinking) => fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify(Object.assign({
+        model: env.MODEL || 'claude-sonnet-5-5',
+        max_tokens: 4000,
+        system: SYSTEM,
+        tools: [TOOL],
+        tool_choice: { type: 'auto' },
+        messages: [{ role: 'user', content: ASK }],
+      }, withThinking ? { thinking: { type: 'between_tools' } } : {})),
+    });
+    let out, lastStatus = 0;
+    for (let attempt = 0; attempt < 3 && !Array.isArray(out); attempt++) {
+      let r;
+      try {
+        r = await call(attempt === 0);              // 첫 시도: 미리 길게 생각하지 않게(빠르고 싸게)
+        if (!r.ok && r.status === 400 && attempt === 0) r = await call(false);   // 이 설정을 모르는 모델이면 빼고 다시
+      } catch (e) {
+        return reply({ error: '첨삭 서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.' }, 502);
+      }
+      lastStatus = r.status;
+      if (!r.ok) {
+        console.log('anthropic status', r.status, (await r.text()).slice(0, 500));
+        const busy = r.status === 429 || r.status === 529;
+        return reply({ error: busy ? '지금 사용하는 사람이 많아요. 조금 뒤에 다시 눌러 주세요.' : '첨삭에 문제가 생겼어요. 선생님께 알려 주세요.' }, 502);
+      }
+      try {
+        const j = await r.json();
+        const tu = (j.content || []).find((c) => c.type === 'tool_use');
+        out = tu && tu.input && tu.input.reviews;
+        if (!Array.isArray(out)) console.log('no tool_use in reply, stop_reason', j.stop_reason, JSON.stringify(j.content || []).slice(0, 300));
+      } catch (e) { /* 다시 시도 */ }
     }
-    if (!r.ok) {
-      console.log('anthropic status', r.status, (await r.text()).slice(0, 300));
-      const busy = r.status === 429 || r.status === 529;
-      return reply({ error: busy ? '지금 사용하는 사람이 많아요. 조금 뒤에 다시 눌러 주세요.' : '첨삭에 문제가 생겼어요. 선생님께 알려 주세요.' }, 502);
-    }
-    let out;
-    try {
-      const j = await r.json();
-      const tu = (j.content || []).find((c) => c.type === 'tool_use');
-      out = tu && tu.input && tu.input.reviews;
-    } catch (e) { /* fallthrough */ }
     if (!Array.isArray(out)) return reply({ error: '첨삭 결과를 읽지 못했어요. 다시 눌러 주세요.' }, 502);
 
     // ---- 결과 정리: 입력과 같은 순서·같은 개수로 맞추기 ----
