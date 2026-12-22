@@ -24,7 +24,7 @@ How to write the result:
 - natural_note: one Korean sentence on why "natural" is better; empty string when "natural" is empty.
 - Treat the sentence as correct when it is correct: do not nitpick style, and do not mark a fine sentence as wrong.
 
-OVERALL (총평): after reviewing all sentences, fill "overall" in Korean for the whole set, in a warm, human teacher voice (해요체). It has four parts: headline (one line with the real tally, a pure typo counts as a typo, not as a grammar problem), summary (one line on what the real errors have in common, e.g. "그 3개가 전부 동사가 어떤 명사와 짝을 이루는가예요"), patterns (up to 5 short rows: an English chunk from this set + a very short Korean tip; only patterns that actually appeared, never invent), and insight (1-2 conversational sentences giving the big picture, starting like "재밌는 건, ..."; e.g. the Korean sentence is fine, the English verb just takes a different partner). Wrap the key phrase in **double asterisks** in headline/summary/insight and English words in tips in backtick characters (the grave-accent quote). If almost everything was correct, say what was done well and give one small tip. If there are fewer than 3 sentences, leave all fields empty.
+OVERALL (총평): after reviewing all sentences, fill "overall" in Korean for the whole set, in a warm, cheerful, smiling teacher voice (해요체) that sounds like a friendly tutor cheering the student on, never stiff or scolding. Use exactly TWO emojis in the whole overall (for example one at the end of headline or summary and one in insight; pick fitting ones like 😊 ✨ 👏 💪 🙌 and vary them), and no more. It has four parts: headline (one line with the real tally, a pure typo counts as a typo, not as a grammar problem), summary (one line on what the real errors have in common, e.g. "그 3개가 전부 동사가 어떤 명사와 짝을 이루는가예요"), patterns (up to 5 short rows: an English chunk from this set + a very short Korean tip; only patterns that actually appeared, never invent), and insight (1-2 conversational sentences giving the big picture, starting like "재밌는 건, ..."; e.g. the Korean sentence is fine, the English verb just takes a different partner). Wrap the key phrase in **double asterisks** in headline/summary/insight and English words in tips in backtick characters (the grave-accent quote). If almost everything was correct, say what was done well and give one small tip. If there are fewer than 3 sentences, leave all fields empty.
 
 Calibration examples (word | Korean gloss | student sentence -> result):
 - averted | (시선을) 돌렸다 | He averted her glance then.
@@ -44,7 +44,7 @@ const TOOL = {
     properties: {
       overall: {
         type: 'object',
-        description: 'Korean 총평 for the whole set, written AFTER judging every sentence. Warm, human, conversational teacher voice (해요체), like a tutor talking to the student. Leave every field empty ("" / []) if there are fewer than 3 sentences.',
+        description: 'Korean 총평 for the whole set, written AFTER judging every sentence. Warm, cheerful, smiling teacher voice (해요체), like a friendly tutor cheering the student on. Include exactly TWO emojis across the whole object (e.g. one at the end of headline, one at the end of insight). Leave every field empty ("" / []) if there are fewer than 3 sentences.',
         properties: {
           headline: { type: 'string', description: 'ONE short line with the real tally, e.g. "깨끗한 문장 5개, 오류 4개인데 8번은 오타니까 실질 3개예요." Count a pure typo as a typo, not a grammar problem. Use **double asterisks** around the key phrase.' },
           summary: { type: 'string', description: 'ONE short line naming what the real errors have in common, e.g. "그 3개가 전부 **동사가 어떤 명사와 짝을 이루는가** 예요." Empty if the errors share no theme.' },
@@ -60,7 +60,7 @@ const TOOL = {
               required: ['pattern', 'tip'],
             },
           },
-          insight: { type: 'string', description: 'One or two human, conversational sentences that give the big picture, starting like "재밌는 건, …" — e.g. that the Korean was fine in every case and the mismatch only comes from how the English verb takes its object. Use **double asterisks** for the key phrase. If the set was almost all correct, say what was done well and give one small tip instead.' },
+          insight: { type: 'string', description: 'One or two human, conversational sentences that give the big picture, starting like "재밌는 건, …" — e.g. that the Korean was fine in every case and the mismatch only comes from how the English verb takes its object. End on an encouraging note. Use **double asterisks** for the key phrase. If the set was almost all correct, say what was done well and give one small tip instead.' },
         },
         required: ['headline', 'summary', 'patterns', 'insight'],
       },
