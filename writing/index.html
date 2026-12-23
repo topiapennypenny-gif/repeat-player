@@ -399,6 +399,14 @@ function viewGuide(){
 function viewFinal(){
   if(S.p===0){S.g=S.g||0;return viewGuide()}
   if(S.p===2){
+    app.innerHTML=head('끝!')+'<div style="text-align:center;padding:18px 0 6px"><div style="font-size:3rem;line-height:1.2">📝</div><div class="big" style="margin-top:8px">종이에 다 썼어요! 🤗</div>'+
+     '<p style="font-size:1.25rem;font-weight:700;margin:14px 0 6px">담임선생님께 검사받으세요 😊</p><p class="muted">종이를 들고 선생님께 가면 돼요.</p></div>'+
+     '<div class="row" style="justify-content:center"><button id="gb">‹ 안내 다시 보기</button><button id="gnew">새 글 쓰기</button></div></div>';
+    document.getElementById('gb').onclick=function(){S.g=6;go(U.steps.length,0)};
+    document.getElementById('gnew').onclick=function(){if(confirm('새로 쓸까요? 지금 글이 지워져요.')){S=fresh();save();render()}};
+    return;
+  }
+  if(S.p===3){
     if(!S.text)S.text=journal();
     var n=U.checks.every(function(c){return S.checks[c.id]===true||S.checks[c.id]===false});
     var h=head('완성!')+'<div class="big">내 글 확인하기 😊</div><p class="muted">종이에 쓴 글과 화면의 글을 비교하면서, 틀린 곳을 직접 찾아서 고쳐 봐요!</p><textarea id="jt" rows="9" spellcheck="false" autocapitalize="off" autocorrect="off">'+esc(S.text)+'</textarea>'+
@@ -427,7 +435,7 @@ function viewFinal(){
   if(r.fixes.length){h2+='<p style="margin:14px 0 4px"><b>이렇게 고치면 돼요</b></p>';r.fixes.forEach(function(f){h2+='<div class="fx"><s>'+esc(f.from)+'</s> → <b>'+esc(f.to)+'</b> <span class="muted">'+esc(f.why)+'</span></div>'})}
   h2+='<div class="row"><button class="on" id="fe">글 고쳐서 다시 확인하기</button><button id="fnew">새로 쓰기</button></div></div>';
   app.innerHTML=h2;
-  document.getElementById('fe').onclick=function(){go(U.steps.length,2)};
+  document.getElementById('fe').onclick=function(){go(U.steps.length,3)};
   document.getElementById('fnew').onclick=function(){if(confirm('새로 쓸까요? 지금 글이 지워져요.')){S=fresh();save();render()}};
 }
 
