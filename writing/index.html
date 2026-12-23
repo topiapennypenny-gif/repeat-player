@@ -203,7 +203,7 @@ function shuffle(a){a=a.slice();for(var k=a.length-1;k>0;k--){var j=Math.floor(M
 function localIdeas(kind){
   var b=shuffle(U.bank[kind]),o=[];
   var f=function(x){return x.replace(/^be /,'am ')};   // be late → am late
-  for(var k=0;k+1<b.length&&o.length<4;k+=2)o.push({en:'I '+f(b[k])+' and '+f(b[k+1])+'.',note:'책에 나온 표현으로 만든 문장이에요.'});
+  for(var k=0;k+1<b.length&&o.length<2;k+=2)o.push({en:'I '+f(b[k])+' and '+f(b[k+1])+'.',note:'책에 나온 표현으로 만든 문장이에요.'});
   return o;
 }
 function viewSlot(st){
@@ -227,7 +227,7 @@ function viewSlot(st){
           sg.textContent='통과!';sm.innerHTML='<b class="okc">'+esc(j.own_note||'완벽해요! 그대로 갈게요.')+'</b> <span class="muted">'+esc(j.cheer||'')+'</span>';
           return setTimeout(next,1800);
         }
-        v.opts=j.options;v.own=j.own_note||'';v.cheer=j.cheer||'';v.sel=null;v.other='';v.local=false;save();go(i,1);
+        v.opts=(j.options||[]).slice(0,2);v.own=j.own_note||'';v.cheer=j.cheer||'';v.sel=null;v.other='';v.local=false;save();go(i,1);
       }).catch(function(e){if(authFail(e))return;sg.disabled=false;sg.textContent='표현 받기';sm.innerHTML='<span class="no">'+esc(e.message||'다시 눌러 주세요.')+'</span>'});
     };
     return;
@@ -237,8 +237,8 @@ function viewSlot(st){
     if(v.own)h+='<div class="mine" style="padding:8px 10px;border-radius:10px;background:var(--soft);margin:4px 0 8px">'+esc(v.own)+'</div>';
     h+='<p style="margin:6px 0"><b>'+(v.local?'책에 나온 표현으로 만든 문장이에요.':'이런 표현이 있어요.')+' 하나 골라 봐요.</b></p>';
     v.opts.forEach(function(o,k){h+='<button class="opt'+(v.sel===k?' sel':'')+'" data-k="'+k+'"><b>'+esc(o.en)+'</b><span>'+esc(o.note)+'</span></button>'});
-    h+='<button class="opt'+(v.sel==='o'?' sel':'')+'" data-k="o"><b>기타 · 내가 생각한 다른 표현</b><span>목록에 없는 나만의 표현도 좋아요!</span></button>';
-    if(v.sel==='o')h+='<input id="so" maxlength="150" placeholder="I ... and ... ." autocomplete="off" autocapitalize="off" value="'+esc(v.other||'')+'" style="margin-top:6px">';
+    if(v.local)h+='<button class="opt'+(v.sel==='o'?' sel':'')+'" data-k="o"><b>기타 · 내가 생각한 다른 표현</b><span>목록에 없는 나만의 표현도 좋아요!</span></button>';   // 이미 먼저 써 보고 온 학생에게는 필요 없어요
+    if(v.sel==='o'&&v.local)h+='<input id="so" maxlength="150" placeholder="I ... and ... ." autocomplete="off" autocapitalize="off" value="'+esc(v.other||'')+'" style="margin-top:6px">';
     if(v.cheer)h+='<div class="muted" style="margin-top:8px">'+esc(v.cheer)+'</div>';
     h+='<div id="sm2" style="min-height:22px"></div><div class="row"><button class="on" id="sgo"'+(v.sel==null?' disabled':'')+'>이걸로 정할래요</button><button id="sbk">다시 써 볼래요</button></div></div>';
     app.innerHTML=h;
