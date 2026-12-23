@@ -321,7 +321,7 @@ function localIdeas(kind){
 function viewSlot(st){
   var i=S.i,v=val(i),bankH='';
   if(S.p===0){
-    app.innerHTML=head(label(i))+'<span class="tag">'+esc(st.label)+'</span><p style="margin:4px 0"><b>I ______ and ______.</b></p><div class="muted">내 이야기를 먼저 써 봐요. 영어가 어려우면 아래 한국어 줄에 써도 돼요. 틀려도 괜찮아요! 😊</div>'+
+    app.innerHTML=head(label(i))+'<span class="tag">'+esc(st.label)+'</span><div class="muted" style="margin:2px 0 0">ex. '+(st.kind==='good'?'I wake up early and exercise regularly.':'I bite my nails and go to bed late.')+'</div><p style="margin:4px 0"><b>I ______ and ______.</b></p><div class="muted">내 이야기를 먼저 써 봐요. 영어가 어려우면 아래 한국어 줄에 써도 돼요. 틀려도 괜찮아요! 😊</div>'+
      '<div class="lang"><b>E</b><input id="se" maxlength="150" placeholder="영어로 쓸 수 있으면 여기에" autocomplete="off" autocapitalize="off" value="'+esc(v.en||'')+'"></div>'+
      '<div class="lang"><b>K</b><input id="sk" maxlength="150" placeholder="한국어로 생각한 내용을 여기에" autocomplete="off" value="'+esc(v.ko||'')+'"></div>'+
      '<div id="sm" style="min-height:26px;margin-top:8px"></div><div class="row"><button class="on" id="sg">다 했어요</button></div></div>';
