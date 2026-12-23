@@ -41,6 +41,15 @@ textarea{resize:vertical;line-height:1.7}
 .no{color:var(--bad)}
 #who{position:fixed;right:10px;bottom:10px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 12px;font-size:.82rem;color:var(--muted);display:flex;gap:8px;align-items:center}
 #who button{min-height:30px;padding:0 10px;border-radius:99px;font-size:.8rem}
+.kbt{min-height:34px;padding:0 12px;font-size:.82rem;border-radius:99px;margin-top:10px}
+.kb{margin-top:10px;user-select:none;-webkit-user-select:none}
+.kb .kr{display:flex;gap:4px;margin-bottom:4px;justify-content:center}
+.kb .k{flex:1 1 0;max-width:46px;height:40px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-bottom-width:3px;border-radius:8px;background:var(--card);font-size:.95rem;font-weight:600;color:var(--ink);transition:background .08s}
+.kb .k.w15{flex:1.5;max-width:70px}.kb .k.w2{flex:2.2;max-width:96px}.kb .k.sp{flex:6;max-width:330px}
+.kb .k.next{background:#ffd84d;border-color:#e0b400;color:#2a1d05}
+.kb .k.back.next{background:#ff9d93;border-color:#d9534a;color:#4a0f0a}
+.kb .k.press{background:var(--soft)}
+.kb .k.next.press{background:#ffc400}
 .fx{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;padding:6px 0}
 .fx s{color:var(--bad)}.fx b{color:var(--good)}
 </style>
@@ -148,10 +157,49 @@ function viewStart(){
   if(any&&S.i<0)S.i=0;
 }
 
+// ---------- 화면 자판 도우미: 다음에 칠 글자를 노랗게 알려 줘요 ----------
+var KB_ROWS=[['q','w','e','r','t','y','u','i','o','p','back'],['a','s','d','f','g','h','j','k','l',"'"],['shiftL','z','x','c','v','b','n','m',',','.','/','shiftR'],['space']];
+var LEFT_HAND='qwertasdfgzxcvb';
+function kbOn(){var s=null;try{s=localStorage.getItem('wr_kb')}catch(e){}
+  if(s==='1')return true;if(s==='0')return false;
+  try{return window.matchMedia('(hover: hover) and (pointer: fine)').matches}catch(e){return false}}
+function kbHTML(){
+  var h='<div class="kb" id="kb">';
+  KB_ROWS.forEach(function(r){h+='<div class="kr">';r.forEach(function(k){
+    var cls='k',lab=k;
+    if(k==='back'){cls+=' w15 back';lab='⌫'}
+    else if(k==='shiftL'||k==='shiftR'){cls+=' w2';lab='Shift'}
+    else if(k==='space'){cls+=' sp';lab='space'}
+    else lab=k.toUpperCase()===k?k:k;
+    h+='<div class="'+cls+'" data-k="'+esc(k)+'">'+esc(lab.length===1?lab.toUpperCase():lab)+'</div>';
+  });h+='</div>'});
+  return h+'</div>';
+}
+function keysFor(ch){          // 글자 하나를 치려면 어떤 키들이 필요한지
+  if(ch===' ')return['space'];
+  if(ch==='?')return['/','shiftL'];
+  if(/[A-Z]/.test(ch)){var l=ch.toLowerCase();return[l,LEFT_HAND.indexOf(l)>=0?'shiftR':'shiftL']}
+  if(/[a-z,.'\/]/.test(ch))return[ch];
+  return[];
+}
+function kbMark(target,v){
+  var kb=document.getElementById('kb');if(!kb)return;
+  [].forEach.call(kb.querySelectorAll('.k'),function(e){e.classList.remove('next')});
+  var want=[];
+  if(v!==target.slice(0,v.length))want=['back'];                  // 틀렸으면 지우개(⌫)부터
+  else if(v.length<target.length)want=keysFor(target.charAt(v.length));
+  want.forEach(function(k){var e=kb.querySelector('[data-k="'+(k==="'"?"\\'":k)+'"]');if(e)e.classList.add('next')});
+}
+function kbPress(key){
+  var kb=document.getElementById('kb');if(!kb)return;
+  var id=key==='Backspace'?'back':key===' '?'space':key==='Shift'?null:key.toLowerCase();
+  var ids=id?[id]:['shiftL','shiftR'];
+  ids.forEach(function(k){var e=kb.querySelector('[data-k="'+(k==="'"?"\\'":k)+'"]');if(e){e.classList.add('press');setTimeout(function(){e.classList.remove('press')},120)}});
+}
 // 따라 쓰기 한 줄: 다 맞으면 onDone 호출 버튼이 켜져요
 function copyUI(target,onDone,btnText){
   var id='ty';
-  return {html:'<div class="tgt" id="tgt"></div><input id="'+id+'" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="여기에 똑같이 따라 써요" aria-label="따라 쓰기"><div class="muted" id="cst" style="margin-top:6px;min-height:22px"></div><div class="row"><button class="on" id="cnx" disabled>'+(btnText||'다음')+' ▶</button></div>',
+  return {html:'<div class="tgt" id="tgt"></div><input id="'+id+'" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="여기에 똑같이 따라 써요" aria-label="따라 쓰기"><div class="muted" id="cst" style="margin-top:6px;min-height:22px"></div><div class="row"><button class="on" id="cnx" disabled>'+(btnText||'다음')+' ▶</button></div><div id="kbw">'+(kbOn()?kbHTML():'')+'</div><button class="kbt" id="kbtog">⌨ 자판 도우미 '+(kbOn()?'끄기':'켜기')+'</button>',
    bind:function(){
     var tg=document.getElementById('tgt'),ty=document.getElementById(id),nx=document.getElementById('cnx'),cs=document.getElementById('cst'),prev=0,mine=0;
     var norm=function(x){return String(x).replace(/\s+/g,' ').trim()};
@@ -164,6 +212,7 @@ function copyUI(target,onDone,btnText){
         h+='<span class="'+cls+'">'+(c===' '?'&nbsp;':c)+'</span>';
       }
       tg.innerHTML=h;
+      kbMark(target,v);
       var exact=norm(v)===target;nx.disabled=!ready();
       cs.innerHTML=exact?'<b class="okc">다 맞았어요! 잘 따라 썼어요 ☺️</b>':(v.trim().length>=target.length?'<span class="muted">빨간 글자는 달라요. 그대로 넘어가도 괜찮아요. 마지막에 같이 찾아봐요!</span>':'');
     }
@@ -172,7 +221,10 @@ function copyUI(target,onDone,btnText){
       if(v.length>prev){for(var k=prev;k<v.length&&k<target.length;k++)if(v.charAt(k)!==target.charAt(k)){mine++;S.mist++}}
       prev=v.length;draw();
     });
-    ty.addEventListener('keydown',function(e){if(e.key==='Enter'&&!nx.disabled){e.preventDefault();nx.click()}});
+    ty.addEventListener('keydown',function(e){kbPress(e.key);if(e.key==='Enter'&&!nx.disabled){e.preventDefault();nx.click()}});
+    var tog=document.getElementById('kbtog');
+    tog.onclick=function(){var on=!kbOn();try{localStorage.setItem('wr_kb',on?'1':'0')}catch(x){}
+      document.getElementById('kbw').innerHTML=on?kbHTML():'';tog.textContent='⌨ 자판 도우미 '+(on?'끄기':'켜기');kbMark(target,ty.value);ty.focus()};
     nx.onclick=function(){save();onDone(norm(ty.value))};
     draw();ty.focus();
    }};
