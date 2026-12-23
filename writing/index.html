@@ -59,6 +59,7 @@ textarea{resize:vertical;line-height:1.7}
 .paper .xr{position:absolute;left:0;right:0;height:34px;background:rgba(226,92,92,.11);color:#c23a30;font:700 .8rem system-ui,sans-serif;line-height:34px;padding-left:8px}
 .paper .im{position:absolute;height:12px;border:2px solid #d4372c;border-top:0;color:#d4372c;font:700 .72rem/1 system-ui,sans-serif;text-align:center}
 .paper .im i{position:absolute;left:0;right:0;top:-15px;font-style:normal}
+.paper .re{position:absolute;top:0;bottom:0;border-left:2px dashed #d4372c;color:#d4372c}.paper .re i{position:absolute;left:4px;top:2px;font:700 .7rem/1 system-ui,sans-serif;font-style:normal;white-space:nowrap}
 .paper .cap{color:#d4372c;font-weight:700}
 .pn{display:flex;gap:6px;justify-content:center;margin:2px 0 8px}
 .pn i{width:9px;height:9px;border-radius:50%;background:var(--line)}.pn i.on{background:var(--ac)}
@@ -363,17 +364,21 @@ function guidePage(g){
     var ok=paper(8,'<div class="tt" style="top:0">'+capTitle(ttl())+'</div>'+xrows(xs)+'<div class="bd" style="top:68px;text-indent:64px">'+s.slice(0,3).map(esc).join(' ')+'</div>');
     var bad=paper(8,'<div class="tt" style="top:0">'+capTitle(ttl())+'</div>'+xrows(xs)+'<div class="bd" style="top:68px">'+s.slice(0,3).map(function(x,k){return '<div>'+(k===0?IND:'')+esc(x)+'</div>'}).join('')+'</div>');
     pic='<div class="fl"><b class="okc">✔ 이렇게 써요</b></div>'+ok+'<div class="fl"><b class="noc">✘ 이렇게 줄을 바꾸면 안 돼요</b></div>'+bad;
+  }else if(g===4){
+    h=['5단계 · 단어는 쪼개지 않아요','줄 끝에 긴 단어가 와서 자리가 모자라면, 단어를 <b>쪼개서 쓰지 말고</b> 그 단어를 <b>통째로 다음 줄</b>에 써요.'];
+    var mk=function(l1,l2){return paper(8,'<div class="tt" style="top:0">'+capTitle(ttl())+'</div>'+xrows(xs)+'<div class="re" style="left:250px"><i>줄 끝</i></div><div class="bd" style="top:68px;right:auto;width:200px"><div>'+l1+'</div><div>'+l2+'</div></div>')};
+    pic='<div class="fl"><b class="noc">✘ 단어를 쪼개면 안 돼요</b></div>'+mk('I keep my <span class="cap">impor</span>','<span class="cap">tant</span> habits.')+'<div class="fl"><b class="okc">✔ 단어를 통째로 내려요</b></div>'+mk('I keep my','<span class="cap" style="color:#1b8a4c">important</span> habits.');
   }else{
-    h=['5단계 · 이제 종이에 옮겨 써요','지금까지 배운 것을 지키면서 아래 글을 종이에 옮겨 써 봐요. <b>제목 → 한 줄 비우기 → 들여쓰고 이어서</b>예요. 😊'];
+    h=['6단계 · 이제 종이에 옮겨 써요','지금까지 배운 것을 지키면서 아래 글을 종이에 옮겨 써 봐요. <b>제목 → 한 줄 비우기 → 들여쓰고 이어서</b>예요. 😊'];
     var p=parts();pic='<div class="pbox"><div style="text-align:center;font-weight:700">'+esc(p[0])+'</div><div style="margin-top:6px">'+esc(p.slice(1).filter(Boolean).join(' '))+'</div></div>';
   }
   return {t:h[0],d:h[1],pic:pic};
 }
 function viewGuide(){
-  var g=Math.max(0,Math.min(4,S.g|0)),x=guidePage(g);
-  var dots='';for(var k=0;k<5;k++)dots+='<i'+(k===g?' class="on"':'')+'></i>';
+  var g=Math.max(0,Math.min(5,S.g|0)),x=guidePage(g);
+  var dots='';for(var k=0;k<6;k++)dots+='<i'+(k===g?' class="on"':'')+'></i>';
   app.innerHTML=head('종이에 쓰기')+'<div class="big">'+(g===0?'글을 다 썼어요! 🤗 ':'')+esc(x.t)+'</div><div class="pn">'+dots+'</div><p class="gd">'+x.d+'</p>'+x.pic+
-   '<div class="row">'+(g>0?'<button id="gp">‹ 이전</button>':'')+(g<4?'<button class="on" id="gn">다음 ›</button>':'<button class="on" id="gd">종이에 다 썼어요 😊</button>')+'</div></div>';
+   '<div class="row">'+(g>0?'<button id="gp">‹ 이전</button>':'')+(g<5?'<button class="on" id="gn">다음 ›</button>':'<button class="on" id="gd">종이에 다 썼어요 😊</button>')+'</div></div>';
   var b=document.getElementById('gp');if(b)b.onclick=function(){S.g=g-1;save();viewGuide();window.scrollTo(0,0)};
   b=document.getElementById('gn');if(b)b.onclick=function(){S.g=g+1;save();viewGuide();window.scrollTo(0,0)};
   b=document.getElementById('gd');if(b)b.onclick=function(){go(U.steps.length,2)};
