@@ -266,10 +266,9 @@ function viewSlot(st){
     app.innerHTML=head(label(i))+'<span class="tag">'+esc(st.label)+'</span><p style="margin:4px 0"><b>I ______ and ______.</b></p><div class="muted">내 이야기를 먼저 써 봐요. 영어가 어려우면 아래 한국어 줄에 써도 돼요. 틀려도 괜찮아요! 😊</div>'+
      '<div class="lang"><b>E</b><input id="se" maxlength="150" placeholder="영어로 쓸 수 있으면 여기에" autocomplete="off" autocapitalize="off" value="'+esc(v.en||'')+'"></div>'+
      '<div class="lang"><b>K</b><input id="sk" maxlength="150" placeholder="한국어로 생각한 내용을 여기에" autocomplete="off" value="'+esc(v.ko||'')+'"></div>'+
-     '<div id="sm" style="min-height:26px;margin-top:8px"></div><div class="row"><button class="on" id="sg">표현 받기</button><button id="sl">생각이 안 나요 (예시 보기)</button></div></div>';
+     '<div id="sm" style="min-height:26px;margin-top:8px"></div><div class="row"><button class="on" id="sg">다 했어요</button></div></div>';
     var se=document.getElementById('se'),sk=document.getElementById('sk'),sm=document.getElementById('sm'),sg=document.getElementById('sg');
     se.oninput=function(){v.en=se.value};sk.oninput=function(){v.ko=sk.value};
-    document.getElementById('sl').onclick=function(){v.opts=localIdeas(st.kind);v.own='';v.cheer='';v.sel=null;v.other='';v.local=true;save();go(i,1)};
     sg.onclick=function(){
       v.en=se.value.trim();v.ko=sk.value.trim();
       if(!v.en&&!v.ko)return sm.innerHTML='<span class="no">한 줄이라도 먼저 써 보고 받아요. 😊</span>';
@@ -282,7 +281,7 @@ function viewSlot(st){
           return setTimeout(next,1800);
         }
         v.opts=(j.options||[]).slice(0,2);v.own=j.own_note||'';v.cheer=j.cheer||'';v.sel=null;v.other='';v.local=false;save();go(i,1);
-      }).catch(function(e){if(authFail(e))return;sg.disabled=false;sg.textContent='표현 받기';sm.innerHTML='<span class="no">'+esc(e.message||'다시 눌러 주세요.')+'</span>'});
+      }).catch(function(e){if(authFail(e))return;sg.disabled=false;sg.textContent='다 했어요';sm.innerHTML='<span class="no">'+esc(e.message||'다시 눌러 주세요.')+'</span>'});
     };
     return;
   }
