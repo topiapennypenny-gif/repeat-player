@@ -29,6 +29,7 @@ textarea{resize:vertical;line-height:1.7}
 .opt span{color:var(--muted);font-size:.9rem}
 .spk .tgt{font-family:inherit;font-size:1.35rem}
 .spk .tgt .w{border-radius:4px;padding:0 1px}.spk .tgt .w.on{background:#ffe86b;color:#222}
+.micbox{margin:6px 0}.micbox canvas{width:100%;height:70px;background:var(--soft);border-radius:12px;margin-top:8px;display:block}
 .spb{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .spb button{font-size:1.05rem}
 .tag{display:inline-block;font-size:.78rem;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--soft);color:var(--ac);margin-bottom:6px}
@@ -264,26 +265,73 @@ function enVoice(){
 if(TTS&&speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',function(){});
 function speakUI(target,onDone,btnText){
   return {html:'<div class="spk"><div class="tgt" id="tgt"></div><div class="spb"><button class="on" id="sp1">🔊 듣기</button><button id="sp2">🐢 천천히</button></div>'+
-    '<div class="muted" id="sps" style="min-height:22px"></div><div class="row"><button class="on" id="cnx" disabled>'+(btnText||'말했어요')+' ▶</button></div></div>',
+    '<div class="micbox"><button class="on" id="mic">🎤 소리 내어 말해 봐요</button><canvas id="wv" width="640" height="70"></canvas></div>'+
+    '<div id="sps" style="min-height:26px;margin-top:4px"></div><div class="row"><button class="on" id="cnx" disabled>'+(btnText||'말했어요')+' ▶</button></div></div>',
    bind:function(){
-    var tg=document.getElementById('tgt'),nx=document.getElementById('cnx'),ss=document.getElementById('sps'),heard=false;
+    var tg=document.getElementById('tgt'),nx=document.getElementById('cnx'),ss=document.getElementById('sps'),mic=document.getElementById('mic'),cv=document.getElementById('wv'),cx=cv.getContext('2d');
+    var done=false,run=false,stream=null,ac=null,raf=0,rec=null,heardText='';
+    var say0=function(h){ss.innerHTML=h};
     var toks=target.split(/(\s+)/),h='';
     toks.forEach(function(w,k){h+=/^\s+$/.test(w)?' ':'<span class="w" data-s="'+toks.slice(0,k).join('').length+'">'+esc(w)+'</span>'});
     tg.innerHTML=h;
     var hl=function(ci){[].forEach.call(tg.querySelectorAll('.w'),function(el){var s=+el.dataset.s;el.classList.toggle('on',ci>=s&&ci<s+el.textContent.length)})};
-    function unlock(){if(heard)return;heard=true;nx.disabled=false;ss.innerHTML='<span class="muted">이제 소리 내어 따라 말해 봐요! 다 말했으면 아래 버튼을 눌러요. ☺️</span>'}
+    function flat(){cx.clearRect(0,0,cv.width,cv.height);cx.strokeStyle='#c9d6d9';cx.lineWidth=2;cx.beginPath();cx.moveTo(0,35);cx.lineTo(cv.width,35);cx.stroke()}
+    flat();
     function say(rate){
-      if(!TTS){unlock();ss.innerHTML='<span class="muted">이 기기에서는 소리가 안 나와요. 글을 보고 소리 내어 읽어 봐요!</span>';return}
-      speechSynthesis.cancel();
+      if(!TTS){say0('<span class="muted">이 기기에서는 소리가 안 나와요. 글을 보고 소리 내어 읽어 봐요!</span>');return}
+      stopMic(true);speechSynthesis.cancel();
       var u=new SpeechSynthesisUtterance(target);u.lang='en-US';u.rate=rate;var vo=enVoice();if(vo)u.voice=vo;
       u.onboundary=function(e){if(e.name==='word'||e.charIndex!=null)hl(e.charIndex)};
-      u.onend=function(){hl(-1);unlock()};u.onerror=function(){hl(-1);unlock()};
+      u.onend=function(){hl(-1);if(!done)say0('<span class="muted">이제 🎤 버튼을 누르고 따라 말해 봐요! ☺️</span>')};u.onerror=function(){hl(-1)};
       speechSynthesis.speak(u);
     }
     document.getElementById('sp1').onclick=function(){say(0.9)};
     document.getElementById('sp2').onclick=function(){say(0.6)};
-    nx.onclick=function(){if(TTS)speechSynthesis.cancel();save();onDone(target)};
-    if(!TTS){unlock();ss.innerHTML='<span class="muted">이 기기에서는 소리가 안 나와요. 글을 보고 소리 내어 읽어 봐요!</span>'}
+    function stopMic(quiet){
+      run=false;cancelAnimationFrame(raf);
+      try{if(rec)rec.stop()}catch(e){}rec=null;
+      if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}
+      if(ac){try{ac.close()}catch(e){}ac=null}
+      mic.textContent=done?'🎤 다시 말해 볼래요':'🎤 소리 내어 말해 봐요';flat();
+    }
+    function hitRatio(){
+      if(!heardText)return -1;
+      var nz=function(s){return s.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean)};
+      var tw=nz(target),hw=nz(heardText),ok=0;tw.forEach(function(w){if(hw.indexOf(w)>=0)ok++});return ok/Math.max(1,tw.length);
+    }
+    function finish(){
+      done=true;stopMic();
+      setTimeout(function(){
+        var r=hitRatio(),msg=r>=0.7?'또박또박 아주 잘 읽었어요! 🤗':(['잘 읽었어요! 😊','좋아요, 소리 내어 잘 읽었어요! 🤗','잘했어요! 목소리가 잘 들렸어요 😊'][Math.floor(Math.random()*3)]);
+        say0('<b class="okc" style="font-size:1.1rem">'+msg+'</b>');nx.disabled=false;
+      },r0());
+    }
+    function r0(){return rec||heardText?0:350}
+    function startMic(){
+      if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){fallback('이 기기에서는 마이크를 쓸 수 없어요. 소리 내어 읽고 넘어가요!');return}
+      if(TTS)speechSynthesis.cancel();
+      navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(function(s){
+        stream=s;var AC=window.AudioContext||window.webkitAudioContext;ac=new AC();var an=ac.createAnalyser();an.fftSize=1024;
+        ac.createMediaStreamSource(s).connect(an);var buf=new Uint8Array(an.fftSize),voiced=0,last=performance.now(),need=Math.min(3500,Math.max(800,target.split(/\s+/).length*260));
+        run=true;mic.textContent='⏹ 멈추기';heardText='';
+        say0('<span class="muted">듣고 있어요… 문장을 소리 내어 읽어 봐요 🎤</span>');
+        try{var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(SR){rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=true;
+          rec.onresult=function(e){var t='';for(var k=0;k<e.results.length;k++)t+=e.results[k][0].transcript+' ';heardText=t};rec.onerror=function(){};rec.onend=function(){};rec.start()}}catch(e){rec=null}
+        (function loop(){
+          if(!run)return;raf=requestAnimationFrame(loop);
+          an.getByteTimeDomainData(buf);var sum=0;for(var k=0;k<buf.length;k++){var d=(buf[k]-128)/128;sum+=d*d}
+          var rms=Math.sqrt(sum/buf.length),now=performance.now();if(rms>0.035)voiced+=now-last;last=now;
+          cx.clearRect(0,0,cv.width,cv.height);cx.lineWidth=3;cx.strokeStyle=rms>0.035?'#0e6b78':'#9fb6bb';cx.beginPath();
+          for(var x=0;x<cv.width;x++){var y=35+((buf[Math.floor(x/cv.width*buf.length)]-128)/128)*34*Math.min(4,1+rms*8);x?cx.lineTo(x,y):cx.moveTo(x,y)}cx.stroke();
+          var p=Math.min(1,voiced/need);cx.fillStyle='#ffd84d';cx.fillRect(0,cv.height-6,cv.width*p,6);
+          if(voiced>=need)finish();
+        })();
+      }).catch(function(){fallback('마이크를 켤 수 없어요. 소리 내어 읽고 넘어가요! (주소창의 마이크 허용을 눌러 주세요)')});
+    }
+    function fallback(m){say0('<span class="muted">'+m+'</span>');nx.disabled=false}
+    mic.onclick=function(){if(run){stopMic();say0('');return}startMic()};
+    nx.onclick=function(){stopMic(true);if(TTS)speechSynthesis.cancel();save();onDone(target)};
+    if(!TTS)say0('<span class="muted">이 기기에서는 소리가 안 나와요. 🎤를 눌러 소리 내어 읽어 봐요!</span>');
    }};
 }
 function label(i){return 'Step '+(i+1)+' / '+U.steps.length}
