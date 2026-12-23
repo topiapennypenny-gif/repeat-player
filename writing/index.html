@@ -356,7 +356,7 @@ function viewCopyStep(st){
   var c2=speakUI(v.text,function(typed){v.typed=typed;save();next()},'말했어요');
   app.innerHTML=head(label(i))+'<span class="tag">고른 문장 따라 말하기</span>'+c2.html+'</div>';c2.bind();
 }
-function next(){go(S.i+1,0)}
+function next(){go(S.i+1,S.i+1>=U.steps.length?4:0)}
 
 // ---- slot 단계: 먼저 써 보기 → 표현 받기 → 고르기(+기타) → 따라 쓰기
 function shuffle(a){a=a.slice();for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1)),t=a[k];a[k]=a[j];a[j]=t}return a}
@@ -482,13 +482,24 @@ function viewGuide(){
   b=document.getElementById('gd');if(b)b.onclick=function(){go(U.steps.length,2)};
 }
 
+function viewNumbered(){
+  var p=parts(),n=0;
+  function item(x){n++;return '<div style="display:flex;gap:10px;margin:6px 0"><b style="flex:0 0 auto;color:var(--ac)">'+n+'</b><span>'+esc(x)+'</span></div>'}
+  var h='<div class="pbox"><div style="text-align:center;font-weight:700">'+capTitle(p[0])+'</div>';
+  h+='<div style="margin-top:8px"><span class="muted">서론</span>'+item(p[1]||'')+'</div><div style="margin-top:8px"><span class="muted">본문</span>';
+  p.slice(2).filter(Boolean).forEach(function(x){h+=item(x)});h+='</div></div>';
+  app.innerHTML=head('내가 만든 글')+'<div class="big">내 글이 완성됐어요! 🤗</div><p class="gd">문장마다 번호를 붙여 봤어요. 이제 이 글을 <b>종이에 옮겨 쓰는 방법</b>을 알아봐요. 😊</p>'+h+'<div class="row"><button class="on" id="nb">종이에 쓰는 방법 보기 ›</button></div></div>';
+  document.getElementById('nb').onclick=function(){S.g=0;go(U.steps.length,0)};
+}
 function viewFinal(){
+  if(S.p===4)return viewNumbered();
   if(S.p===0){S.g=S.g||0;return viewGuide()}
   if(S.p===2){
     app.innerHTML=head('끝!')+'<div style="text-align:center;padding:18px 0 6px"><div style="font-size:3rem;line-height:1.2">📝</div><div class="big" style="margin-top:8px">종이에 다 썼어요! 🤗</div>'+
      '<p style="font-size:1.25rem;font-weight:700;margin:14px 0 6px">담임선생님께 검사받으세요 😊</p><p class="muted">종이를 들고 선생님께 가면 돼요.</p></div>'+
-     '<div class="row" style="justify-content:center"><button id="gb">‹ 안내 다시 보기</button><button id="gnew">새 글 쓰기</button></div></div>';
+     '<div class="row" style="justify-content:center"><button id="gb">‹ 안내 다시 보기</button><button id="gnew">새 글 쓰기</button><button class="on" id="ghome">🏠 첫 화면으로</button></div></div>';
     document.getElementById('gb').onclick=function(){S.g=7;go(U.steps.length,0)};
+    document.getElementById('ghome').onclick=function(){go(-1,0)};
     document.getElementById('gnew').onclick=function(){if(confirm('새로 쓸까요? 지금 글이 지워져요.')){S=fresh();save();render()}};
     return;
   }
