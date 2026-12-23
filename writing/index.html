@@ -409,24 +409,25 @@ function guidePage(g){
     pic=apaper(T,'<div>'+IND+esc(I)+'</div><div>'+INDM+esc(B[0]||'')+'</div>');
   }else if(g===4){
     h=['5단계 · 줄 바꾸지 말고 이어서 쓰기','지금부터는 전부 <b>내 취미에 대한 본문</b>이에요. 문장이 끝나도 <b>줄을 바꾸지 말고</b> 바로 이어서 써요. 줄 끝에 닿으면 그때 다음 줄로 내려가요.'];
-    var ok=apaper(T,'<div>'+IND+esc(I)+'</div><div style="text-indent:64px">'+B.map(esc).join(' ')+'</div>');
-    var bad=apaper(T,'<div>'+IND+esc(I)+'</div>'+B.map(function(x,k){return '<div>'+(k===0?IND:'')+esc(x)+'</div>'}).join(''));
-    pic='<div class="fl"><b class="okc">✔ 이렇게 써요</b></div>'+ok+'<div class="fl"><b class="noc">✘ 문장마다 줄을 바꾸면 안 돼요</b></div>'+bad;
+    pic='<div class="fl"><b class="okc">✔ 이렇게 써요</b></div>'+apaper(T,'<div>'+IND+esc(I)+'</div><div style="text-indent:64px">'+B.map(esc).join(' ')+'</div>');
   }else if(g===5){
-    h=['6단계 · 단어는 쪼개지 않아요','줄 끝에 긴 단어가 와서 자리가 모자라면, 단어를 <b>쪼개서 쓰지 말고</b> 그 단어를 <b>통째로 다음 줄</b>에 써요.'];
+    h=['6단계 · 이렇게 쓰면 안 돼요','문장이 끝났다고 <b>줄을 바꾸면 안 돼요</b>. 한 문단은 줄 바꿈 없이 이어서 써요.'];
+    pic='<div class="fl"><b class="noc">✘ 문장마다 줄을 바꾸면 안 돼요</b></div>'+apaper(T,'<div>'+IND+esc(I)+'</div>'+B.map(function(x,k){return '<div>'+(k===0?IND:'')+esc(x)+'</div>'}).join(''));
+  }else if(g===6){
+    h=['7단계 · 단어는 쪼개지 않아요','줄 끝에 긴 단어가 와서 자리가 모자라면, 단어를 <b>쪼개서 쓰지 말고</b> 그 단어를 <b>통째로 다음 줄</b>에 써요.'];
     var mk=function(l1,l2){return paper(8,'<div class="tt" style="top:0">'+capTitle(T)+'</div>'+xrows(xs)+'<div class="re" style="left:250px"><i>줄 끝</i></div><div class="bd" style="top:68px;right:auto;width:200px"><div>'+l1+'</div><div>'+l2+'</div></div>')};
     pic='<div class="fl"><b class="noc">✘ 단어를 쪼개면 안 돼요</b></div>'+mk('I keep my <span class="cap">impor</span>','<span class="cap">tant</span> habits.')+'<div class="fl"><b class="okc">✔ 단어를 통째로 내려요</b></div>'+mk('I keep my','<span class="cap" style="color:#1b8a4c">important</span> habits.');
   }else{
-    h=['7단계 · 이제 종이에 옮겨 써요','지금까지 배운 것을 지키면서 아래 글을 종이에 옮겨 써 봐요. <b>제목 → 한 줄 비우기 → 서론(들여쓰기) → 줄 바꿔 본문(들여쓰기, 이어서)</b>예요. 😊'];
+    h=['8단계 · 이제 종이에 옮겨 써요','지금까지 배운 것을 지키면서 아래 글을 종이에 옮겨 써 봐요. <b>제목 → 한 줄 비우기 → 서론(들여쓰기) → 줄 바꿔 본문(들여쓰기, 이어서)</b>예요. 😊'];
     var p=parts();pic='<div class="pbox"><div style="text-align:center;font-weight:700">'+esc(p[0])+'</div><div style="margin-top:8px"><span class="muted">서론</span><br>'+esc(p[1]||'')+'</div><div style="margin-top:8px"><span class="muted">본문</span><br>'+esc(p.slice(2).filter(Boolean).join(' '))+'</div></div>';
   }
   return {t:h[0],d:h[1],pic:pic};
 }
 function viewGuide(){
-  var g=Math.max(0,Math.min(6,S.g|0)),x=guidePage(g);
-  var dots='';for(var k=0;k<7;k++)dots+='<i'+(k===g?' class="on"':'')+'></i>';
+  var g=Math.max(0,Math.min(7,S.g|0)),x=guidePage(g);
+  var dots='';for(var k=0;k<8;k++)dots+='<i'+(k===g?' class="on"':'')+'></i>';
   app.innerHTML=head('종이에 쓰기')+'<div class="big">'+(g===0?'글을 다 썼어요! 🤗 ':'')+esc(x.t)+'</div><div class="pn">'+dots+'</div><p class="gd">'+x.d+'</p>'+x.pic+
-   '<div class="row">'+(g>0?'<button id="gp">‹ 이전</button>':'')+(g<6?'<button class="on" id="gn">다음 ›</button>':'<button class="on" id="gd">종이에 다 썼어요 😊</button>')+'</div></div>';
+   '<div class="row">'+(g>0?'<button id="gp">‹ 이전</button>':'')+(g<7?'<button class="on" id="gn">다음 ›</button>':'<button class="on" id="gd">종이에 다 썼어요 😊</button>')+'</div></div>';
   [].forEach.call(app.querySelectorAll('.paper[data-x]'),function(pp){var n=Math.round(pp.offsetHeight/34),s='';for(var r=2;r<=n;r+=2)s+='<div class="xr" style="top:'+((r-1)*34)+'px">✕ 비워요</div>';pp.insertAdjacentHTML('beforeend',s)});
   var b=document.getElementById('gp');if(b)b.onclick=function(){S.g=g-1;save();viewGuide();window.scrollTo(0,0)};
   b=document.getElementById('gn');if(b)b.onclick=function(){S.g=g+1;save();viewGuide();window.scrollTo(0,0)};
@@ -439,7 +440,7 @@ function viewFinal(){
     app.innerHTML=head('끝!')+'<div style="text-align:center;padding:18px 0 6px"><div style="font-size:3rem;line-height:1.2">📝</div><div class="big" style="margin-top:8px">종이에 다 썼어요! 🤗</div>'+
      '<p style="font-size:1.25rem;font-weight:700;margin:14px 0 6px">담임선생님께 검사받으세요 😊</p><p class="muted">종이를 들고 선생님께 가면 돼요.</p></div>'+
      '<div class="row" style="justify-content:center"><button id="gb">‹ 안내 다시 보기</button><button id="gnew">새 글 쓰기</button></div></div>';
-    document.getElementById('gb').onclick=function(){S.g=6;go(U.steps.length,0)};
+    document.getElementById('gb').onclick=function(){S.g=7;go(U.steps.length,0)};
     document.getElementById('gnew').onclick=function(){if(confirm('새로 쓸까요? 지금 글이 지워져요.')){S=fresh();save();render()}};
     return;
   }
