@@ -160,9 +160,8 @@ function viewStart(){
 // ---------- 화면 자판 도우미: 다음에 칠 글자를 노랗게 알려 줘요 ----------
 var KB_ROWS=[['q','w','e','r','t','y','u','i','o','p','back'],['a','s','d','f','g','h','j','k','l',"'"],['shiftL','z','x','c','v','b','n','m',',','.','/','shiftR'],['space']];
 var LEFT_HAND='qwertasdfgzxcvb';
-function kbOn(){var s=null;try{s=localStorage.getItem('wr_kb')}catch(e){}
-  if(s==='1')return true;if(s==='0')return false;
-  try{return window.matchMedia('(hover: hover) and (pointer: fine)').matches}catch(e){return false}}
+function kbOn(){var s=null;try{s=localStorage.getItem('wr_kb')}catch(e){}return s==='1'}   // 기본은 꺼짐. 타자가 어려운 학생이 직접 켜요
+function kbLabel(on){return on?'⌨ 자판 도우미 끄기':'⌨ 타자가 어려워요 (자판 도우미 켜기)'}
 function kbHTML(){
   var h='<div class="kb" id="kb">';
   KB_ROWS.forEach(function(r){h+='<div class="kr">';r.forEach(function(k){
@@ -199,7 +198,7 @@ function kbPress(key){
 // 따라 쓰기 한 줄: 다 맞으면 onDone 호출 버튼이 켜져요
 function copyUI(target,onDone,btnText){
   var id='ty';
-  return {html:'<div class="tgt" id="tgt"></div><input id="'+id+'" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="여기에 똑같이 따라 써요" aria-label="따라 쓰기"><div class="muted" id="cst" style="margin-top:6px;min-height:22px"></div><div class="row"><button class="on" id="cnx" disabled>'+(btnText||'다음')+' ▶</button></div><div id="kbw">'+(kbOn()?kbHTML():'')+'</div><button class="kbt" id="kbtog">⌨ 자판 도우미 '+(kbOn()?'끄기':'켜기')+'</button>',
+  return {html:'<div class="tgt" id="tgt"></div><input id="'+id+'" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="여기에 똑같이 따라 써요" aria-label="따라 쓰기"><div class="muted" id="cst" style="margin-top:6px;min-height:22px"></div><div class="row"><button class="on" id="cnx" disabled>'+(btnText||'다음')+' ▶</button></div><div id="kbw">'+(kbOn()?kbHTML():'')+'</div><button class="kbt" id="kbtog">'+kbLabel(kbOn())+'</button>',
    bind:function(){
     var tg=document.getElementById('tgt'),ty=document.getElementById(id),nx=document.getElementById('cnx'),cs=document.getElementById('cst'),prev=0,mine=0;
     var norm=function(x){return String(x).replace(/\s+/g,' ').trim()};
@@ -224,7 +223,7 @@ function copyUI(target,onDone,btnText){
     ty.addEventListener('keydown',function(e){kbPress(e.key);if(e.key==='Enter'&&!nx.disabled){e.preventDefault();nx.click()}});
     var tog=document.getElementById('kbtog');
     tog.onclick=function(){var on=!kbOn();try{localStorage.setItem('wr_kb',on?'1':'0')}catch(x){}
-      document.getElementById('kbw').innerHTML=on?kbHTML():'';tog.textContent='⌨ 자판 도우미 '+(on?'끄기':'켜기');kbMark(target,ty.value);ty.focus()};
+      document.getElementById('kbw').innerHTML=on?kbHTML():'';tog.textContent=kbLabel(on);kbMark(target,ty.value);ty.focus()};
     nx.onclick=function(){save();onDone(norm(ty.value))};
     draw();ty.focus();
    }};
