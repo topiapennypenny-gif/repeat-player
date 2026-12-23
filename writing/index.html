@@ -155,7 +155,7 @@ function who(){
   var e=document.getElementById('who');if(e)e.remove();
   if(!AU)return;
   e=document.createElement('div');e.id='who';e.innerHTML='<span>👤 '+esc(AU.name)+'</span><button id="out">나가기</button>';document.body.appendChild(e);
-  document.getElementById('out').onclick=function(){try{localStorage.removeItem(AUTH_KEY)}catch(x){}location.reload()};
+  document.getElementById('out').onclick=function(){try{localStorage.removeItem(AUTH_KEY);localStorage.removeItem(SAVE_KEY)}catch(x){}location.reload()};
 }
 function authFail(e){if(e&&e.status===401){try{localStorage.removeItem(AUTH_KEY)}catch(x){}AU=null;who();loginUI('로그인이 풀렸어요. 다시 들어와 주세요.');return true}return false}
 
@@ -552,6 +552,9 @@ function viewFinal(){
 function start(){
   AU=auGet();
   if(!AU||!AU.token)return loginUI();
+  // 저장된 글이 다른 사람 것이면 지우고 처음부터 시작
+  var me=(AU.name||'').toLowerCase();
+  if(S.owner!==me){S=fresh();S.owner=me;save()}
   who();render();
 }
 start();
