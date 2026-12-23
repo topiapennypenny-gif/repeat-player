@@ -250,7 +250,10 @@ function viewSlot(st){
         var t=(v.other||'').trim();if(!t)return document.getElementById('sm2').innerHTML='<span class="no">내 표현을 써 주세요.</span>';
         v.text=t;v.free=true;save();return next();           // 내가 쓴 문장은 다시 따라 쓰지 않아요 (마지막 확인에서 같이 봐요)
       }
-      v.text=v.opts[v.sel].en;v.free=false;go(i,2);
+      v.text=v.opts[v.sel].en;
+      var nz=function(x){return String(x||'').replace(/\s+/g,' ').trim()};
+      if(nz(v.text)===nz(v.en)){v.free=true;save();return next()}      // 내가 쓴 문장 그대로를 골랐으면 다시 따라 쓰지 않고 넘어가요
+      v.free=false;go(i,2);
     };
     return;
   }
