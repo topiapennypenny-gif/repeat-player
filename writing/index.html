@@ -353,8 +353,8 @@ function guidePage(g){
     h=['1단계 · 제목 쓰기','제목은 종이 <b>맨 윗줄</b>, <b>가운데</b>에 써요. <b>단어마다 첫 글자를 대문자</b>로 써요. (빨간 글자가 대문자예요)'];
     pic=paper(6,'<div class="tt" style="top:0">'+capTitle(ttl())+'</div><div class="im" style="display:none"></div>');
   }else if(g===1){
-    h=['2단계 · 한 줄 건너 쓰기','글은 <b>한 줄 건너서</b> 써요. 빨간 칸(✕)은 비워 두고, 글은 <b>홀수 줄</b>에만 써요. (더블 스페이스)'];
-    pic=paper(8,'<div class="tt" style="top:0">'+capTitle(ttl())+'</div>'+xrows(xs)+'<div class="bd" style="top:68px;left:40px">'+(s.slice(0,3).map(esc).join(' ')||'')+'</div>');
+    h=['2단계 · 한 줄 건너 쓰기','글은 <b>한 줄 건너서</b> 써요. 제목 아래 빨간 칸(✕)은 비워 두고, 글은 <b>홀수 줄</b>에만 써요. (더블 스페이스)'];
+    pic=paper(8,'<div class="tt" style="top:0">'+capTitle(ttl())+'</div>'+xrows(xs));
   }else if(g===2){
     h=['3단계 · 들여쓰기','새 글(문단)이 시작되니까 첫 줄은 왼쪽에서 <b>2~3cm</b> 안으로 들어가서 써요. 빨간 표시만큼 비우고 시작해요.'];
     pic=paper(8,'<div class="tt" style="top:0">'+capTitle(ttl())+'</div>'+xrows(xs)+'<div class="im" style="left:40px;top:80px;width:64px"><i>2~3cm</i></div><div class="bd" style="top:68px">'+IND+esc(s[0]||'')+'</div>');
