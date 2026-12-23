@@ -27,6 +27,10 @@ textarea{resize:vertical;line-height:1.7}
 .opt.sel{outline:3px solid var(--ac);outline-offset:1px;background:var(--soft)}
 .opt b{display:block;font-size:1.08rem}
 .opt span{color:var(--muted);font-size:.9rem}
+.spk .tgt{font-family:inherit;font-size:1.35rem}
+.spk .tgt .w{border-radius:4px;padding:0 1px}.spk .tgt .w.on{background:#ffe86b;color:#222}
+.spb{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.spb button{font-size:1.05rem}
 .tag{display:inline-block;font-size:.78rem;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--soft);color:var(--ac);margin-bottom:6px}
 .lang{display:flex;gap:8px;align-items:center;margin-top:10px}
 .lang b{flex:0 0 34px;text-align:center;font-size:.95rem;color:var(--ac)}
@@ -170,8 +174,8 @@ function render(){
 function viewStart(){
   var any=Object.keys(S.v).length>0;
   app.innerHTML='<div class="card"><div class="big">'+esc(U.title)+'</div>'+
-   '<p>책 속 글을 <b>따라 쓰면서</b> 내 이야기 글을 완성해 봐요. 😊</p>'+
-   '<ol class="muted" style="padding-left:20px;margin:8px 0"><li>회색 글씨를 보고 똑같이 따라 써요. 맞으면 초록색이 돼요. 틀려도 그냥 넘어가도 돼요!</li><li>처음 문장 말고 다른 표현도 골라 볼 수 있어요.</li><li>내 습관 칸은 내가 먼저 써 보고, 표현을 받아서 다시 써요.</li><li>마지막에 내 글에서 틀린 곳을 내가 먼저 찾아보고, 그다음 AI 선생님이 확인해 줘요.</li></ol>'+
+   '<p>책 속 글을 <b>듣고 따라 말하면서</b> 내 이야기 글을 완성해 봐요. 😊</p>'+
+   '<ol class="muted" style="padding-left:20px;margin:8px 0"><li>🔊 버튼을 눌러 문장을 듣고, 소리 내어 똑같이 따라 말해요. 천천히 듣고 싶으면 🐢를 눌러요!</li><li>처음 문장 말고 다른 표현도 골라 볼 수 있어요.</li><li>내 습관 칸은 내가 먼저 써 보고, 표현을 받아서 다시 써요.</li><li>마지막에 내 글에서 틀린 곳을 내가 먼저 찾아보고, 그다음 AI 선생님이 확인해 줘요.</li></ol>'+
    '<div class="row"><button class="on" id="st">'+(any?'이어서 하기':'시작하기')+'</button>'+(any?'<button id="rs">처음부터 다시</button>':'')+'</div></div>';
   document.getElementById('st').onclick=function(){go(any?Math.max(0,S.i):0,S.p)};
   if(any)document.getElementById('rs').onclick=function(){if(confirm('처음부터 다시 할까요? 쓴 내용이 지워져요.')){S=fresh();save();render()}};
@@ -249,14 +253,47 @@ function copyUI(target,onDone,btnText){
     draw();ty.focus();
    }};
 }
+// 따라 말하기: 듣고(🔊) 소리 내어 따라 말한 뒤 '말했어요'를 눌러요
+var TTS=('speechSynthesis' in window)&&typeof SpeechSynthesisUtterance!=='undefined';
+function enVoice(){
+  if(!TTS)return null;var vs=speechSynthesis.getVoices()||[],best=null;
+  for(var k=0;k<vs.length;k++){var v=vs[k];if(!/^en[-_]US/i.test(v.lang))continue;
+    if(/Google US|Samantha|Aria|Jenny|Ava|Allison|Nicky/i.test(v.name))return v;if(!best)best=v}
+  return best||vs.filter(function(v){return /^en/i.test(v.lang)})[0]||null;
+}
+if(TTS&&speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',function(){});
+function speakUI(target,onDone,btnText){
+  return {html:'<div class="spk"><div class="tgt" id="tgt"></div><div class="spb"><button class="on" id="sp1">🔊 듣기</button><button id="sp2">🐢 천천히</button></div>'+
+    '<div class="muted" id="sps" style="min-height:22px"></div><div class="row"><button class="on" id="cnx" disabled>'+(btnText||'말했어요')+' ▶</button></div></div>',
+   bind:function(){
+    var tg=document.getElementById('tgt'),nx=document.getElementById('cnx'),ss=document.getElementById('sps'),heard=false;
+    var toks=target.split(/(\s+)/),h='';
+    toks.forEach(function(w,k){h+=/^\s+$/.test(w)?' ':'<span class="w" data-s="'+toks.slice(0,k).join('').length+'">'+esc(w)+'</span>'});
+    tg.innerHTML=h;
+    var hl=function(ci){[].forEach.call(tg.querySelectorAll('.w'),function(el){var s=+el.dataset.s;el.classList.toggle('on',ci>=s&&ci<s+el.textContent.length)})};
+    function unlock(){if(heard)return;heard=true;nx.disabled=false;ss.innerHTML='<span class="muted">이제 소리 내어 따라 말해 봐요! 다 말했으면 아래 버튼을 눌러요. ☺️</span>'}
+    function say(rate){
+      if(!TTS){unlock();ss.innerHTML='<span class="muted">이 기기에서는 소리가 안 나와요. 글을 보고 소리 내어 읽어 봐요!</span>';return}
+      speechSynthesis.cancel();
+      var u=new SpeechSynthesisUtterance(target);u.lang='en-US';u.rate=rate;var vo=enVoice();if(vo)u.voice=vo;
+      u.onboundary=function(e){if(e.name==='word'||e.charIndex!=null)hl(e.charIndex)};
+      u.onend=function(){hl(-1);unlock()};u.onerror=function(){hl(-1);unlock()};
+      speechSynthesis.speak(u);
+    }
+    document.getElementById('sp1').onclick=function(){say(0.9)};
+    document.getElementById('sp2').onclick=function(){say(0.6)};
+    nx.onclick=function(){if(TTS)speechSynthesis.cancel();save();onDone(target)};
+    if(!TTS){unlock();ss.innerHTML='<span class="muted">이 기기에서는 소리가 안 나와요. 글을 보고 소리 내어 읽어 봐요!</span>'}
+   }};
+}
 function label(i){return 'Step '+(i+1)+' / '+U.steps.length}
 
 // ---- copy 단계: ①원문 따라 쓰기 → (alts 있으면) ②고르기 → ③고른 문장 따라 쓰기
 function viewCopyStep(st){
   var i=S.i,v=val(i);
   if(S.p===0){
-    var c=copyUI(st.text,function(typed){v.typed0=typed;save();if(st.alts)go(i,1);else next()},st.alts?'다른 표현 보기':'다음');
-    app.innerHTML=head(label(i))+'<span class="tag">'+(st.title?'제목 따라 쓰기':'따라 쓰기')+'</span>'+c.html+'</div>';c.bind();return;
+    var c=speakUI(st.text,function(typed){v.typed0=typed;save();if(st.alts)go(i,1);else next()},st.alts?'말했어요 · 다른 표현 보기':'말했어요');
+    app.innerHTML=head(label(i))+'<span class="tag">'+(st.title?'제목 따라 말하기':'따라 말하기')+'</span>'+c.html+'</div>';c.bind();return;
   }
   if(S.p===1){
     var h=head(label(i))+'<span class="tag">골라 봐요</span><p style="margin:4px 0"><b>이런 표현도 있어요. 내 이야기에 더 어울리는 건 뭘까요?</b></p><div class="muted">정답은 없어요. 마음에 드는 걸 골라 봐요. ☺️</div>';
@@ -268,8 +305,8 @@ function viewCopyStep(st){
     var g=document.getElementById('pgo');if(g)g.onclick=function(){v.text=opts[v.pick].en;if(v.pick===0)next();else go(i,2)};
     return;
   }
-  var c2=copyUI(v.text,function(typed){v.typed=typed;save();next()},'다음');
-  app.innerHTML=head(label(i))+'<span class="tag">고른 문장 따라 쓰기</span>'+c2.html+'</div>';c2.bind();
+  var c2=speakUI(v.text,function(typed){v.typed=typed;save();next()},'말했어요');
+  app.innerHTML=head(label(i))+'<span class="tag">고른 문장 따라 말하기</span>'+c2.html+'</div>';c2.bind();
 }
 function next(){go(S.i+1,0)}
 
@@ -331,8 +368,8 @@ function viewSlot(st){
     };
     return;
   }
-  var c=copyUI(v.text,function(typed){v.typed=typed;save();next()},'다음');
-  app.innerHTML=head(label(i))+'<span class="tag">고른 문장 따라 쓰기</span><div class="muted">방금 고른 내 문장이에요. 한 번 더 똑같이 써 봐요.</div>'+c.html+'</div>';c.bind();
+  var c=speakUI(v.text,function(typed){v.typed=typed;save();next()},'말했어요');
+  app.innerHTML=head(label(i))+'<span class="tag">고른 문장 따라 말하기</span><div class="muted">방금 고른 내 문장이에요. 한 번 더 듣고 따라 말해 봐요.</div>'+c.html+'</div>';c.bind();
 }
 
 // ---------- 마무리: 완성본 → 내가 먼저 확인 → AI 확인 ----------
