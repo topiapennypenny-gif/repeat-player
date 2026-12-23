@@ -61,6 +61,11 @@ textarea{resize:vertical;line-height:1.7}
 .paper .im i{position:absolute;left:0;right:0;top:-15px;font-style:normal}
 .paper .re{position:absolute;top:0;bottom:0;border-left:2px dashed #d4372c;color:#d4372c}.paper .re i{position:absolute;left:4px;top:2px;font:700 .7rem/1 system-ui,sans-serif;font-style:normal;white-space:nowrap}
 .paper .cap{color:#d4372c;font-weight:700}
+.paper.auto{height:auto;padding-bottom:0}
+.paper .tt2{position:relative;margin:0 12px 0 40px;text-align:center;line-height:34px;height:34px}
+.paper .bd2{position:relative;margin:34px 12px 0 40px;line-height:68px;transform:translateY(-17px)}
+.paper .ind{display:inline-block;position:relative;width:64px;height:12px;border:2px solid #d4372c;border-top:0;vertical-align:-3px}
+.paper .ind i{position:absolute;left:0;right:0;top:-17px;color:#d4372c;font:700 .72rem/1 system-ui,sans-serif;font-style:normal;text-align:center}
 .pn{display:flex;gap:6px;justify-content:center;margin:2px 0 8px}
 .pn i{width:9px;height:9px;border-radius:50%;background:var(--line)}.pn i.on{background:var(--ac)}
 .gd{font-size:1.05rem;margin:2px 0 4px}
@@ -339,50 +344,58 @@ function parts(){
     return v.typed0||st.text;                                   // 처음 문장을 따라 친 글 (틀린 글자도 그대로)
   });
 }
-function journal(){var p=parts();return p[0]+'\n\n'+p.slice(1).filter(Boolean).join(' ')}   // 첫 줄은 제목
+function journal(){var p=parts();return p[0]+'\n\n'+(p[1]||'')+'\n'+p.slice(2).filter(Boolean).join(' ')}   // 제목 / 서론 / 본문
 
-// ---------- 종이에 옮겨 쓰기 안내 (5쪽) ----------
+// ---------- 종이에 옮겨 쓰기 안내 (7쪽) ----------
 function capTitle(s){return esc(s).replace(/\b([A-Za-z])/g,'<span class="cap">$1</span>')}
 function xrows(a){return a.map(function(r){return '<div class="xr" style="top:'+((r-1)*34)+'px">✕ 비워요</div>'}).join('')}
 function paper(rows,inner){return '<div class="paper" style="height:'+(rows*34)+'px"><div class="ln"></div><div class="mg"></div>'+inner+'</div>'}
+function apaper(title,body){return '<div class="paper auto" data-x="1"><div class="ln"></div><div class="mg"></div><div class="tt2">'+capTitle(title)+'</div><div class="bd2">'+body+'</div></div>'}
 function ttl(){var p=parts();return p[0]||'My Habits'}
-function sents(n){return parts().slice(1).filter(Boolean).slice(0,n)}
+function intro(){return parts()[1]||''}
+function bodySents(n){return parts().slice(2).filter(Boolean).slice(0,n)}
 var IND='<span style="display:inline-block;width:64px"></span>';
+var INDM='<span class="ind"><i>2~3cm</i></span>';
 function guidePage(g){
-  var T=esc(ttl()),s=sents(4),xs=[2,4,6,8],h,pic;
+  var T=ttl(),I=intro(),B=bodySents(3),xs=[2,4,6,8],h,pic;
   if(g===0){
     h=['1단계 · 제목 쓰기','제목은 종이 <b>맨 윗줄</b>, <b>가운데</b>에 써요. <b>단어마다 첫 글자를 대문자</b>로 써요. (빨간 글자가 대문자예요)'];
-    pic=paper(6,'<div class="tt" style="top:0">'+capTitle(ttl())+'</div><div class="im" style="display:none"></div>');
+    pic=paper(6,'<div class="tt" style="top:0">'+capTitle(T)+'</div>');
   }else if(g===1){
     h=['2단계 · 한 줄 건너 쓰기','글은 <b>한 줄 건너서</b> 써요. 제목 아래 빨간 칸(✕)은 비워 두고, 글은 <b>홀수 줄</b>에만 써요. (더블 스페이스)'];
-    pic=paper(8,'<div class="tt" style="top:0">'+capTitle(ttl())+'</div>'+xrows(xs));
+    pic=paper(8,'<div class="tt" style="top:0">'+capTitle(T)+'</div>'+xrows(xs));
   }else if(g===2){
-    h=['3단계 · 들여쓰기','새 글(문단)이 시작되니까 첫 줄은 왼쪽에서 <b>2~3cm</b> 안으로 들어가서 써요. 빨간 표시만큼 비우고 시작해요.'];
-    pic=paper(8,'<div class="tt" style="top:0">'+capTitle(ttl())+'</div>'+xrows(xs)+'<div class="im" style="left:40px;top:80px;width:64px"><i>2~3cm</i></div><div class="bd" style="top:68px">'+IND+esc(s[0]||'')+'</div>');
+    h=['3단계 · 서론은 들여쓰기','첫 문단은 <b>서론</b>이에요. 새 문단이 시작되니까 왼쪽에서 <b>2~3cm</b> 안으로 들어가서 써요. 빨간 표시만큼 비우고 시작해요.'];
+    pic=apaper(T,'<div>'+INDM+esc(I)+'</div>');
   }else if(g===3){
-    h=['4단계 · 이어서 쓰기','다음 문장부터는 <b>줄을 바꾸지 말고</b> 바로 이어서 써요. 줄 끝에 닿으면 그때 다음 줄로 내려가요.'];
-    var ok=paper(8,'<div class="tt" style="top:0">'+capTitle(ttl())+'</div>'+xrows(xs)+'<div class="bd" style="top:68px;text-indent:64px">'+s.slice(0,3).map(esc).join(' ')+'</div>');
-    var bad=paper(8,'<div class="tt" style="top:0">'+capTitle(ttl())+'</div>'+xrows(xs)+'<div class="bd" style="top:68px">'+s.slice(0,3).map(function(x,k){return '<div>'+(k===0?IND:'')+esc(x)+'</div>'}).join('')+'</div>');
-    pic='<div class="fl"><b class="okc">✔ 이렇게 써요</b></div>'+ok+'<div class="fl"><b class="noc">✘ 이렇게 줄을 바꾸면 안 돼요</b></div>'+bad;
+    h=['4단계 · 본문도 다시 들여쓰기','서론이 끝나면 <b>줄을 바꿔서</b> 본문을 시작해요. 본문도 새 문단이니까 <b>다시 들여쓰기</b>를 해요.'];
+    pic=apaper(T,'<div>'+IND+esc(I)+'</div><div>'+INDM+esc(B[0]||'')+'</div>');
   }else if(g===4){
-    h=['5단계 · 단어는 쪼개지 않아요','줄 끝에 긴 단어가 와서 자리가 모자라면, 단어를 <b>쪼개서 쓰지 말고</b> 그 단어를 <b>통째로 다음 줄</b>에 써요.'];
-    var mk=function(l1,l2){return paper(8,'<div class="tt" style="top:0">'+capTitle(ttl())+'</div>'+xrows(xs)+'<div class="re" style="left:250px"><i>줄 끝</i></div><div class="bd" style="top:68px;right:auto;width:200px"><div>'+l1+'</div><div>'+l2+'</div></div>')};
+    h=['5단계 · 줄 바꾸지 말고 이어서 쓰기','지금부터는 전부 <b>내 취미에 대한 본문</b>이에요. 문장이 끝나도 <b>줄을 바꾸지 말고</b> 바로 이어서 써요. 줄 끝에 닿으면 그때 다음 줄로 내려가요.'];
+    var ok=apaper(T,'<div>'+IND+esc(I)+'</div><div style="text-indent:64px">'+B.map(esc).join(' ')+'</div>');
+    var bad=apaper(T,'<div>'+IND+esc(I)+'</div>'+B.map(function(x,k){return '<div>'+(k===0?IND:'')+esc(x)+'</div>'}).join(''));
+    pic='<div class="fl"><b class="okc">✔ 이렇게 써요</b></div>'+ok+'<div class="fl"><b class="noc">✘ 문장마다 줄을 바꾸면 안 돼요</b></div>'+bad;
+  }else if(g===5){
+    h=['6단계 · 단어는 쪼개지 않아요','줄 끝에 긴 단어가 와서 자리가 모자라면, 단어를 <b>쪼개서 쓰지 말고</b> 그 단어를 <b>통째로 다음 줄</b>에 써요.'];
+    var mk=function(l1,l2){return paper(8,'<div class="tt" style="top:0">'+capTitle(T)+'</div>'+xrows(xs)+'<div class="re" style="left:250px"><i>줄 끝</i></div><div class="bd" style="top:68px;right:auto;width:200px"><div>'+l1+'</div><div>'+l2+'</div></div>')};
     pic='<div class="fl"><b class="noc">✘ 단어를 쪼개면 안 돼요</b></div>'+mk('I keep my <span class="cap">impor</span>','<span class="cap">tant</span> habits.')+'<div class="fl"><b class="okc">✔ 단어를 통째로 내려요</b></div>'+mk('I keep my','<span class="cap" style="color:#1b8a4c">important</span> habits.');
   }else{
-    h=['6단계 · 이제 종이에 옮겨 써요','지금까지 배운 것을 지키면서 아래 글을 종이에 옮겨 써 봐요. <b>제목 → 한 줄 비우기 → 들여쓰고 이어서</b>예요. 😊'];
-    var p=parts();pic='<div class="pbox"><div style="text-align:center;font-weight:700">'+esc(p[0])+'</div><div style="margin-top:6px">'+esc(p.slice(1).filter(Boolean).join(' '))+'</div></div>';
+    h=['7단계 · 이제 종이에 옮겨 써요','지금까지 배운 것을 지키면서 아래 글을 종이에 옮겨 써 봐요. <b>제목 → 한 줄 비우기 → 서론(들여쓰기) → 줄 바꿔 본문(들여쓰기, 이어서)</b>예요. 😊'];
+    var p=parts();pic='<div class="pbox"><div style="text-align:center;font-weight:700">'+esc(p[0])+'</div><div style="margin-top:8px"><span class="muted">서론</span><br>'+esc(p[1]||'')+'</div><div style="margin-top:8px"><span class="muted">본문</span><br>'+esc(p.slice(2).filter(Boolean).join(' '))+'</div></div>';
   }
   return {t:h[0],d:h[1],pic:pic};
 }
 function viewGuide(){
-  var g=Math.max(0,Math.min(5,S.g|0)),x=guidePage(g);
-  var dots='';for(var k=0;k<6;k++)dots+='<i'+(k===g?' class="on"':'')+'></i>';
+  var g=Math.max(0,Math.min(6,S.g|0)),x=guidePage(g);
+  var dots='';for(var k=0;k<7;k++)dots+='<i'+(k===g?' class="on"':'')+'></i>';
   app.innerHTML=head('종이에 쓰기')+'<div class="big">'+(g===0?'글을 다 썼어요! 🤗 ':'')+esc(x.t)+'</div><div class="pn">'+dots+'</div><p class="gd">'+x.d+'</p>'+x.pic+
-   '<div class="row">'+(g>0?'<button id="gp">‹ 이전</button>':'')+(g<5?'<button class="on" id="gn">다음 ›</button>':'<button class="on" id="gd">종이에 다 썼어요 😊</button>')+'</div></div>';
+   '<div class="row">'+(g>0?'<button id="gp">‹ 이전</button>':'')+(g<6?'<button class="on" id="gn">다음 ›</button>':'<button class="on" id="gd">종이에 다 썼어요 😊</button>')+'</div></div>';
+  [].forEach.call(app.querySelectorAll('.paper[data-x]'),function(pp){var n=Math.round(pp.offsetHeight/34),s='';for(var r=2;r<=n;r+=2)s+='<div class="xr" style="top:'+((r-1)*34)+'px">✕ 비워요</div>';pp.insertAdjacentHTML('beforeend',s)});
   var b=document.getElementById('gp');if(b)b.onclick=function(){S.g=g-1;save();viewGuide();window.scrollTo(0,0)};
   b=document.getElementById('gn');if(b)b.onclick=function(){S.g=g+1;save();viewGuide();window.scrollTo(0,0)};
   b=document.getElementById('gd');if(b)b.onclick=function(){go(U.steps.length,2)};
 }
+
 function viewFinal(){
   if(S.p===0){S.g=S.g||0;return viewGuide()}
   if(S.p===2){
