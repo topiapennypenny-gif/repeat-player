@@ -355,7 +355,7 @@ function viewCopyStep(st){
     app.innerHTML=head(label(i))+'<span class="tag">'+(st.title?'제목 따라 말하기':'따라 말하기')+'</span>'+c.html+'</div>';c.bind();return;
   }
   if(S.p===1){
-    var h=head(label(i))+'<span class="tag">골라 봐요</span><p style="margin:4px 0"><b>내 이야기에 더 어울리는 문장을 하나 골라 봐요.</b></p><div class="muted">정답은 없어요. 마음에 드는 걸 골라 봐요. ☺️</div>';
+    var h=head(label(i))+'<span class="tag">골라 봐요</span><p style="margin:4px 0"><b>내 이야기에 사용하고 싶은 문장을 하나 골라 봐요.</b></p><div class="muted">정답은 없어요. 마음에 드는 걸 골라 봐요. ☺️</div>';
     var opts=[{en:st.text,note:'처음 문장도 좋아요. 그대로 갈게요.',orig:1}].concat(st.alts);
     opts.forEach(function(o,k){h+='<button class="opt'+(v.pick===k?' sel':'')+'" data-k="'+k+'"><b>'+esc(o.en)+'</b>'+'</button>'});
     h+='<div id="pn" class="muted" style="min-height:24px;margin-top:6px">'+(v.pick!=null?'👉 '+esc(opts[v.pick].note):'')+'</div><div class="row"><button class="on" id="pgo"'+(v.pick==null?' disabled':'')+'>다음으로</button></div></div>';
