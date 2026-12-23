@@ -222,6 +222,11 @@ function viewSlot(st){
       var a=auGet();if(!a||!a.token){AU=null;return loginUI('다시 들어와 주세요.')}
       sg.disabled=true;sg.textContent='표현 찾는 중… (10초쯤)';sm.innerHTML='';
       api('/slot',{token:a.token,kind:st.kind,en:v.en,ko:v.ko,bank:U.bank[st.kind]}).then(function(j){
+        if(j.own_ok){                       // 이미 잘 쓴 친구는 표현 고르기를 건너뛰고 바로 다음으로
+          v.text=v.en;v.free=true;v.opts=null;v.sel=null;save();
+          sg.textContent='통과!';sm.innerHTML='<b class="okc">'+esc(j.own_note||'완벽해요! 그대로 갈게요.')+'</b> <span class="muted">'+esc(j.cheer||'')+'</span>';
+          return setTimeout(next,1800);
+        }
         v.opts=j.options;v.own=j.own_note||'';v.cheer=j.cheer||'';v.sel=null;v.other='';v.local=false;save();go(i,1);
       }).catch(function(e){if(authFail(e))return;sg.disabled=false;sg.textContent='표현 받기';sm.innerHTML='<span class="no">'+esc(e.message||'다시 눌러 주세요.')+'</span>'});
     };
