@@ -467,7 +467,7 @@ function guidePage(g){
     pic='<div class="fl"><b class="noc">✘ 단어를 쪼개면 안 돼요</b></div>'+mk('I keep my good <span class="cap">impor</span>','<span class="cap">tant</span> habits.',1)+'<div class="fl"><b class="okc">✔ 단어를 통째로 내려요</b></div>'+mk('I keep my good','<span class="cap" style="color:#1b8a4c">important</span> habits.',0);
   }else{
     h=['8단계 · 이제 종이에 옮겨 써요','지금까지 배운 것을 지키면서 아래 글을 종이에 옮겨 써 봐요. <b>제목 → 한 줄 비우기 → 서론(들여쓰기) → 줄 바꿔 본문(들여쓰기, 이어서)</b>예요. 😊'];
-    var p=parts();pic='<div class="pbox"><div style="text-align:center;font-weight:700">'+esc(p[0])+'</div><div style="margin-top:8px"><span class="muted">서론</span><br><div style="text-indent:64px">'+esc(p[1]||'')+'</div></div><div style="margin-top:8px"><span class="muted">본문</span><br><div style="text-indent:64px">'+esc(p.slice(2).filter(Boolean).join(' '))+'</div></div></div>';
+    var p=parts();pic=apaper(p[0]||T,'<div>'+IND+esc(p[1]||'')+'</div><div style="text-indent:64px">'+esc(p.slice(2).filter(Boolean).join(' '))+'</div>');
   }
   return {t:h[0],d:h[1],pic:pic};
 }
