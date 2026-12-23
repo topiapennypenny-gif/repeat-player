@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>라이팅 연습 — My Habits</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#eef1f3;--card:#fff;--ink:#14212a;--muted:#5a6a75;--line:#d3dce1;--ac:#0e6b78;--on:#fff;--good:#1b8a4c;--bad:#c23a30;--soft:#e3f1f3}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a20;--card:#17252d;--ink:#e8eff2;--muted:#9aaab4;--line:#2a3b45;--ac:#4fc3d1;--on:#04262b;--good:#4cc47f;--bad:#ff7a70;--soft:#1d3640}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif;word-break:keep-all;overflow-wrap:break-word}
+main{max-width:720px;margin:auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+button{font:inherit;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;cursor:pointer}
+button.on{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+input,textarea{width:100%;font:inherit;font-size:1.1rem;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{resize:vertical;line-height:1.7}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.muted{color:var(--muted);font-size:.9rem}
+.big{font-size:1.4rem;font-weight:700;margin:2px 0 10px}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:4px 0 14px}
+.bar i{display:block;height:100%;background:var(--ac);transition:width .3s}
+.tgt{font-size:1.3rem;line-height:1.9;padding:12px 14px;border-radius:12px;background:var(--soft);margin:8px 0 10px;white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace}
+.tgt .ok{color:var(--good)}.tgt .bad{color:#fff;background:var(--bad);border-radius:3px}.tgt .todo{color:var(--muted)}.tgt .cur{border-bottom:3px solid var(--ac)}
+.opt{display:block;width:100%;text-align:left;padding:12px 14px;margin:8px 0;min-height:0;line-height:1.55}
+.opt.sel{outline:3px solid var(--ac);outline-offset:1px;background:var(--soft)}
+.opt b{display:block;font-size:1.08rem}
+.opt span{color:var(--muted);font-size:.9rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--soft);color:var(--ac);margin-bottom:6px}
+.lang{display:flex;gap:8px;align-items:center;margin-top:10px}
+.lang b{flex:0 0 34px;text-align:center;font-size:.95rem;color:var(--ac)}
+.q{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+.q div.t{flex:1}
+.q button{min-height:38px;padding:0 14px}
+.q button.y.sel{background:var(--good);border-color:var(--good);color:#fff}
+.q button.n.sel{background:var(--bad);border-color:var(--bad);color:#fff}
+.res{padding:10px 0;border-top:1px solid var(--line);display:flex;gap:10px}
+.res .m{flex:0 0 26px;font-size:1.2rem}
+.okc{color:var(--good)}.noc{color:var(--bad)}
+.no{color:var(--bad)}
+#who{position:fixed;right:10px;bottom:10px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 12px;font-size:.82rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+#who button{min-height:30px;padding:0 10px;border-radius:99px;font-size:.8rem}
+.fx{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;padding:6px 0}
+.fx s{color:var(--bad)}.fx b{color:var(--good)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+var AI_URL='https://clash-check.topiapennypenny.workers.dev';
+var AUTH_KEY='tvauth',SAVE_KEY='wr_u1';
+var app=document.getElementById('app');
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+// ---------- 단원 데이터 (Unit 1 · My Habits) ----------
+var U={
+  title:'My Habits',
+  bank:{good:['wake up early','exercise regularly','read many books','get enough sleep','keep a diary','eat healthy food'],
+        bad:['grind teeth','bite nails','go to bed late','pick my nose','twirl my hair','eat many sweets','be late']},
+  steps:[
+    {t:'copy',text:'Do you have any good or bad habits?',alts:[
+      {en:'Are there any habits you are proud of or want to change?',note:'조금 더 격식 있고 진지한 느낌이에요.'},
+      {en:'What kind of habits do you have, good ones or bad ones?',note:'친구에게 묻듯 편하고 가벼운 느낌이에요.'}]},
+    {t:'copy',text:'I have some good habits.',alts:[
+      {en:'There are a few good things I do every day.',note:'습관을 "매일 하는 일"로 풀어서 말해요.'},
+      {en:'I have a few habits that are good for me.',note:'"나에게 좋은" 습관이라고 이유를 덧붙여요.'}]},
+    {t:'slot',kind:'good',label:'나의 좋은 습관'},
+    {t:'copy',text:'I do my best to keep my good habits.'},
+    {t:'copy',text:'However, I also have some bad habits.'},
+    {t:'slot',kind:'bad',label:'나의 나쁜 습관'},
+    {t:'copy',text:'I will try to get rid of my bad habits.',alts:[
+      {en:'I am going to work on stopping my bad habits.',note:'"노력해서 고치겠다"는 의지가 더 크게 느껴져요.'},
+      {en:'I want to break my bad habits.',note:'짧고 바로 말하는 느낌이에요.'}]}
+  ],
+  checks:[
+    {id:'capital',q:'모든 문장이 대문자로 시작하나요? (I도 대문자예요)',lab:'대문자'},
+    {id:'period',q:'모든 문장 끝에 마침표(.)나 물음표(?)가 있나요?',lab:'마침표'},
+    {id:'however',q:'However 뒤에 쉼표(,)를 썼나요?',lab:'However와 쉼표'},
+    {id:'spelling',q:'철자가 이상한 단어는 없나요?',lab:'철자'}]
+};
+
+// ---------- 상태 ----------
+var S=load();
+function fresh(){return{i:-1,p:0,v:{},text:'',checks:{},res:null,mist:0}}   // i=-1: 시작 화면, i=steps.length: 마무리
+function load(){try{var o=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(o&&typeof o.i==='number')return o}catch(e){}return fresh()}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
+function val(i){return S.v[i]||(S.v[i]={})}
+
+// ---------- 로그인(thevoca와 같은 이름·비밀번호, 같은 기기면 이어서) ----------
+var AU=null;
+function auGet(){try{return JSON.parse(localStorage.getItem(AUTH_KEY)||'null')}catch(e){return null}}
+function api(path,body){
+  return fetch(AI_URL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+   .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error(j.error||'서버에 문제가 있어요.');e.status=r.status;throw e}return j})});
+}
+function loginUI(msg){
+  app.innerHTML='<div class="card"><div class="big">라이팅 연습 😊</div><p class="muted">한글 이름과 선생님이 알려 준 비밀번호(숫자 4자리)로 들어와요. The Voca에서 쓰던 이름 그대로 쓰면 돼요.</p>'+
+   '<input id="lgn" placeholder="이름 (예: 김하나)" maxlength="20" autocomplete="off"><input id="lgp" type="password" inputmode="numeric" maxlength="4" placeholder="비밀번호 숫자 4자리" autocomplete="off" style="margin-top:8px">'+
+   '<div id="lgm">'+(msg?'<p class="no"><b>'+esc(msg)+'</b></p>':'')+'</div><div class="row"><button class="on" id="lgb">들어가기</button></div></div>';
+  var go=function(){
+    var n=document.getElementById('lgn').value.trim(),pw=document.getElementById('lgp').value.trim(),m=document.getElementById('lgm'),b=document.getElementById('lgb');
+    if(!n)return m.innerHTML='<p class="no"><b>이름을 써 주세요.</b></p>';
+    if(pw&&!/^\d{4}$/.test(pw))return m.innerHTML='<p class="no"><b>비밀번호는 숫자 4자리예요.</b></p>';
+    b.disabled=true;b.textContent='확인 중…';
+    api('/auth',{name:n,pin:pw}).then(function(j){
+      var prev=auGet();
+      if(!(prev&&prev.token&&prev.name&&prev.name.toLowerCase()===j.name.toLowerCase()))
+        localStorage.setItem(AUTH_KEY,JSON.stringify({token:j.token,name:j.name,role:j.role,ts:0,dirty:false}));
+      else{prev.token=j.token;prev.role=j.role;localStorage.setItem(AUTH_KEY,JSON.stringify(prev))}
+      start();
+    }).catch(function(e){b.disabled=false;b.textContent='들어가기';m.innerHTML='<p class="no"><b>'+esc(e.status?e.message:'인터넷 연결이나 서버를 확인해 주세요.')+'</b></p>'});
+  };
+  document.getElementById('lgb').onclick=go;
+  ['lgn','lgp'].forEach(function(id){document.getElementById(id).addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();go()}})});
+}
+function who(){
+  var e=document.getElementById('who');if(e)e.remove();
+  if(!AU)return;
+  e=document.createElement('div');e.id='who';e.innerHTML='<span>👤 '+esc(AU.name)+'</span><button id="out">나가기</button>';document.body.appendChild(e);
+  document.getElementById('out').onclick=function(){try{localStorage.removeItem(AUTH_KEY)}catch(x){}location.reload()};
+}
+function authFail(e){if(e&&e.status===401){try{localStorage.removeItem(AUTH_KEY)}catch(x){}AU=null;who();loginUI('로그인이 풀렸어요. 다시 들어와 주세요.');return true}return false}
+
+// ---------- 화면 공통 ----------
+function total(){return U.steps.length+2}
+function head(label){
+  var done=S.i<0?0:Math.min(S.i,U.steps.length+1)+1;
+  return '<div class="card"><div class="muted">'+esc(U.title)+' · '+esc(label||'')+'</div><div class="bar"><i style="width:'+Math.round(done/total()*100)+'%"></i></div>';
+}
+function go(i,p){S.i=i;S.p=p||0;save();render();window.scrollTo(0,0)}
+function render(){
+  if(S.i<0)return viewStart();
+  if(S.i>=U.steps.length)return viewFinal();
+  var st=U.steps[S.i];
+  if(st.t==='copy')return viewCopyStep(st);
+  return viewSlot(st);
+}
+function viewStart(){
+  var any=Object.keys(S.v).length>0;
+  app.innerHTML='<div class="card"><div class="big">'+esc(U.title)+'</div>'+
+   '<p>책 속 글을 <b>따라 쓰면서</b> 내 이야기 글을 완성해 봐요. 😊</p>'+
+   '<ol class="muted" style="padding-left:20px;margin:8px 0"><li>회색 글씨를 보고 똑같이 따라 써요. 맞으면 초록색이 돼요.</li><li>처음 문장 말고 다른 표현도 골라 볼 수 있어요.</li><li>내 습관 칸은 내가 먼저 써 보고, 표현을 받아서 다시 써요.</li><li>마지막에 내가 먼저 확인하고, 그다음 AI 선생님이 확인해 줘요.</li></ol>'+
+   '<div class="row"><button class="on" id="st">'+(any?'이어서 하기':'시작하기')+'</button>'+(any?'<button id="rs">처음부터 다시</button>':'')+'</div></div>';
+  document.getElementById('st').onclick=function(){go(any?Math.max(0,S.i):0,S.p)};
+  if(any)document.getElementById('rs').onclick=function(){if(confirm('처음부터 다시 할까요? 쓴 내용이 지워져요.')){S=fresh();save();render()}};
+  if(any&&S.i<0)S.i=0;
+}
+
+// 따라 쓰기 한 줄: 다 맞으면 onDone 호출 버튼이 켜져요
+function copyUI(target,onDone,btnText){
+  var spans='',id='ty';
+  return {html:'<div class="tgt" id="tgt"></div><input id="'+id+'" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="여기에 똑같이 따라 써요" aria-label="따라 쓰기"><div class="muted" id="cst" style="margin-top:6px"></div><div class="row"><button class="on" id="cnx" disabled>'+(btnText||'다음')+' ▶</button></div>',
+   bind:function(){
+    var tg=document.getElementById('tgt'),ty=document.getElementById(id),nx=document.getElementById('cnx'),cs=document.getElementById('cst'),prev=0,mine=0;
+    function draw(){
+      var v=ty.value,h='';
+      for(var k=0;k<target.length;k++){
+        var c=esc(target.charAt(k)),cls=k<v.length?(v.charAt(k)===target.charAt(k)?'ok':'bad'):'todo';
+        if(k===v.length&&cls==='todo')cls+=' cur';
+        h+='<span class="'+cls+'">'+(c===' '?'&nbsp;':c)+'</span>';
+      }
+      tg.innerHTML=h;
+      var done=v===target;nx.disabled=!done;
+      cs.innerHTML=done?'<b class="okc">다 맞았어요! 잘 따라 썼어요 ☺️</b>'+(mine?' <span>(오타 '+mine+'개)</span>':''):(v.length>target.length?'<span class="no">글자가 더 많아요. 지우개로 살짝 지워 보세요.</span>':'');
+    }
+    ty.addEventListener('input',function(){
+      var v=ty.value;
+      if(v.length>prev){for(var k=prev;k<v.length&&k<target.length;k++)if(v.charAt(k)!==target.charAt(k)){mine++;S.mist++}}
+      prev=v.length;draw();
+    });
+    ty.addEventListener('keydown',function(e){if(e.key==='Enter'&&!nx.disabled){e.preventDefault();nx.click()}});
+    nx.onclick=function(){save();onDone()};
+    draw();ty.focus();
+   }};
+}
+function label(i){return 'Step '+(i+1)+' / '+U.steps.length}
+
+// ---- copy 단계: ①원문 따라 쓰기 → (alts 있으면) ②고르기 → ③고른 문장 따라 쓰기
+function viewCopyStep(st){
+  var i=S.i,v=val(i);
+  if(S.p===0){
+    var c=copyUI(st.text,function(){if(st.alts)go(i,1);else next()},st.alts?'다른 표현 보기':'다음');
+    app.innerHTML=head(label(i))+'<span class="tag">따라 쓰기</span>'+c.html+'</div>';c.bind();return;
+  }
+  if(S.p===1){
+    var h=head(label(i))+'<span class="tag">골라 봐요</span><p style="margin:4px 0"><b>이런 표현도 있어요. 내 이야기에 더 어울리는 건 뭘까요?</b></p><div class="muted">정답은 없어요. 마음에 드는 걸 골라 봐요. ☺️</div>';
+    var opts=[{en:st.text,note:'처음 문장도 좋아요. 그대로 갈게요.',orig:1}].concat(st.alts);
+    opts.forEach(function(o,k){h+='<button class="opt'+(v.pick===k?' sel':'')+'" data-k="'+k+'"><b>'+esc(o.en)+'</b>'+(o.orig?'<span>처음 문장</span>':'')+'</button>'});
+    h+='<div id="pn" class="muted" style="min-height:24px;margin-top:6px">'+(v.pick!=null?'👉 '+esc(opts[v.pick].note):'')+'</div><div class="row"><button class="on" id="pgo"'+(v.pick==null?' disabled':'')+'>이걸로 정할래요</button></div></div>';
+    app.innerHTML=h;
+    [].forEach.call(app.querySelectorAll('.opt'),function(b){b.onclick=function(){v.pick=+b.dataset.k;save();viewCopyStep(st)}});
+    var g=document.getElementById('pgo');if(g)g.onclick=function(){v.text=opts[v.pick].en;if(v.pick===0)next();else go(i,2)};
+    return;
+  }
+  var c2=copyUI(v.text,next,'다음');
+  app.innerHTML=head(label(i))+'<span class="tag">고른 문장 따라 쓰기</span>'+c2.html+'</div>';c2.bind();
+}
+function next(){go(S.i+1,0)}
+
+// ---- slot 단계: 먼저 써 보기 → 표현 받기 → 고르기(+기타) → 따라 쓰기
+function shuffle(a){a=a.slice();for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1)),t=a[k];a[k]=a[j];a[j]=t}return a}
+function localIdeas(kind){
+  var b=shuffle(U.bank[kind]),o=[];
+  var f=function(x){return x.replace(/^be /,'am ')};   // be late → am late
+  for(var k=0;k+1<b.length&&o.length<4;k+=2)o.push({en:'I '+f(b[k])+' and '+f(b[k+1])+'.',note:'책에 나온 표현으로 만든 문장이에요.'});
+  return o;
+}
+function viewSlot(st){
+  var i=S.i,v=val(i),bankH='';
+  if(S.p===0){
+    app.innerHTML=head(label(i))+'<span class="tag">'+esc(st.label)+'</span><p style="margin:4px 0"><b>I ______ and ______.</b></p><div class="muted">내 이야기를 먼저 써 봐요. 영어가 어려우면 아래 한국어 줄에 써도 돼요. 틀려도 괜찮아요! 😊</div>'+
+     '<div class="lang"><b>E</b><input id="se" maxlength="150" placeholder="영어로 쓸 수 있으면 여기에" autocomplete="off" autocapitalize="off" value="'+esc(v.en||'')+'"></div>'+
+     '<div class="lang"><b>K</b><input id="sk" maxlength="150" placeholder="한국어로 생각한 내용을 여기에" autocomplete="off" value="'+esc(v.ko||'')+'"></div>'+
+     '<div id="sm" style="min-height:26px;margin-top:8px"></div><div class="row"><button class="on" id="sg">표현 받기</button><button id="sl">생각이 안 나요 (예시 보기)</button></div></div>';
+    var se=document.getElementById('se'),sk=document.getElementById('sk'),sm=document.getElementById('sm'),sg=document.getElementById('sg');
+    se.oninput=function(){v.en=se.value};sk.oninput=function(){v.ko=sk.value};
+    document.getElementById('sl').onclick=function(){v.opts=localIdeas(st.kind);v.own='';v.cheer='';v.sel=null;v.other='';v.local=true;save();go(i,1)};
+    sg.onclick=function(){
+      v.en=se.value.trim();v.ko=sk.value.trim();
+      if(!v.en&&!v.ko)return sm.innerHTML='<span class="no">한 줄이라도 먼저 써 보고 받아요. 😊</span>';
+      var a=auGet();if(!a||!a.token){AU=null;return loginUI('다시 들어와 주세요.')}
+      sg.disabled=true;sg.textContent='표현 찾는 중… (10초쯤)';sm.innerHTML='';
+      api('/slot',{token:a.token,kind:st.kind,en:v.en,ko:v.ko,bank:U.bank[st.kind]}).then(function(j){
+        v.opts=j.options;v.own=j.own_note||'';v.cheer=j.cheer||'';v.sel=null;v.other='';v.local=false;save();go(i,1);
+      }).catch(function(e){if(authFail(e))return;sg.disabled=false;sg.textContent='표현 받기';sm.innerHTML='<span class="no">'+esc(e.message||'다시 눌러 주세요.')+'</span>'});
+    };
+    return;
+  }
+  if(S.p===1){
+    var h=head(label(i))+'<span class="tag">'+esc(st.label)+'</span>';
+    if(v.own)h+='<div class="mine" style="padding:8px 10px;border-radius:10px;background:var(--soft);margin:4px 0 8px">'+esc(v.own)+'</div>';
+    h+='<p style="margin:6px 0"><b>'+(v.local?'책에 나온 표현으로 만든 문장이에요.':'이런 표현이 있어요.')+' 하나 골라 봐요.</b></p>';
+    v.opts.forEach(function(o,k){h+='<button class="opt'+(v.sel===k?' sel':'')+'" data-k="'+k+'"><b>'+esc(o.en)+'</b><span>'+esc(o.note)+'</span></button>'});
+    h+='<button class="opt'+(v.sel==='o'?' sel':'')+'" data-k="o"><b>기타 · 내가 생각한 다른 표현</b><span>목록에 없는 나만의 표현도 좋아요!</span></button>';
+    if(v.sel==='o')h+='<input id="so" maxlength="150" placeholder="I ... and ... ." autocomplete="off" autocapitalize="off" value="'+esc(v.other||'')+'" style="margin-top:6px">';
+    if(v.cheer)h+='<div class="muted" style="margin-top:8px">'+esc(v.cheer)+'</div>';
+    h+='<div id="sm2" style="min-height:22px"></div><div class="row"><button class="on" id="sgo"'+(v.sel==null?' disabled':'')+'>이걸로 정할래요</button><button id="sbk">다시 써 볼래요</button></div></div>';
+    app.innerHTML=h;
+    [].forEach.call(app.querySelectorAll('.opt'),function(b){b.onclick=function(){v.sel=b.dataset.k==='o'?'o':+b.dataset.k;save();viewSlot(st)}});
+    var so=document.getElementById('so');if(so){so.oninput=function(){v.other=so.value};so.focus()}
+    document.getElementById('sbk').onclick=function(){go(i,0)};
+    document.getElementById('sgo').onclick=function(){
+      if(v.sel==='o'){
+        var t=(v.other||'').trim();if(!t)return document.getElementById('sm2').innerHTML='<span class="no">내 표현을 써 주세요.</span>';
+        v.text=t;v.free=true;save();return next();           // 내가 쓴 문장은 다시 따라 쓰지 않아요 (마지막 확인에서 같이 봐요)
+      }
+      v.text=v.opts[v.sel].en;v.free=false;go(i,2);
+    };
+    return;
+  }
+  var c=copyUI(v.text,next,'다음');
+  app.innerHTML=head(label(i))+'<span class="tag">고른 문장 따라 쓰기</span><div class="muted">방금 고른 내 문장이에요. 한 번 더 똑같이 써 봐요.</div>'+c.html+'</div>';c.bind();
+}
+
+// ---------- 마무리: 완성본 → 내가 먼저 확인 → AI 확인 ----------
+function journal(){
+  var parts=U.steps.map(function(st,i){var v=S.v[i]||{};return st.t==='slot'?(v.text||''):(v.text||st.text)});
+  return U.title+'\n\n'+parts.filter(Boolean).join(' ');
+}
+function viewFinal(){
+  if(S.p===0){
+    if(!S.text)S.text=journal();
+    var n=U.checks.every(function(c){return S.checks[c.id]===true||S.checks[c.id]===false});
+    var h=head('완성!')+'<div class="big">내 글이 완성됐어요! 🤗</div><p class="muted">아래 글을 읽어 보고, 고치고 싶은 곳은 바로 고쳐도 돼요.</p><textarea id="jt" rows="9" spellcheck="false" autocapitalize="off" autocorrect="off">'+esc(S.text)+'</textarea>'+
+     '<p style="margin:16px 0 2px"><b>AI 선생님께 보내기 전에, 내가 먼저 확인해 봐요</b></p>';
+    U.checks.forEach(function(c){h+='<div class="q"><div class="t">'+esc(c.q)+'</div><button class="y'+(S.checks[c.id]===true?' sel':'')+'" data-c="'+c.id+'" data-a="1">네</button><button class="n'+(S.checks[c.id]===false?' sel':'')+'" data-c="'+c.id+'" data-a="0">아니요</button></div>'});
+    h+='<div class="muted" style="margin-top:8px">"아니요"라면 위 글에서 바로 고쳐 봐요. 다 고치면 "네"로 바꿔도 돼요.</div><div id="fm" style="min-height:22px"></div><div class="row"><button class="on" id="fgo"'+(n?'':' disabled')+'>AI 선생님께 확인받기</button><button id="fbk">처음부터 다시</button></div></div>';
+    app.innerHTML=h;
+    var jt=document.getElementById('jt');jt.oninput=function(){S.text=jt.value;save()};
+    [].forEach.call(app.querySelectorAll('.q button'),function(b){b.onclick=function(){S.text=jt.value;S.checks[b.dataset.c]=b.dataset.a==='1';save();viewFinal()}});
+    document.getElementById('fbk').onclick=function(){if(confirm('처음부터 다시 할까요? 쓴 내용이 지워져요.')){S=fresh();save();render()}};
+    var fg=document.getElementById('fgo');
+    fg.onclick=function(){
+      S.text=jt.value;save();
+      var a=auGet();if(!a||!a.token){AU=null;return loginUI('다시 들어와 주세요.')}
+      fg.disabled=true;fg.textContent='확인하는 중… (10초쯤)';
+      api('/final',{token:a.token,text:S.text,checks:S.checks}).then(function(j){S.res=j;save();go(U.steps.length,1)})
+       .catch(function(e){if(authFail(e))return;fg.disabled=false;fg.textContent='AI 선생님께 확인받기';document.getElementById('fm').innerHTML='<span class="no">'+esc(e.message||'다시 눌러 주세요.')+'</span>'});
+    };
+    return;
+  }
+  var r=S.res||{items:[],fixes:[],message:''};
+  var h2=head('확인 결과')+'<div class="big">AI 선생님의 확인</div>';
+  if(r.message)h2+='<p>'+esc(r.message)+'</p>';
+  r.items.forEach(function(it){var lab=(U.checks.filter(function(c){return c.id===it.id})[0]||{}).lab||it.id;
+    h2+='<div class="res"><div class="m '+(it.ok?'okc':'noc')+'">'+(it.ok?'✔':'!')+'</div><div><b>'+esc(lab)+'</b><div class="muted">'+esc(it.note)+'</div></div></div>'});
+  if(r.fixes.length){h2+='<p style="margin:14px 0 4px"><b>이렇게 고치면 돼요</b></p>';r.fixes.forEach(function(f){h2+='<div class="fx"><s>'+esc(f.from)+'</s> → <b>'+esc(f.to)+'</b> <span class="muted">'+esc(f.why)+'</span></div>'})}
+  h2+='<div class="row"><button class="on" id="fe">글 고쳐서 다시 확인하기</button><button id="fnew">새로 쓰기</button></div></div>';
+  app.innerHTML=h2;
+  document.getElementById('fe').onclick=function(){go(U.steps.length,0)};
+  document.getElementById('fnew').onclick=function(){if(confirm('새로 쓸까요? 지금 글이 지워져요.')){S=fresh();save();render()}};
+}
+
+function start(){
+  AU=auGet();
+  if(!AU||!AU.token)return loginUI();
+  who();render();
+}
+start();
+</script>
+</body>
+</html>
