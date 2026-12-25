@@ -224,7 +224,7 @@ const randHex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) =>
 // 이름 비교용: 한글 조합 통일 + 소문자 + 모든 공백 제거 ("김 하나" = "김하나", "AMY" = "amy")
 function normName(n) { return String(n || '').normalize('NFC').toLowerCase().replace(/\s+/g, ''); }
 const NAME_OK = /^[a-z0-9가-힣._'-]{1,20}$/;
-// 선생님: 이름만으로 입장 (비밀번호 없음). 환경변수 TEACHERS(쉼표/줄바꿈)로 바꿀 수 있어요.
+// 선생님: 이름 + 공용 비밀번호(Secret TEACHER_PIN). 명단은 환경변수 TEACHERS(쉼표/줄바꿈)로 바꿀 수 있어요.
 const DEFAULT_TEACHERS = 'Avery, Chloe, Emma, Eugene, Hannah, Penny, Summer, Janice, Jannew';
 function teacherMap(env) {
   const m = new Map();
@@ -243,7 +243,12 @@ function rosterMap(env) {
 async function session(env, token) {
   if (!/^[a-f0-9]{64}$/.test(String(token || ''))) return null;
   const v = await env.RATE.get('s:' + token);
-  return v ? JSON.parse(v) : null;
+  if (!v) return null;
+  const s = JSON.parse(v);
+  // 선생님 비밀번호를 새로 정하거나 바꾸면, 그 전에 들어온 선생님 로그인은 다시 하게 해요
+  const tPin = String(env.TEACHER_PIN || '').trim();
+  if (s.role === 'teacher' && tPin && s.tp !== (await sha('t:' + tPin))) return null;
+  return s;
 }
 
 // 라이팅 앱(writing/)의 책 문장. 공개 저장소에는 넣지 않아요(항상 null).
@@ -283,7 +288,7 @@ export default {
     const kv = env.RATE;
 
     // ================= 로그인 =================
-    // 선생님: 이름만 / 학생: 선생님이 정해 준 이름 + 숫자 4자리(명단 ROSTER)
+    // 선생님: 이름 + 공용 비밀번호(TEACHER_PIN) / 학생: 선생님이 정해 준 이름 + 숫자 4자리(명단 ROSTER)
     if (route === '/auth') {
       const typed = clip(body.name, 20).replace(/\s+/g, ' ');
       const pin = String(body.pin || '').trim();
@@ -292,10 +297,22 @@ export default {
       const failIp = `fi:${day}:${ip}`;
       if ((await count(kv, failIp)) >= 150) return reply({ error: '오늘은 이 와이파이에서 틀린 횟수가 너무 많아요. 선생님께 말해 주세요.' }, 429);
 
-      let role = 'student', name = typed;
+      let role = 'student', name = typed, tp;
       const tName = teacherMap(env).get(n);
       if (tName) {
         role = 'teacher'; name = tName;
+        const tPin = String(env.TEACHER_PIN || '').trim();       // 선생님 공용 비밀번호 (Cloudflare Secret). 값은 코드에 적지 않아요
+        if (tPin) {
+          const failT = `ft:${day}:${n}`;
+          if ((await count(kv, failT)) >= 20) return reply({ error: '오늘은 이 이름으로 틀린 횟수가 너무 많아요. 내일 다시 해 주세요.' }, 429);
+          if (!pin) return reply({ error: '비밀번호(숫자 4자리)를 넣어 주세요.' }, 400);
+          if ((await sha('p:' + pin)) !== (await sha('p:' + tPin))) {
+            await bump(kv, failT, 20);
+            await bump(kv, failIp, 150);
+            return reply({ error: '비밀번호가 달라요. 다시 확인해 보세요.' }, 401);
+          }
+          tp = await sha('t:' + tPin);
+        }
       } else {
         const roster = rosterMap(env);
         if (!roster.size) return reply({ error: '학생 명단이 아직 설정되지 않았어요. 선생님께 말해 주세요.' }, 403);
@@ -315,7 +332,7 @@ export default {
         name = rec.name;
       }
       const token = randHex(32);
-      await kv.put('s:' + token, JSON.stringify({ n, name, role }), { expirationTtl: SESSION_TTL });
+      await kv.put('s:' + token, JSON.stringify({ n, name, role, tp }), { expirationTtl: SESSION_TTL });
       const hasData = !!(await kv.get('x:' + n));
       return reply({ token, name, role, created: false, hasData });
     }
