@@ -90,7 +90,7 @@ textarea{resize:vertical;line-height:1.7}
 <main id="app"></main>
 <script>
 var AI_URL='https://clash-check.topiapennypenny.workers.dev';
-var AUTH_KEY='tvauth',SAVE_KEY='wr_u1',UNIT_KEYS=['wr_cur'].concat([1,2,3,4,5,6,7,8,9,10,11,12].map(function(n){return 'wr_u'+n}));
+var AUTH_KEY='tvauth',SAVE_KEY='wr_u1',UNIT_KEYS=['wr_cur','wr_lv'].concat([1,2,3,4,5,6,7,8,9,10,11,12,201,202,203,204,205,206,207,208,301,302,303,304,305,306,307,308].map(function(n){return 'wr_u'+n}));
 var app=document.getElementById('app');
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 
@@ -159,9 +159,9 @@ function render(){
 }
 function viewStart(){
   var any=Object.keys(S.v).length>0;
-  app.innerHTML='<div class="card"><div class="muted">Unit '+U.n+'</div><div class="big">'+esc(U.title)+'</div>'+
+  app.innerHTML='<div class="card"><div class="muted">'+(U.lv||'V1')+' · Unit '+(U.no||U.n)+'</div><div class="big">'+esc(U.title)+'</div>'+
    '<p>책 속 글을 <b>듣고 따라 말하면서</b> 내 이야기 글을 완성해 봐요. 😊</p>'+
-   '<ol class="muted" style="padding-left:20px;margin:8px 0"><li>🔊 버튼을 눌러 문장을 듣고, 소리 내어 똑같이 따라 말해요. 천천히 듣고 싶으면 🐢를 눌러요!</li><li>마지막에 내 글에서 틀린 곳을 내가 먼저 찾아보고, 그다음 AI 선생님이 확인해 줘요.</li></ol>'+
+   '<ol class="muted" style="padding-left:20px;margin:8px 0"><li>🔊 버튼을 눌러 문장을 듣고, 소리 내어 똑같이 따라 말해요. 천천히 듣고 싶으면 🐢를 눌러요!</li><li>다 만든 글은 종이에 옮겨 쓰고, 담임선생님께 검사받아요.</li></ol>'+
    '<div class="row"><button class="on" id="st">'+(any?'이어서 하기':'시작하기')+'</button>'+(any?'<button id="rs">처음부터 다시</button>':'')+'<button id="ub">‹ 유닛 고르기</button></div></div>';
   document.getElementById('ub').onclick=viewUnits;
   document.getElementById('st').onclick=function(){go(any?Math.max(0,S.i):0,S.p)};
@@ -421,9 +421,10 @@ var HANGUL=/[\u3131-\u318E\uAC00-\uD7A3]/;
 var MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 var DAYS=[['Monday','월요일'],['Tuesday','화요일'],['Wednesday','수요일'],['Thursday','목요일'],['Friday','금요일'],['Saturday','토요일'],['Sunday','일요일']];
 function askEnglish(st,pi,v){
-  var x=pi.value,isDate=/^(Date|I had a bad day)/.test(String(st.frame[0]||'')),day=/요일/.test(x),mon=/\d\s*월|[일이삼사오유육칠팔구시십]\s*월/.test(x),h='<span class="no"><b>영어로 써 볼까요? 😊</b></span>';
+  var x=pi.value,isDate=!!st.words||/^(Date|I had a bad day)/.test(String(st.frame[0]||'')),day=/요일/.test(x),mon=/\d\s*월|[일이삼사오유육칠팔구시십]\s*월/.test(x),h='<span class="no"><b>영어로 써 볼까요? 😊</b></span>';
   function chip(en,ko){return '<div class="chip"><b>'+en+'</b><span>'+ko+'</span></div>'}
   if(isDate){
+    if(st.words){mon=true;day=false}
     if(/^Date/.test(st.frame[0])&&((!day&&!mon)||/day,/.test(st.ex)))day=mon=true;            // 요일도 쓰는 칸이거나, 무엇을 썼는지 모르면 둘 다
     if(day||mon)h+='<div class="muted" style="margin-top:4px">맞는 단어를 찾아서 직접 써 봐요.'+(mon?' 달 이름 뒤에는 날짜를 써요. (예: May 5th)':'')+' 첫 글자는 항상 <b>대문자</b>예요.</div>';
     if(mon)h+='<div class="muted" style="margin-top:8px"><b>월 (달 이름) 12개</b></div><div class="chips">'+MONTHS.map(function(m,k){return chip(m,(k+1)+'월','mo')}).join('')+'</div>';
@@ -440,21 +441,35 @@ function jackets(){
    one('B','55.00','#f3efe6','#a79f8c','<path d="M36 10 L50 52 L64 10 M50 52 L50 86 M32 64 L42 64 M58 64 L68 64" stroke="#a79f8c" stroke-width="2" fill="none"/><circle cx="54" cy="60" r="2" fill="#a79f8c"/>')+
    one('C','60.00','#8fb3d6','#4a6f95','<path d="M36 10 L42 22 L50 20 L58 22 L64 10 M50 20 L50 86 M27 40 L73 40 M27 79 L73 79" stroke="#4a6f95" stroke-width="2" fill="none"/><rect x="32" y="44" width="12" height="13" fill="none" stroke="#4a6f95" stroke-width="2"/><rect x="56" y="44" width="12" height="13" fill="none" stroke="#4a6f95" stroke-width="2"/><g fill="#f4e2b0"><circle cx="53" cy="32" r="1.8"/><circle cx="53" cy="50" r="1.8"/><circle cx="53" cy="68" r="1.8"/></g>')+'</div>';
 }
+// 막대그래프와 비교표 (내용은 서버 글에서 받아요)
+function barsPic(){
+  var b=U.bars,h='<div style="border:1px solid #d3dfe2;border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff"><b>'+esc(b.title)+'</b>';
+  b.rows.forEach(function(r){h+='<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="flex:0 0 88px;text-align:right;font-size:.95rem">'+esc(r[0])+'</span><span style="flex:1;background:repeating-linear-gradient(90deg,#d9e2e4 0 1px,transparent 1px 25%);height:20px;border-left:2px solid #55666a;display:block"><span style="display:block;height:20px;width:'+(r[1]/b.max*100)+'%;background:'+r[2]+'"></span></span></div>'});
+  h+='<div style="display:flex;gap:8px"><span style="flex:0 0 88px"></span><span style="flex:1;display:flex;justify-content:space-between" class="muted">';
+  for(var k=0;k<=b.max;k+=2)h+='<span>'+k+'</span>';
+  return h+'</span></div></div>';
+}
+function tablePic(){
+  var b=U.table,c=function(x,tg){return '<'+tg+' style="border:1px solid #d3dfe2;padding:7px 9px;text-align:left;font-size:.95rem;-webkit-user-select:none;user-select:none">'+esc(x)+'</'+tg+'>'};
+  return '<table style="width:100%;border-collapse:collapse;margin:8px 0;background:#fff"><tr>'+b.heads.map(function(x){return c(x,'th')}).join('')+'</tr>'+b.rows.map(function(r){return '<tr>'+r.map(function(x){return c(x,'td')}).join('')+'</tr>'}).join('')+'</table>';
+}
 function viewSlot(st){
   var i=S.i,v=val(i);
   st=Object.assign({},st,{frame:st.frame.map(function(x){return typeof x==='number'?x:fillRef(x)})});if(st.lead)st.lead=fillRef(st.lead);
   if(st.pick){                      // 둘 중 하나 고르기 (it / they)
-    app.innerHTML=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span><div class="muted" style="margin:2px 0 8px">내 간식: <b>'+esc((S.v[1]||{}).ref||((S.v[1]||{}).b||[])[0]||'')+'</b></div>'+st.pick.map(function(o,k){return '<button class="opt" data-p="'+k+'"><b>'+esc(o[0])+'</b><span class="muted">'+esc(o[1])+'</span></button>'}).join('')+'</div>';
+    app.innerHTML=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span><div class="muted" style="margin:2px 0 8px">'+(st.show?esc(st.show[0])+': <b>'+esc((S.v[st.show[1]]||{}).text||'')+'</b>':'내 간식: <b>'+esc((S.v[1]||{}).ref||((S.v[1]||{}).b||[])[0]||'')+'</b>')+'</div>'+st.pick.map(function(o,k){return '<button class="opt" data-p="'+k+'"><b>'+esc(o[0])+'</b><span class="muted">'+esc(o[1])+'</span></button>'}).join('')+'</div>';
     [].forEach.call(app.querySelectorAll('[data-p]'),function(b){b.onclick=function(){v.b=[st.pick[+b.dataset.p][0]];v.free=true;save();next()}});return;
   }
   if(st.plain){                     // 이름처럼 AI 도움 없이 직접 쓰는 칸
-    app.innerHTML=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span>'+(st.pic==='jackets'?jackets():'')+(st.ex?'<div class="muted" style="margin:2px 0 8px">ex. '+esc(st.ex)+'</div>':'')+(st.hint?'<div class="muted" style="margin:0 0 8px">'+esc(st.hint)+'</div>':'')+(st.chips?'<div class="chips">'+st.chips.map(function(c,k){return '<div class="chip"><b>'+esc(c[0])+'</b><span>'+esc(c[1])+'</span></div>'}).join('')+'</div>':'')+blanksHTML(st.frame,v.b,st.ph)+
+    app.innerHTML=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span>'+(st.pic==='jackets'?jackets():st.pic==='bars'?barsPic():st.pic==='table'?tablePic():'')+(st.ex?'<div class="muted" style="margin:2px 0 8px">ex. '+esc(st.ex)+'</div>':'')+(st.hint?'<div class="muted" style="margin:0 0 8px">'+esc(st.hint)+'</div>':'')+(st.chips?'<div class="chips">'+st.chips.map(function(c,k){return '<div class="chip"><b>'+esc(c[0])+'</b><span>'+esc(c[1])+'</span></div>'}).join('')+'</div>':'')+blanksHTML(st.frame,v.b,st.ph)+
       '<div id="sm" style="min-height:26px;margin-top:8px"></div><div class="row"><button class="on" id="sg">다음으로</button></div></div>';
-    var pi=document.getElementById('b0');pi.oninput=function(){v.b=[pi.value]};
+    var ps=[],pi;for(var q=0;q<nBlanks(st.frame);q++)ps.push(document.getElementById('b'+q));pi=ps[0];
+    ps.forEach(function(el,q){el.oninput=function(){v.b=v.b||[];v.b[q]=el.value}});
     document.getElementById('sg').onclick=function(){
-      var x=cleanBlank(st,pi.value);if(!x)return document.getElementById('sm').innerHTML='<span class="no">칸을 채워 줘요. 😊</span>';
-      if(HANGUL.test(x))return askEnglish(st,pi,v);
-      v.b=[x];v.text=frameFill(st.frame,[x]).replace(/\bone stars\b/i,'one star');v.free=true;save();next();
+      var xs=ps.map(function(el){return cleanBlank(st,el.value)});
+      if(xs.some(function(x){return !x}))return document.getElementById('sm').innerHTML='<span class="no">'+(ps.length>1?'빈칸을 모두':'칸을')+' 채워 줘요. 😊</span>';
+      for(var q=0;q<xs.length;q++)if(HANGUL.test(xs[q]))return askEnglish(st,ps[q],v);
+      v.b=xs;v.text=frameFill(st.frame,xs).replace(/\bone stars\b/i,'one star');v.free=true;save();next();
     };
     pi.focus();return;
   }
@@ -481,7 +496,7 @@ function viewSlot(st){
         if(st.lead&&cl){                     // 이유만 문장으로 썼으면(it has many books) 앞부분을 붙여 줘요
           var nz=function(x){return x.toLowerCase().replace(/[^a-z' ]/g,'').trim()},lw=nz(st.lead.split(' ').slice(0,3).join(' '));
           if(nz(v.en).indexOf(lw)!==0){var en2=v.en.replace(/^because\s+/i,'').replace(/[.!?]+$/,'');if(!/^I\b/.test(en2))en2=en2.charAt(0).toLowerCase()+en2.slice(1);v.text=st.lead+en2+'.'}
-        }else if(nBlanks(st.frame)===1&&pre&&two(v.en)!==two(pre)&&!(st.ref&&/^(my|the|our)\b/i.test(v.en))&&!/^(i|i'm|i'll|you|but|it|it's|he|she|we|they|there|do|don't)\b/i.test(v.en))v.text=frameFill(st.frame,[cleanBlank(st,v.en)]);
+        }else if(nBlanks(st.frame)===1&&pre&&(two(v.en)+' ').indexOf(two(pre)+' ')!==0&&!/^(the|my|a|an)\s+\w+\s+(is|are|was|were)\b/i.test(v.en)&&!(st.ref&&/^(my|the|our)\b/i.test(v.en))&&!/^(i|i'm|i'll|you|but|it|it's|he|she|we|they|there|do|don't)\b/i.test(v.en))v.text=frameFill(st.frame,[cleanBlank(st,v.en)]);
         else if(nBlanks(st.frame)===2&&!cl&&two(v.en)!==two(pre)){      // 두 칸에 들어갈 말만 썼을 때 (creamy and sweet)
           var mid=String(st.frame[2]||''),at=v.en.indexOf(mid);
           if(mid.trim()&&at>0)v.text=frameFill(st.frame,[cleanBlank(st,v.en.slice(0,at)),cleanBlank(st,v.en.slice(at+mid.length))]);
@@ -541,7 +556,7 @@ function parts(){
 function journal(){var p=parts();return p[0]+'\n\n'+(p[1]||'')+'\n'+p.slice(2).filter(Boolean).join(' ')}   // 제목 / 서론 / 본문
 
 // ---------- 종이에 옮겨 쓰기 안내 (7쪽) ----------
-function capTitle(s){return esc(s).replace(/\b([A-Za-z])/g,'<span class="cap">$1</span>')}
+function capTitle(s){return esc(s).replace(/(^|[\s(])([A-Z])/g,'$1<span class="cap">$2</span>')}
 function xrows(a){return a.map(function(r){return '<div class="xr" style="top:'+((r-1)*34)+'px">✕ 비워요</div>'}).join('')}
 function paper(rows,inner){return '<div class="paper" style="height:'+(rows*34)+'px"><div class="ln"></div><div class="mg"></div>'+inner+'</div>'}
 function apaper(title,body){return '<div class="paper auto" data-x="1"><div class="ln"></div><div class="mg"></div><div class="tt2">'+capTitle(title)+'</div><div class="bd2">'+body+'</div></div>'}
@@ -617,6 +632,36 @@ function numberedOne(p){
   bodyOf(p).forEach(function(x){n++;h+='<div style="display:flex;gap:10px;margin:6px 0"><b style="flex:0 0 auto;color:var(--ac)">'+n+'</b><span>'+esc(x)+'</span></div>'});
   return h+'</div></div>';
 }
+// ---- 서론·본문·결론 3문단 글(V2)과 일기 종이 안내 ----
+var SPLIT3={201:['I will have a big','birth','day','party.'],202:['These jeans are very','com','fy','and warm.'],203:['I love my cozy','bed','room','at home.'],204:['I like eating some','choco','late','ice cream.'],205:['I can do many more','diffe','rent','things.'],206:['I want to be a great','trai','ner','someday.'],207:['I had a very bad','after','noon','today.'],208:['The Moon goes around the','Ea','rth','every month.']};
+function secOf(p,s){return p.filter(function(x,k){return x&&U.steps[k].sec===s})}
+function guide3(g){
+  var p=parts(),T=p[0],I=secOf(p,'I'),B=secOf(p,'B'),E=secOf(p,'C'),D=secOf(p,'D')[0],G=secOf(p,'G')[0],w=SPLIT3[U.n],dy=!!D,L=[];
+  function pg(body){return apaper(T,body)}
+  function para(a,on){return a.length?'<div style="text-indent:64px'+(on?';color:#d4372c':'')+'">'+a.map(esc).join(' ')+'</div>':''}
+  function mark(a){return '<div>'+INDM+a.map(esc).join(' ')+'</div>'}
+  function mk(a,b,jj){return '<div style="max-width:340px;margin:0 auto">'+paper(6,'<div class="tt" style="top:0">'+capTitle(T)+'</div>'+xrows([2,4,6])+'<div class="re" style="left:auto;right:11px"><i style="left:auto;right:4px">줄 끝</i></div><div class="bd" style="top:68px"><div'+(jj?' style="text-align:justify;text-align-last:justify"':'')+'>'+a+'</div><div>'+b+'</div></div>')+'</div>'}
+  var dt=dy?'<div style="text-align:right">'+esc(D)+'</div>':'',gr=dy?'<div>'+esc(G)+'</div>':'',top=dy?dt+gr:para(I),bn=dy?'일기':'본문',en=dy?'마무리':'결론';
+  L.push(['제목 쓰기','제목은 종이 <b>맨 윗줄</b>, <b>가운데</b>에 써요. <b>중요한 단어는 첫 글자를 대문자</b>로 써요. (빨간 글자가 대문자예요)',paper(6,'<div class="tt" style="top:0">'+capTitle(T)+'</div>')]);
+  L.push(['한 줄 건너 쓰기','글은 <b>한 줄 건너서</b> 써요. 빨간 칸(✕)은 비워 두고, 글은 <b>홀수 줄</b>에만 써요. (더블 스페이스)',paper(8,'<div class="tt" style="top:0">'+capTitle(T)+'</div>'+xrows([2,4,6,8]))]);
+  if(dy){
+    L.push(['날짜 쓰기','제목 아래 <b>오른쪽</b>에 날짜를 써요. 달 이름은 <b>대문자</b>로 시작하고, 날짜와 연도 사이에 <b>쉼표(,)</b>를 써요.',pg('<div style="text-align:right;color:#d4372c">'+esc(D)+'</div>')]);
+    L.push(['일기 인사 쓰기','다음 줄 <b>왼쪽</b>에 <b>'+esc(G)+'</b> 를 써요. 뒤에 <b>쉼표(,)</b>를 꼭 써요.',pg(dt+'<div style="color:#d4372c">'+esc(G)+'</div>')]);
+  }else L.push(['서론은 들여쓰기','첫 문단은 <b>서론</b>이에요. 왼쪽에서 <b>2~3cm</b> 안으로 들어가서 써요. 빨간 표시만큼 비우고 시작해요.',pg(mark(I))]);
+  L.push([(dy?'일기 내용은':'본문도 다시')+' 들여쓰기',(dy?'인사가':'서론이')+' 끝나면 <b>줄을 바꿔서</b> '+bn+'을 시작해요. 새 문단이니까 <b>들여쓰기</b>를 해요.'.replace('을 시작',dy?'를 시작':'을 시작'),pg(top+mark(B.slice(0,1)))]);
+  L.push(['줄 바꾸지 말고 이어서 쓰기','한 문단 안에서는 문장이 끝나도 <b>줄을 바꾸지 말고</b> 이어서 써요. 줄 끝에 닿으면 그때 다음 줄로 내려가요.','<div class="fl"><b class="okc">✔ 이렇게 써요</b></div>'+pg(top+para(B))]);
+  L.push(['이렇게 쓰면 안 돼요','문장이 끝났다고 <b>줄을 바꾸면 안 돼요</b>. 한 문단은 줄 바꿈 없이 이어서 써요.','<div class="fl"><b class="noc">✘ 문장마다 줄을 바꾸면 안 돼요</b></div>'+pg(top+B.map(function(x,q){return '<div>'+(q===0?IND:'')+esc(x)+'</div>'}).join(''))]);
+  L.push([en+(dy?'도':'도')+' 새 문단으로',bn+(dy?'가':'이')+' 끝나면 <b>줄을 바꿔서</b> '+en+(dy?'를':'을')+' 써요. 새 문단이니까 <b>한 번 더 들여쓰기</b>를 해요.',pg(top+para(B)+para(E,1))]);
+  L.push(['단어는 쪼개지 않아요','줄 끝에 긴 단어가 와서 자리가 모자라면, 단어를 <b>쪼개서 쓰지 말고</b> 그 단어를 <b>통째로 다음 줄</b>에 써요.','<div class="fl"><b class="noc">✘ 단어를 쪼개면 안 돼요</b></div>'+mk(w[0]+' <span class="cap">'+w[1]+'</span>','<span class="cap">'+w[2]+'</span> '+w[3],1)+'<div class="fl"><b class="okc">✔ 단어를 통째로 내려요</b></div>'+mk(w[0],'<span class="cap" style="color:#1b8a4c">'+w[1]+w[2]+'</span> '+w[3],0)]);
+  L.push(['이제 종이에 옮겨 써요','지금까지 배운 것을 지키면서 아래 '+(dy?'일기를':'글을')+' 종이에 옮겨 써 봐요. <b>'+(dy?'제목 → 날짜(오른쪽) → 인사 → 일기(들여쓰기, 이어서) → 마무리(들여쓰기)':'제목 → 서론 → 본문 → 결론, 문단마다 줄을 바꾸고 들여쓰기')+'</b>예요. 😊',pg(top+para(B)+para(E))]);
+  var x=L[g];return {t:(g+1)+'단계 · '+x[0],d:x[1],pic:x[2]};
+}
+function numbered3(p){
+  var n=0,D=secOf(p,'D')[0],G=secOf(p,'G')[0],h='<div class="pbox"><div style="text-align:center;font-weight:700">'+capTitle(p[0])+'</div>'+(D?'<div style="text-align:right">'+esc(D)+'</div><div>'+esc(G)+'</div>':'');
+  [['I','서론'],['B',D?'일기':'본문'],['C',D?'마무리':'결론']].forEach(function(s){var a=secOf(p,s[0]);if(!a.length)return;
+    h+='<div style="margin-top:8px"><span class="muted">'+s[1]+'</span>'+a.map(function(x){n++;return '<div style="display:flex;gap:10px;margin:6px 0"><b style="flex:0 0 auto;color:var(--ac)">'+n+'</b><span>'+esc(x)+'</span></div>'}).join('')+'</div>'});
+  return h+'</div>';
+}
 // ---- 편지 모양(Unit 2 카드, Unit 3 이메일) 종이 안내 ----
 var LETTER={
   2:{is:'카드는',it:'카드를',hi:'Dear',to:'Riley',bye:'Take care,',me:'Sydney',w:['You should take your','medi','cine','and rest.']},
@@ -686,6 +731,7 @@ function viewNumbered(){
 }
 var KIND={1:{guide:guide1,numHTML:numbered1},2:{guide:guide2,numHTML:numbered2,fix:{8:{label:'내 영어 이름',ex:''}}},3:{guide:guide2,numHTML:numbered2},4:{guide:guideOne,numHTML:numberedOne},5:{guide:guideOne,numHTML:numberedOne},6:{guide:guideOne,numHTML:numberedOne}};
 KIND[5].fix={1:{need:'kind',plain:false,nonum:true,ref:'blank'}};KIND[6].fix={2:{need:'kind',plain:false,ref:'blank'}};   // 장소·과목: 한국어 줄도 열기 (새 워커일 때만)
+[201,202,203,204,205,206,207,208].forEach(function(n){KIND[n]={guide:guide3,numHTML:numbered3}});
 [7,8,9,10,11,12].forEach(function(n){KIND[n]={guide:guideOne,numHTML:numberedOne}});   // fix: 서버 글의 제목·예시를 화면에서 고쳐 쓰기 (단계 번호는 0부터)
 // 유닛별 종이 안내 화면
 function viewFinal(){
@@ -735,12 +781,24 @@ function viewFinal(){
 }
 
 function progOf(u){try{var o=JSON.parse(localStorage.getItem(u.key)||'null');if(o&&o.owner===ME()&&o.i>=0)return o.i>=u.steps.length?'끝까지 했어요 ✔ · 다시 볼 수 있어요':'하던 곳이 있어요 · 이어서 할 수 있어요'}catch(e){}return '새로 시작해요'}
-function viewUnits(){
-  try{localStorage.removeItem('wr_cur')}catch(e){}
-  var h='<div class="card"><div class="big">어떤 글을 쓸까요?</div><p class="muted">오늘 쓸 유닛을 골라 주세요. 😊</p>';
-  Object.keys(UNITS).forEach(function(k){var u=UNITS[k];h+='<button class="opt" data-n="'+k+'"><b>Unit '+k+' · '+esc(u.menu)+'</b><span>'+esc(progOf(u))+'</span></button>'});
-  app.innerHTML=h+'</div>';
+function lvOf(u){return u.lv||'V1'}
+function viewLevels(){                   // 레벨이 둘 이상일 때만 나와요
+  var L=[],n={};Object.keys(UNITS).forEach(function(k){var l=lvOf(UNITS[k]);if(!n[l]){n[l]=0;L.push(l)}n[l]++});
+  try{localStorage.removeItem('wr_cur');localStorage.removeItem('wr_lv')}catch(e){}
+  if(L.length<2)return viewUnits(L[0]);
+  app.innerHTML='<div class="card"><div class="big">어떤 레벨인가요?</div><p class="muted">내 책의 레벨을 골라 주세요. 😊</p>'+L.map(function(l){return '<button class="opt" data-l="'+l+'"><b>'+l+'</b><span>Unit 1~'+n[l]+'</span></button>'}).join('')+'</div>';
+  [].forEach.call(app.querySelectorAll('.opt'),function(b){b.onclick=function(){viewUnits(b.dataset.l);window.scrollTo(0,0)}});
+}
+function viewUnits(lv){
+  var many=Object.keys(UNITS).some(function(k){return lvOf(UNITS[k])!=='V1'});
+  if(typeof lv!=='string')lv=U?lvOf(U):null;
+  if(!lv)return viewLevels();
+  try{localStorage.removeItem('wr_cur');localStorage.setItem('wr_lv',lv)}catch(e){}
+  var h='<div class="card">'+(many?'<div class="muted">'+lv+'</div>':'')+'<div class="big">어떤 글을 쓸까요?</div><p class="muted">오늘 쓸 유닛을 골라 주세요. 😊</p>';
+  Object.keys(UNITS).forEach(function(k){var u=UNITS[k];if(lvOf(u)===lv)h+='<button class="opt" data-n="'+k+'"><b>Unit '+(u.no||k)+' · '+esc(u.menu)+'</b><span>'+esc(progOf(u))+'</span></button>'});
+  app.innerHTML=h+(many?'<div class="row"><button id="lb">‹ 레벨 고르기</button></div>':'')+'</div>';
   [].forEach.call(app.querySelectorAll('.opt'),function(b){b.onclick=function(){setUnit(+b.dataset.n);render();window.scrollTo(0,0)}});
+  if(many)document.getElementById('lb').onclick=viewLevels;
 }
 function start(){
   AU=auGet();
@@ -765,7 +823,8 @@ function start(){
   who();
   var cur=0;try{cur=+localStorage.getItem('wr_cur')||0}catch(e){}
   if(cur&&UNITS[cur]){setUnit(cur);if(S.i>=0)return render()}      // 쓰던 중이면 바로 이어서
-  viewUnits();
+  var lv=null;try{lv=localStorage.getItem('wr_lv')}catch(e){}
+  if(lv&&Object.keys(UNITS).some(function(k){return lvOf(UNITS[k])===lv}))viewUnits(lv);else viewLevels();
 }
 start();
 </script>
