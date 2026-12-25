@@ -24,7 +24,7 @@ API 키는 이 서버에만 있고 웹페이지(GitHub)에는 들어가지 않�
 6. **Settings → Variables and Secrets → Add**
    - 종류 **Secret**, 이름 `ANTHROPIC_API_KEY`, 값: 1번에서 복사한 키
    - 종류 **Secret**, 이름 `ROSTER`, 값: 학생 명단. 한 줄에 `한글이름 4자리숫자` (예: `김하나 1234`). 줄바꿈으로 학생을 늘려요. 학생을 추가·삭제하거나 비밀번호를 바꾸려면 이 값을 고치고 저장(Deploy)하면 돼요.
-   - 선생님은 이름만으로 입장해요(비밀번호 없음). 기본 명단: Avery, Chloe, Emma, Eugene, Hannah, Penny, Summer, Janice, Jannew. 바꾸려면 Text 변수 `TEACHERS`(쉼표로 구분). 선생님 하루 첨삭 한도는 Text 변수 `TEACHER_LIMIT`(기본 100).
+   - 선생님은 이름 + 공용 비밀번호로 입장해요. Secret `TEACHER_PIN`에 숫자 4자리를 넣어요(없으면 이름만으로 열려요). 값은 저장소에 적지 않아요. 기본 명단: Avery, Chloe, Emma, Eugene, Hannah, Penny, Summer, Janice, Jannew. 바꾸려면 Text 변수 `TEACHERS`(쉼표로 구분). 선생님 하루 첨삭 한도는 Text 변수 `TEACHER_LIMIT`(기본 100).
    - (선택) 종류 Text, 이름 `ALLOWED_ORIGIN`, 값: `https://topiapennypenny-gif.github.io`
      (이미 기본값이라 안 넣어도 돼요. 주소가 다르면 이걸로 바꿔요)
    - (선택) 종류 Text, `DAILY_LIMIT` = 기기 1대당 하루 첨삭 횟수 (기본 5)
