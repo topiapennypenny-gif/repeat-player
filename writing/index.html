@@ -348,7 +348,9 @@ function fillRef(s){
 }
 // 뒤 문장에 다시 쓸 말 뽑기: 나쁜 일(문장 통째로), 직업(I want to be 뒤의 말만)
 function setRef(st,v){
-  if(!st.ref)return;var x=String(v.text||'').replace(/\s+/g,' ').trim().replace(/[.!?,]+$/,'');
+  if(!st.ref)return;
+  if(st.ref==='blank'){v.ref=String(v.text||'').slice(String(st.frame[0]).length).trim();return}      // 이름만 (간식)
+  var x=String(v.text||'').replace(/\s+/g,' ').trim().replace(/[.!?,]+$/,'');
   if(st.ref==='text'){x=x.replace(/,?\s+so\s.*$/i,'');if(!/^I\b/.test(x))x=/^i\b/.test(x)?'I'+x.slice(1):x.charAt(0).toLowerCase()+x.slice(1)}
   if(st.ref==='job'){x=x.replace(/^(i\s+(want|would like|wish|hope|am going|will)\b.*?\b(be|become)|i'd like to be|i'll be|my dream( job)? is( to be)?)\s+/i,'').replace(/\s+(in the future|when i grow up|someday).*$/i,'').replace(/\s+because\b.*$/i,'');if(/^(i|i'm|my)\b/i.test(x)||x.split(' ').length>5)x=''}
   v.ref=x;
@@ -442,7 +444,7 @@ function viewSlot(st){
   var i=S.i,v=val(i);
   st=Object.assign({},st,{frame:st.frame.map(function(x){return typeof x==='number'?x:fillRef(x)})});if(st.lead)st.lead=fillRef(st.lead);
   if(st.pick){                      // 둘 중 하나 고르기 (it / they)
-    app.innerHTML=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span><div class="muted" style="margin:2px 0 8px">내 간식: <b>'+esc(((S.v[1]||{}).b||[])[0]||'')+'</b></div>'+st.pick.map(function(o,k){return '<button class="opt" data-p="'+k+'"><b>'+esc(o[0])+'</b><span class="muted">'+esc(o[1])+'</span></button>'}).join('')+'</div>';
+    app.innerHTML=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span><div class="muted" style="margin:2px 0 8px">내 간식: <b>'+esc((S.v[1]||{}).ref||((S.v[1]||{}).b||[])[0]||'')+'</b></div>'+st.pick.map(function(o,k){return '<button class="opt" data-p="'+k+'"><b>'+esc(o[0])+'</b><span class="muted">'+esc(o[1])+'</span></button>'}).join('')+'</div>';
     [].forEach.call(app.querySelectorAll('[data-p]'),function(b){b.onclick=function(){v.b=[st.pick[+b.dataset.p][0]];v.free=true;save();next()}});return;
   }
   if(st.plain){                     // 이름처럼 AI 도움 없이 직접 쓰는 칸
@@ -465,9 +467,14 @@ function viewSlot(st){
     se.oninput=function(){v.en=se.value};sk.oninput=function(){v.ko=sk.value};
     sg.onclick=function(){
       v.en=se.value.trim();v.ko=sk.value.trim();
+      if(HANGUL.test(v.en)&&!/[A-Za-z]/.test(v.en)){if(!v.ko)v.ko=v.en;v.en=''}      // 영어 줄에 한글만 썼으면 한국어로 쓴 것으로 봐요
       if(!v.en&&!v.ko)return sm.innerHTML='<span class="no">한 줄이라도 먼저 써 보고 받아요. 😊</span>';
       if(v.en){                              // 영어로 쓴 친구는 AI 없이 내 문장 그대로 가요 (틀려도 종이에 쓴 뒤 선생님이 고쳐요)
         v.text=v.en;v.free=true;v.tips=null;
+        if(st.ref==='blank'){                // 간식 이름처럼 말 한 개만 쓰는 칸
+          v.text=frameFill(st.frame,[cleanBlank(st,v.en.replace(/^snack name:?\s*/i,'').replace(/^(today,?\s+)?i\s+(ate|had)\s+/i,''))]);setRef(st,v);save();
+          sg.disabled=true;sg.textContent='좋아요!';sm.innerHTML='<b class="okc">내가 쓴 말 그대로 갈게요! 😊</b>';return setTimeout(next,900);
+        }
         var pre=String(st.frame[0]||'').trim();
         var two=function(x){return x.toLowerCase().replace(/[^a-z' ]/g,'').trim().split(/\s+/).slice(0,2).join(' ')};   // 문장 첫 두 단어
         var cl=/^(i|i'm|it|it's|there|they|we|he|she|you|because)\b/i.test(v.en);
@@ -514,6 +521,7 @@ function viewSlot(st){
   document.getElementById('sgo').onclick=function(){
     var vals=ins.map(function(el){return cleanBlank(st,el.value)});
     if(vals.some(function(x){return !x}))return document.getElementById('sm2').innerHTML='<span class="no">빈칸을 모두 채워 줘요. 😊</span>';
+    if(st.ref==='blank'&&HANGUL.test(vals[0]))return document.getElementById('sm2').innerHTML='<span class="no">위의 표현을 보고 영어로 써 봐요. 😊</span>';
     if(vals.some(function(x){return /\bone['’]s\b/i.test(x)}))return document.getElementById('sm2').innerHTML='<span class="no">one\'s를 my, your, his, her 등으로 바꿔 줘요. 😊</span>';
     v.text=frameFill(st.frame,vals);v.free=true;setRef(st,v);save();next();      // 내가 만든 문장은 다시 따라 쓰지 않아요
   };
