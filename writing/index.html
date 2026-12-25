@@ -393,6 +393,11 @@ function viewSlot(st){
     sg.onclick=function(){
       v.en=se.value.trim();v.ko=sk.value.trim();
       if(!v.en&&!v.ko)return sm.innerHTML='<span class="no">한 줄이라도 먼저 써 보고 받아요. 😊</span>';
+      if(v.en){                              // 영어로 쓴 친구는 AI 없이 내 문장 그대로 가요 (틀려도 종이에 쓴 뒤 선생님이 고쳐요)
+        v.text=v.en;v.free=true;v.tips=null;save();
+        sg.disabled=true;sg.textContent='좋아요!';sm.innerHTML='<b class="okc">내가 쓴 문장 그대로 갈게요! 😊</b>';
+        return setTimeout(next,900);
+      }
       var a=auGet();if(!a||!a.token){AU=null;return loginUI('다시 들어와 주세요.')}
       sg.disabled=true;sg.textContent='표현 찾는 중… (10초쯤)';sm.innerHTML='';
       api('/slot',{token:a.token,kind:st.kind,en:v.en,ko:v.ko,bank:U.bank[st.kind]}).then(function(j){
