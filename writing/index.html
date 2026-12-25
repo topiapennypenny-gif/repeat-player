@@ -387,7 +387,7 @@ app.addEventListener('keydown',function(e){
 function viewSlot(st){
   var i=S.i,v=val(i);
   if(st.plain){                     // 이름처럼 AI 도움 없이 직접 쓰는 칸
-    app.innerHTML=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span><div class="muted" style="margin:2px 0 8px">ex. '+esc(st.ex)+'</div>'+blanksHTML(st.frame,v.b,st.ph)+
+    app.innerHTML=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span>'+(st.ex?'<div class="muted" style="margin:2px 0 8px">ex. '+esc(st.ex)+'</div>':'')+blanksHTML(st.frame,v.b,st.ph)+
       '<div id="sm" style="min-height:26px;margin-top:8px"></div><div class="row"><button class="on" id="sg">다음으로</button></div></div>';
     var pi=document.getElementById('b0');pi.oninput=function(){v.b=[pi.value]};
     document.getElementById('sg').onclick=function(){
@@ -565,7 +565,8 @@ function viewNumbered(){
   app.innerHTML=head('내가 만든 글')+'<div class="big">내 글이 완성됐어요! 🤗</div><p class="gd">문장마다 번호를 붙여 봤어요. 이제 이 글을 <b>종이에 옮겨 쓰는 방법</b>을 알아봐요. 😊</p>'+h+'<div class="row"><button class="on" id="nb">종이에 쓰는 방법 보기 ›</button></div></div>';
   document.getElementById('nb').onclick=function(){S.g=0;go(U.steps.length,0)};
 }
-var KIND={1:{guide:guide1,numHTML:numbered1},2:{guide:guide2,numHTML:numbered2}};   // 유닛별 종이 안내 화면
+var KIND={1:{guide:guide1,numHTML:numbered1},2:{guide:guide2,numHTML:numbered2,fix:{8:{label:'내 영어 이름',ex:''}}}};   // fix: 서버 글의 제목·예시를 화면에서 고쳐 쓰기 (단계 번호는 0부터)
+// 유닛별 종이 안내 화면
 function viewFinal(){
   releaseMic();
   if(S.p===4)return viewNumbered();
@@ -628,7 +629,7 @@ function start(){
     app.innerHTML='<div class="card"><p class="muted">글을 불러오고 있어요… 😊</p></div>';
     api('/units',{token:AU.token}).then(function(j){
       var us=j.units||{},out={};
-      Object.keys(us).forEach(function(k){if(KIND[k]){us[k].guide=KIND[k].guide;us[k].numHTML=KIND[k].numHTML;out[k]=us[k]}});
+      Object.keys(us).forEach(function(k){if(KIND[k]){us[k].guide=KIND[k].guide;us[k].numHTML=KIND[k].numHTML;var fx=KIND[k].fix||{};Object.keys(fx).forEach(function(n){var st=us[k].steps[n];if(st)Object.keys(fx[n]).forEach(function(q){st[q]=fx[n][q]})});out[k]=us[k]}});
       if(!Object.keys(out).length)throw new Error('글이 아직 준비되지 않았어요. 선생님께 말해 주세요.');
       UNITS=out;start();
     }).catch(function(e){
