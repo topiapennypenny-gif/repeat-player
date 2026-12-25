@@ -525,14 +525,28 @@ export default {
     });
     const total = reviews.length;
     const fixedN = reviews.filter((r, k) => !(r.meaning_ok && !r.errors.length && r.fixed.replace(/\s+/g, ' ').trim() === items[k].s.replace(/\s+/g, ' ').trim())).length;
+    // overall 이 문자열로 올 때가 있다(모델이 통째로 JSON 을 적어 보냄). 풀어 쓰고, 잘렸으면 조각만 건진다.
+    function asOverall(v) {
+      if (!v) return null;
+      if (typeof v === 'object') return v;
+      if (typeof v !== 'string') return null;
+      const t = v.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+      if (t[0] !== '{' && !/"(headline|summary|insight|patterns)"\s*:/.test(t)) return { insight: t };
+      try { const o = JSON.parse(t); if (o && typeof o === 'object') return (o.overall && typeof o.overall === 'object') ? o.overall : o; } catch (e) {}
+      const str = (k) => { const m = new RegExp('"' + k + '"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"').exec(t);
+        if (!m) return ''; try { return JSON.parse('"' + m[1] + '"'); } catch (e) { return ''; } };
+      const pats = []; const re = /"pattern"\s*:\s*"((?:\\.|[^"\\])*)"\s*,\s*"tip"\s*:\s*"((?:\\.|[^"\\])*)"/g;
+      let m; while ((m = re.exec(t))) { try { pats.push({ pattern: JSON.parse('"' + m[1] + '"'), tip: JSON.parse('"' + m[2] + '"') }); } catch (e) {} }
+      const r = { headline: str('headline'), summary: str('summary'), insight: str('insight'), patterns: pats };
+      return (r.headline || r.summary || r.insight || pats.length) ? r : null;
+    }
     let sum = null;
+    overall = asOverall(overall);
     if (total >= 3 && overall && typeof overall === 'object') {
       const pats = (Array.isArray(overall.patterns) ? overall.patterns : []).slice(0, 5)
         .map((x) => ({ pattern: clip(x && x.pattern, 80), tip: clip(x && x.tip, 200) })).filter((x) => x.pattern && x.tip);
       sum = { headline: clip(overall.headline, 200), summary: clip(overall.summary, 200), patterns: pats, insight: clip(overall.insight, 500) };
       if (!sum.headline && !sum.summary && !pats.length && !sum.insight) sum = null;
-    } else if (total >= 3 && typeof overall === 'string' && overall) {
-      sum = { headline: '', summary: '', patterns: [], insight: clip(overall, 900) };
     }
     // ---- 약점 기록 갱신: 해결된 것 지우고, 새로 틀린 것 더하기 ----
     if (hkey) {
