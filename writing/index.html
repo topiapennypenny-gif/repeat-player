@@ -28,7 +28,7 @@ textarea{resize:vertical;line-height:1.7}
 .opt b{display:block;font-size:1.08rem}
 .opt span{color:var(--muted);font-size:.9rem}
 .red{color:#d63031;font-weight:700;font-size:.92rem;line-height:1.5;margin:2px 0 6px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chip{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:9px 13px;border:1px solid #d3dfe2;border-radius:12px;background:#fff;cursor:pointer;font-size:1rem}.chip span{font-size:.82rem;color:var(--mut,#667)}.chip:hover{background:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chip{cursor:default;-webkit-user-select:none;user-select:none;display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:9px 13px;border:1px solid #d3dfe2;border-radius:12px;background:#fff;font-size:1rem}.chip span{font-size:.82rem;color:var(--mut,#667)}
 .blk{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.blk input{flex:1;min-width:120px}.blk b{font-size:1.15rem}
 .tw{display:flex;align-items:flex-start;gap:10px}.tw .tgt{flex:1;margin-top:8px}.num{flex:none;margin-top:14px;width:34px;height:34px;border-radius:50%;background:var(--ac);color:#fff !important;font-weight:700;font-size:1.05rem;display:flex;align-items:center;justify-content:center}
 .spk .tgt{font-family:inherit;font-size:1.35rem}
@@ -100,7 +100,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 var UNITS=null,U=null,NUM=[],S=fresh();
 function ME(){var a=auGet();return a&&a.name?String(a.name).toLowerCase():''}
 function fresh(){return{i:-1,p:0,v:{},text:'',checks:{},res:null,mist:0,owner:ME()}}
-function setNum(){NUM=[];var n=0;U.steps.forEach(function(st,i){NUM[i]=(st.title||st.nonum||st.plain)?0:++n})}   // 문장 번호 (제목·인사·끝인사·이름은 번호 없음)
+function setNum(){NUM=[];var n=0;U.steps.forEach(function(st,i){NUM[i]=(st.title||st.nonum||st.part||(st.plain&&!st.num))?0:++n})}   // 문장 번호 (제목·인사·끝인사·이름은 번호 없음)
 function setUnit(n){U=UNITS[n];SAVE_KEY=U.key;S=load();setNum();try{localStorage.setItem('wr_cur',String(n))}catch(e){}
   if(S.owner!==ME()){S=fresh();save()}}   // i=-1: 시작 화면, i=steps.length: 마무리
 function load(){try{var o=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(o&&typeof o.i==='number')return o}catch(e){}return fresh()}
@@ -332,12 +332,27 @@ function speakUI(target,onDone,btnText){
    }};
 }
 // 학생이 쓴 말이 들어가는 문장(Come to ___ ...)은 틀린 말을 따라 읽을 수 있어서, 읽지 않고 완성 글에만 넣어요
-function autoStep(st){return st.t==='copy'&&/\{\d+\}/.test(st.text||'')}
+function autoStep(st){return st.t==='copy'&&/\{\d+/.test(st.text||'')}
 function label(i){return 'Step '+(U.steps.slice(0,i).filter(function(s){return !autoStep(s)}).length+1)+' / '+U.steps.filter(function(s){return !autoStep(s)}).length}
 
 // ---- copy 단계: ①원문 따라 쓰기 → (alts 있으면) ②고르기 → ③고른 문장 따라 쓰기
 // 앞 단계에서 쓴 말을 문장에 끼워 넣기: {2} = 2번 단계의 답
-function fillRef(s){return String(s).replace(/\{(\d+)\}/g,function(_,n){return String(((S.v[n]||{}).b||[])[0]||'______').replace(/^My\b/,'my')})}
+// {3?it was:they were} = 3번 답이 they면 뒤의 말, {1|an adult} = 답이 없으면 an adult
+function fillRef(s){
+  s=String(s);var r=s.replace(/\{(\d+)(?:\?([^:}]*):([^}]*)|\|([^}]*))?\}/g,function(_,n,a,b,d){
+    var v=S.v[n]||{},x=v.ref||(v.b||[])[0]||'';
+    if(a!==undefined)return x==='they'?b:a;
+    return String(x||d||'______').replace(/^My\b/,'my');
+  }).replace(/\bone stars\b/i,'one star');
+  return s.charAt(0)==='{'?r.charAt(0).toUpperCase()+r.slice(1):r;
+}
+// 뒤 문장에 다시 쓸 말 뽑기: 나쁜 일(문장 통째로), 직업(I want to be 뒤의 말만)
+function setRef(st,v){
+  if(!st.ref)return;var x=String(v.text||'').replace(/\s+/g,' ').trim().replace(/[.!?,]+$/,'');
+  if(st.ref==='text'){x=x.replace(/,?\s+so\s.*$/i,'');if(!/^I\b/.test(x))x=/^i\b/.test(x)?'I'+x.slice(1):x.charAt(0).toLowerCase()+x.slice(1)}
+  if(st.ref==='job'){x=x.replace(/^(i\s+(want|would like|wish|hope|am going|will)\b.*?\b(be|become)|i'd like to be|i'll be|my dream( job)? is( to be)?)\s+/i,'').replace(/\s+(in the future|when i grow up|someday).*$/i,'').replace(/\s+because\b.*$/i,'');if(/^(i|i'm|my)\b/i.test(x)||x.split(' ').length>5)x=''}
+  v.ref=x;
+}
 function ctext(st){return fillRef(st.text)}
 function viewCopyStep(st){
   var i=S.i,v=val(i);
@@ -384,7 +399,9 @@ function cleanBlank(st,x){
   if(/\bthe $/.test(String(st.frame[0]||'')))y=y.replace(/^(the|an?)\s+/i,'');   // 앞에 the가 이미 있어요
   var tl=String(st.frame[st.frame.length-1]||'').replace(/[.!?]/g,'').trim();
   if(nBlanks(st.frame)===1&&tl&&y.toLowerCase().slice(-tl.length-1)===' '+tl.toLowerCase())y=y.slice(0,-tl.length-1).trim();   // 뒤에 이미 있는 말을 또 썼을 때
-  if(/^I /.test(String(st.frame[0]||'')))y=y.replace(/^I\s+/i,'');return y}
+  if(/Jacket $/.test(String(st.frame[0]||'')))y=y.replace(/^jacket\s+/i,'').toUpperCase();
+  if(/^ p\.m\./.test(String(st.frame[2]||'')))y=y.replace(/\s*p\.?m\.?$/i,'');
+  if(/^I |\bI $/.test(String(st.frame[0]||'')))y=y.replace(/^I\s+/i,'');return y}
 // 글쓰기 칸에서 엔터: 빈칸이 남았으면 그 칸으로, 다 썼으면 '다음으로 / 다 했어요'
 app.addEventListener('keydown',function(e){
   if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.repeat)return;      // 한글 조합 중 엔터는 무시
@@ -402,35 +419,40 @@ var HANGUL=/[\u3131-\u318E\uAC00-\uD7A3]/;
 var MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 var DAYS=[['Monday','월요일'],['Tuesday','화요일'],['Wednesday','수요일'],['Thursday','목요일'],['Friday','금요일'],['Saturday','토요일'],['Sunday','일요일']];
 function askEnglish(st,pi,v){
-  var x=pi.value,isDate=/^Date/.test(String(st.frame[0]||'')),day=/요일/.test(x),mon=/\d\s*월|[일이삼사오유육칠팔구시십]\s*월/.test(x),h='<span class="no"><b>영어로 써 볼까요? 😊</b></span>';
-  function chip(en,ko,k){return '<button class="chip" data-'+k+'="'+en+'"><b>'+en+'</b><span>'+ko+'</span></button>'}
+  var x=pi.value,isDate=/^(Date|I had a bad day)/.test(String(st.frame[0]||'')),day=/요일/.test(x),mon=/\d\s*월|[일이삼사오유육칠팔구시십]\s*월/.test(x),h='<span class="no"><b>영어로 써 볼까요? 😊</b></span>';
+  function chip(en,ko){return '<div class="chip"><b>'+en+'</b><span>'+ko+'</span></div>'}
   if(isDate){
-    if(!day&&!mon)day=mon=true;            // 무엇을 썼는지 모르면 둘 다
-    h+='<div class="muted" style="margin-top:4px">맞는 단어를 눌러서 넣어 봐요.'+(mon?' 달 이름 뒤에는 날짜를 써요. (예: May 5th)':'')+' 첫 글자는 항상 <b>대문자</b>예요.</div>';
+    if(/^Date/.test(st.frame[0])&&((!day&&!mon)||/day,/.test(st.ex)))day=mon=true;            // 요일도 쓰는 칸이거나, 무엇을 썼는지 모르면 둘 다
+    if(day||mon)h+='<div class="muted" style="margin-top:4px">맞는 단어를 찾아서 직접 써 봐요.'+(mon?' 달 이름 뒤에는 날짜를 써요. (예: May 5th)':'')+' 첫 글자는 항상 <b>대문자</b>예요.</div>';
     if(mon)h+='<div class="muted" style="margin-top:8px"><b>월 (달 이름) 12개</b></div><div class="chips">'+MONTHS.map(function(m,k){return chip(m,(k+1)+'월','mo')}).join('')+'</div>';
     if(day)h+='<div class="muted" style="margin-top:8px"><b>요일 7개</b></div><div class="chips">'+DAYS.map(function(d){return chip(d[0],d[1],'dy')}).join('')+'</div>';
   }else if(st.ph)h+=' <span class="muted">'+esc(/^예/.test(st.ph)?st.ph:st.ph.replace(/^.*?\((예:[^)]*)\).*$/,'$1').replace(/^(?!예).*$/,''))+'</span>';
   var sm=document.getElementById('sm');sm.innerHTML=h;
-  [].forEach.call(sm.querySelectorAll('.chip'),function(b){b.onclick=function(){
-    var c=HANGUL.test(pi.value)?'':pi.value,mo=(c.match(new RegExp('\\b('+MONTHS.join('|')+')\\b','i'))||[''])[0],
-        dy=(c.match(new RegExp('\\b('+DAYS.map(function(d){return d[0]}).join('|')+')\\b','i'))||[''])[0],dd=(c.match(/\d+(st|nd|rd|th)?/i)||[''])[0];
-    if(b.dataset.mo)mo=b.dataset.mo;else dy=b.dataset.dy;
-    pi.value=dy+(dy&&mo?', ':'')+(mo?mo+' '+dd:'');v.b=[pi.value];pi.focus();pi.setSelectionRange(pi.value.length,pi.value.length);
-  }});
-  pi.focus();
+  pi.focus();pi.select();      // 바로 영어로 다시 쓸 수 있게
+}
+// Unit 7 재킷 그림 (직접 그린 단순한 그림)
+function jackets(){
+  function one(L,price,fill,line,x){return '<div style="flex:1;text-align:center;border:1px solid #d3dfe2;border-radius:12px;padding:6px 4px;background:#fff"><b>Jacket '+L+'</b><svg viewBox="0 0 100 92" style="display:block;width:100%;max-width:120px;margin:2px auto" role="img" aria-label="Jacket '+L+'"><path d="M36 10 L18 20 L6 70 L20 74 L27 44 L27 86 L73 86 L73 44 L80 74 L94 70 L82 20 L64 10 L50 20 Z" fill="'+fill+'" stroke="'+line+'" stroke-width="2.5" stroke-linejoin="round"/>'+x+'</svg><b>$'+price+'</b></div>'}
+  return '<div style="display:flex;gap:8px;margin:8px 0">'+
+   one('A','65.00','#1d1f24','#000','<path d="M50 20 L58 86 M36 10 L44 32 L50 20 L60 34 L64 10 M33 62 L43 58 M66 58 L70 62" stroke="#9aa0a8" stroke-width="2" fill="none"/>')+
+   one('B','55.00','#f3efe6','#a79f8c','<path d="M36 10 L50 52 L64 10 M50 52 L50 86 M32 64 L42 64 M58 64 L68 64" stroke="#a79f8c" stroke-width="2" fill="none"/><circle cx="54" cy="60" r="2" fill="#a79f8c"/>')+
+   one('C','60.00','#8fb3d6','#4a6f95','<path d="M36 10 L42 22 L50 20 L58 22 L64 10 M50 20 L50 86 M27 40 L73 40 M27 79 L73 79" stroke="#4a6f95" stroke-width="2" fill="none"/><rect x="32" y="44" width="12" height="13" fill="none" stroke="#4a6f95" stroke-width="2"/><rect x="56" y="44" width="12" height="13" fill="none" stroke="#4a6f95" stroke-width="2"/><g fill="#f4e2b0"><circle cx="53" cy="32" r="1.8"/><circle cx="53" cy="50" r="1.8"/><circle cx="53" cy="68" r="1.8"/></g>')+'</div>';
 }
 function viewSlot(st){
   var i=S.i,v=val(i);
   st=Object.assign({},st,{frame:st.frame.map(function(x){return typeof x==='number'?x:fillRef(x)})});if(st.lead)st.lead=fillRef(st.lead);
+  if(st.pick){                      // 둘 중 하나 고르기 (it / they)
+    app.innerHTML=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span><div class="muted" style="margin:2px 0 8px">내 간식: <b>'+esc(((S.v[1]||{}).b||[])[0]||'')+'</b></div>'+st.pick.map(function(o,k){return '<button class="opt" data-p="'+k+'"><b>'+esc(o[0])+'</b><span class="muted">'+esc(o[1])+'</span></button>'}).join('')+'</div>';
+    [].forEach.call(app.querySelectorAll('[data-p]'),function(b){b.onclick=function(){v.b=[st.pick[+b.dataset.p][0]];v.free=true;save();next()}});return;
+  }
   if(st.plain){                     // 이름처럼 AI 도움 없이 직접 쓰는 칸
-    app.innerHTML=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span>'+(st.ex?'<div class="muted" style="margin:2px 0 8px">ex. '+esc(st.ex)+'</div>':'')+(st.hint?'<div class="muted" style="margin:0 0 8px">'+esc(st.hint)+'</div>':'')+(st.chips?'<div class="chips">'+st.chips.map(function(c,k){return '<button class="chip" data-c="'+k+'"><b>'+esc(c[0])+'</b><span>'+esc(c[1])+'</span></button>'}).join('')+'</div>':'')+blanksHTML(st.frame,v.b,st.ph)+
+    app.innerHTML=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span>'+(st.pic==='jackets'?jackets():'')+(st.ex?'<div class="muted" style="margin:2px 0 8px">ex. '+esc(st.ex)+'</div>':'')+(st.hint?'<div class="muted" style="margin:0 0 8px">'+esc(st.hint)+'</div>':'')+(st.chips?'<div class="chips">'+st.chips.map(function(c,k){return '<div class="chip"><b>'+esc(c[0])+'</b><span>'+esc(c[1])+'</span></div>'}).join('')+'</div>':'')+blanksHTML(st.frame,v.b,st.ph)+
       '<div id="sm" style="min-height:26px;margin-top:8px"></div><div class="row"><button class="on" id="sg">다음으로</button></div></div>';
     var pi=document.getElementById('b0');pi.oninput=function(){v.b=[pi.value]};
-    [].forEach.call(app.querySelectorAll('[data-c]'),function(b){b.onclick=function(){pi.value=st.chips[+b.dataset.c][0];v.b=[pi.value]}});
     document.getElementById('sg').onclick=function(){
       var x=cleanBlank(st,pi.value);if(!x)return document.getElementById('sm').innerHTML='<span class="no">칸을 채워 줘요. 😊</span>';
       if(HANGUL.test(x))return askEnglish(st,pi,v);
-      v.b=[x];v.text=frameFill(st.frame,[x]);v.free=true;save();next();
+      v.b=[x];v.text=frameFill(st.frame,[x]).replace(/\bone stars\b/i,'one star');v.free=true;save();next();
     };
     pi.focus();return;
   }
@@ -450,9 +472,14 @@ function viewSlot(st){
         var two=function(x){return x.toLowerCase().replace(/[^a-z' ]/g,'').trim().split(/\s+/).slice(0,2).join(' ')};   // 문장 첫 두 단어
         var cl=/^(i|i'm|it|it's|there|they|we|he|she|you|because)\b/i.test(v.en);
         if(st.lead&&cl){                     // 이유만 문장으로 썼으면(it has many books) 앞부분을 붙여 줘요
-          var lw=st.lead.split(' ').slice(0,3).join(' ').toLowerCase();
-          if(v.en.toLowerCase().indexOf(lw)!==0){var en2=v.en.replace(/^because\s+/i,'').replace(/[.!?]+$/,'');if(!/^I\b/.test(en2))en2=en2.charAt(0).toLowerCase()+en2.slice(1);v.text=st.lead+en2+'.'}
-        }else if(nBlanks(st.frame)===1&&pre&&two(v.en)!==two(pre)&&!/^(i|i'm|i'll|you|but|it|it's|he|she|we|they|there|do|don't)\b/i.test(v.en))v.text=frameFill(st.frame,[cleanBlank(st,v.en)]);   // 빈칸에 들어갈 말만 썼으면 문장으로 완성해 줘요
+          var nz=function(x){return x.toLowerCase().replace(/[^a-z' ]/g,'').trim()},lw=nz(st.lead.split(' ').slice(0,3).join(' '));
+          if(nz(v.en).indexOf(lw)!==0){var en2=v.en.replace(/^because\s+/i,'').replace(/[.!?]+$/,'');if(!/^I\b/.test(en2))en2=en2.charAt(0).toLowerCase()+en2.slice(1);v.text=st.lead+en2+'.'}
+        }else if(nBlanks(st.frame)===1&&pre&&two(v.en)!==two(pre)&&!(st.ref&&/^(my|the|our)\b/i.test(v.en))&&!/^(i|i'm|i'll|you|but|it|it's|he|she|we|they|there|do|don't)\b/i.test(v.en))v.text=frameFill(st.frame,[cleanBlank(st,v.en)]);
+        else if(nBlanks(st.frame)===2&&!cl&&two(v.en)!==two(pre)){      // 두 칸에 들어갈 말만 썼을 때 (creamy and sweet)
+          var mid=String(st.frame[2]||''),at=v.en.indexOf(mid);
+          if(mid.trim()&&at>0)v.text=frameFill(st.frame,[cleanBlank(st,v.en.slice(0,at)),cleanBlank(st,v.en.slice(at+mid.length))]);
+        }
+        setRef(st,v);   // 빈칸에 들어갈 말만 썼으면 문장으로 완성해 줘요
         save();
         sg.disabled=true;sg.textContent='좋아요!';sm.innerHTML='<b class="okc">내가 쓴 문장 그대로 갈게요! 😊</b>';
         return setTimeout(next,900);
@@ -471,10 +498,10 @@ function viewSlot(st){
   if(!v.tips)return go(i,0);
   var h=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span>';
   if(v.own)h+='<div class="mine" style="padding:8px 10px;border-radius:10px;background:var(--soft);margin:4px 0 8px">'+esc(v.own)+'</div>';
-  h+='<p style="margin:6px 0 2px"><b>이런 표현이 도움이 될 거예요.</b></p><div class="muted">눌러서 빈칸에 넣거나, 내가 아는 표현을 직접 써도 좋아요. 😊</div><div class="chips">';
-  v.tips.forEach(function(o,k){h+='<button class="chip" data-k="'+k+'"><b>'+esc(o.phrase)+'</b>'+(o.ko?'<span>'+esc(o.ko)+'</span>':'')+'</button>'});
+  h+='<p style="margin:6px 0 2px"><b>이런 표현이 도움이 될 거예요.</b></p><div class="muted">보고 직접 써 봐요. 내가 아는 다른 표현을 써도 좋아요. 😊</div><div class="chips">';
+  v.tips.forEach(function(o,k){h+='<div class="chip"><b>'+esc(o.phrase)+'</b>'+(o.ko?'<span>'+esc(o.ko)+'</span>':'')+'</div>'});
   h+='</div>';
-  if(st.people){h+='<div class="muted" style="margin-top:6px">누구와 함께하나요?</div><div class="chips">';PEOPLE.forEach(function(o,k){h+='<button class="chip" data-w="'+k+'"><b>'+esc(o.phrase)+'</b><span>'+esc(o.ko)+'</span></button>'});h+='</div>'}
+  if(st.people){h+='<div class="muted" style="margin-top:6px">누구와 함께하나요?</div><div class="chips">';PEOPLE.forEach(function(o,k){h+='<div class="chip"><b>'+esc(o.phrase)+'</b><span>'+esc(o.ko)+'</span></div>'});h+='</div>'}
   h+=(st.people||v.tips.some(function(o){return /one's/.test(o.phrase)})?'<div class="red">one\'s는 \'~의\'라는 뜻이에요. 의미에 맞게 my, your, his, her 등으로 바꾸세요.</div>':'');
   h+='<p style="margin:10px 0 4px"><b>내 문장을 완성해 봐요.</b></p>'+blanksHTML(st.frame,v.b);
   if(v.cheer)h+='<div class="muted" style="margin-top:8px">'+esc(v.cheer)+'</div>';
@@ -482,16 +509,13 @@ function viewSlot(st){
   app.innerHTML=h;
   var ins=[];for(var k=0;k<nBlanks(st.frame);k++)ins.push(document.getElementById('b'+k));
   ins.forEach(function(el,k){el.oninput=function(){v.b=v.b||[];v.b[k]=el.value}});
-  [].forEach.call(app.querySelectorAll('.chip'),function(b){b.onclick=function(){
-    var who=b.dataset.w!==undefined,p=(who?PEOPLE[+b.dataset.w]:v.tips[+b.dataset.k]).phrase,tg=st.people?ins[who?1:0]:ins.filter(function(el){return !el.value.trim()})[0]||ins[ins.length-1],k=ins.indexOf(tg);
-    tg.value=p;v.b=v.b||[];v.b[k]=p;var nx=ins[k+1];if(nx&&!nx.value.trim())nx.focus();
-  }});
+  ins[0].focus();
   document.getElementById('sbk').onclick=function(){go(i,0)};
   document.getElementById('sgo').onclick=function(){
     var vals=ins.map(function(el){return cleanBlank(st,el.value)});
     if(vals.some(function(x){return !x}))return document.getElementById('sm2').innerHTML='<span class="no">빈칸을 모두 채워 줘요. 😊</span>';
     if(vals.some(function(x){return /\bone['’]s\b/i.test(x)}))return document.getElementById('sm2').innerHTML='<span class="no">one\'s를 my, your, his, her 등으로 바꿔 줘요. 😊</span>';
-    v.text=frameFill(st.frame,vals);v.free=true;save();next();      // 내가 만든 문장은 다시 따라 쓰지 않아요
+    v.text=frameFill(st.frame,vals);v.free=true;setRef(st,v);save();next();      // 내가 만든 문장은 다시 따라 쓰지 않아요
   };
 }
 
@@ -500,7 +524,7 @@ function parts(){
   return U.steps.map(function(st,i){
     var v=S.v[i]||{};
     if(st.part)return '';                                     // 다음 문장에 합쳐지는 칸
-    if(/\{\d+\}/.test(st.text||''))return ctext(st);
+    if(/\{\d+/.test(st.text||''))return ctext(st);
     if(st.t==='slot')return v.free?(v.text||''):(v.typed||v.text||'');
     if(st.alts)return v.typed||v.text||st.text;           // 바꿔 쓰기 표현을 골랐으면 그걸 따라 친 글
     return v.typed0||st.text;                                   // 처음 문장을 따라 친 글 (틀린 글자도 그대로)
@@ -550,34 +574,39 @@ function guide1(g){
 }
 
 // ---- 제목 + 한 문단 글(Unit 4, 6)과 초대장(Unit 5) 종이 안내 ----
-var ONEP={4:['I like reading at the','libra','ry','every day.'],5:['We will dance at my','birth','day','party.'],6:['I like learning about','sci','ence','at school.']};
+var ONEP={4:['I like reading at the','libra','ry','every day.'],5:['We will dance at my','birth','day','party.'],6:['I like learning about','sci','ence','at school.'],
+  7:['I like my new school','jac','ket','very much.'],8:['I ate some sweet','choco','late','today.'],9:['I finished all my','home','work','today.'],10:['I like to watch every','ani','mal','in the zoo.'],11:['I was very sad','yester','day','at school.'],12:['I want to become a','photo','grapher','someday.']};
+var INFO={5:[1,2,3],8:[1,2],9:[1]};          // 본문 앞에 한 줄씩 따로 쓰는 칸
+var INFOTX={5:['장소, 날짜, 시간 쓰기','<b>Place, Date, Time</b>은 <b>한 줄에 하나씩</b> 왼쪽에 써요.'],8:['간식 이름과 별점 쓰기','<b>Snack Name, Star Rating</b>은 <b>한 줄에 하나씩</b> 왼쪽에 써요. 별점은 별 그림(★)으로 그려도 좋아요.'],9:['날짜 쓰기','제목 아래 <b>왼쪽</b>에 <b>Date</b>를 써요. 요일 뒤에는 <b>쉼표(,)</b>를 써요.']};
+var DRAWTX={4:'내가 좋아하는 장소를 <b>그림</b>으로도 그려 봐요.',8:'내가 먹은 간식을 <b>그림</b>으로도 그려 봐요.',9:'학교 끝나고 한 일을 <b>그림</b>으로도 그려 봐요.',10:'내가 좋아하는 동물을 <b>그림</b>으로도 그려 봐요.',11:'그날의 일을 <b>그림</b>으로도 그려 봐요.',12:'미래의 내 <b>명함</b>도 꾸며 봐요. (진짜 전화번호와 이메일은 쓰지 않아요)'};
+function bodyOf(p){var a=INFO[U.n]||[];return p.filter(function(x,k){return k>0&&a.indexOf(k)<0&&x})}
 function guideOne(g){
-  var inv=U.n===5,p=parts(),T=p[0],info=inv?p.slice(1,4):[],B=p.slice(inv?4:1).filter(Boolean),w=ONEP[U.n],h,pic,n=g;
+  var inv=U.n===5,p=parts(),T=p[0],info=(INFO[U.n]||[]).map(function(k){return p[k]}),B=bodyOf(p),w=ONEP[U.n],h,pic,n=g;
   function pg(body){return '<div class="paper auto" data-x="1"><div class="ln"></div><div class="mg"></div>'+'<div class="tt2">'+(inv?'<span class="cap">Y</span>ou are invited to my':capTitle(T))+'</div><div class="bd2">'+(inv?'<div style="text-align:center">'+capTitle('Birthday Party')+'</div>':'')+body+'</div></div>'}
   function lines(a,c){return a.map(function(x){return '<div'+(c?' style="color:#d4372c"':'')+'>'+esc(x)+'</div>'}).join('')}
   var L=lines(info),one='<div style="text-indent:64px">'+B.map(esc).join(' ')+'</div>',k=0;
   function st(t){return (g+1)+'단계 · '+t}
   function mk(a,b,jj){return '<div style="max-width:340px;margin:0 auto">'+paper(6,'<div class="tt" style="top:0">'+capTitle(inv?'Birthday Party':T)+'</div>'+xrows([2,4,6])+'<div class="re" style="left:auto;right:11px"><i style="left:auto;right:4px">줄 끝</i></div><div class="bd" style="top:68px"><div'+(jj?' style="text-align:justify;text-align-last:justify"':'')+'>'+a+'</div><div>'+b+'</div></div>')+'</div>'}
-  if(inv&&g>=2)n=g===2?'info':g-1;
+  if(info.length&&g>=2)n=g===2?'info':g-1;
   if(n===0){
     h=inv?'초대장 제목은 <b>두 줄</b>로, 종이 <b>가운데</b>에 써요. 첫 줄은 <b>You are invited to my</b>, 그다음 줄은 <b>Birthday Party</b>예요. (빨간 글자가 대문자예요)':'제목은 종이 <b>맨 윗줄</b>, <b>가운데</b>에 써요. <b>단어마다 첫 글자를 대문자</b>로 써요. (빨간 글자가 대문자예요)';
     return {t:st('제목 쓰기'),d:h,pic:inv?pg(''):paper(6,'<div class="tt" style="top:0">'+capTitle(T)+'</div>')};
   }
   if(n===1)return {t:st('한 줄 건너 쓰기'),d:'글은 <b>한 줄 건너서</b> 써요. 빨간 칸(✕)은 비워 두고, 글은 <b>홀수 줄</b>에만 써요. (더블 스페이스)',
     pic:inv?pg('<div>&nbsp;</div>'):paper(8,'<div class="tt" style="top:0">'+capTitle(T)+'</div>'+xrows([2,4,6,8]))};
-  if(n==='info')return {t:st('장소, 날짜, 시간 쓰기'),d:'<b>Place, Date, Time</b>은 <b>한 줄에 하나씩</b> 왼쪽에 써요. 뒤에 <b>콜론(:)</b>을 꼭 찍어요. 여기만 줄을 바꿔서 써요.',pic:pg(lines(info,1))};
+  if(n==='info')return {t:st(INFOTX[U.n][0]),d:INFOTX[U.n][1]+' '+(U.n===9?'Date':'')+' 뒤에 <b>콜론(:)</b>을 꼭 찍어요.'+(info.length>1?' 여기만 줄을 바꿔서 써요.':''),pic:pg(lines(info,1))};
   if(n===2)return {t:st(inv?'본문은 들여쓰기':'첫 문장은 들여쓰기'),d:'새 문단이 시작되니까 왼쪽에서 <b>2~3cm</b> 안으로 들어가서 써요. 빨간 표시만큼 비우고 시작해요.',pic:pg(L+'<div>'+INDM+esc(B[0]||'')+'</div>')};
   if(n===3)return {t:st('줄 바꾸지 말고 이어서 쓰기'),d:'들여쓰기는 <b>첫 문장에만</b> 해요. 문장이 끝나도 <b>줄을 바꾸지 말고</b> 이어서 쓰고, 줄 끝에 닿으면 그때 다음 줄로 내려가요.',pic:'<div class="fl"><b class="okc">✔ 이렇게 써요</b></div>'+pg(L+one)};
   if(n===4)return {t:st('이렇게 쓰면 안 돼요'),d:'문장이 끝났다고 <b>줄을 바꾸면 안 돼요</b>. 한 문단은 줄 바꿈 없이 이어서 써요.',pic:'<div class="fl"><b class="noc">✘ 문장마다 줄을 바꾸면 안 돼요</b></div>'+pg(L+B.map(function(x,q){return '<div>'+(q===0?IND:'')+esc(x)+'</div>'}).join(''))};
   if(n===5)return {t:st('단어는 쪼개지 않아요'),d:'줄 끝에 긴 단어가 와서 자리가 모자라면, 단어를 <b>쪼개서 쓰지 말고</b> 그 단어를 <b>통째로 다음 줄</b>에 써요.',
     pic:'<div class="fl"><b class="noc">✘ 단어를 쪼개면 안 돼요</b></div>'+mk(w[0]+' <span class="cap">'+w[1]+'</span>','<span class="cap">'+w[2]+'</span> '+w[3],1)+'<div class="fl"><b class="okc">✔ 단어를 통째로 내려요</b></div>'+mk(w[0],'<span class="cap" style="color:#1b8a4c">'+w[1]+w[2]+'</span> '+w[3],0)};
-  return {t:st('이제 종이에 옮겨 써요'),d:'지금까지 배운 것을 지키면서 아래 '+(inv?'초대장을':'글을')+' 종이에 옮겨 써 봐요. <b>제목 → 한 줄 비우기 → '+(inv?'장소·날짜·시간 → ':'')+'본문(들여쓰기, 이어서)</b>이에요.'+(U.n===4?' 다 쓰면 내가 좋아하는 장소를 <b>그림</b>으로도 그려 봐요.':'')+' 😊',pic:pg(L+one)};
+  return {t:st('이제 종이에 옮겨 써요'),d:'지금까지 배운 것을 지키면서 아래 '+(inv?'초대장을':'글을')+' 종이에 옮겨 써 봐요. <b>제목 → 한 줄 비우기 → '+({5:'장소·날짜·시간 → ',8:'간식 이름·별점 → ',9:'날짜 → '}[U.n]||'')+'본문(들여쓰기, 이어서)</b>이에요.'+(DRAWTX[U.n]?' 다 쓰면 '+DRAWTX[U.n]:'')+' 😊',pic:pg(L+one)};
 }
 function numberedOne(p){
   var inv=U.n===5,n=0,h='<div class="pbox"><div style="text-align:center;font-weight:700">'+(inv?'You are invited to my<br>Birthday Party':capTitle(p[0]))+'</div>';
-  if(inv)h+='<div style="margin-top:8px">'+p.slice(1,4).map(esc).join('<br>')+'</div>';
+  if(INFO[U.n])h+='<div style="margin-top:8px">'+INFO[U.n].map(function(k){return p[k]}).map(esc).join('<br>')+'</div>';
   h+='<div style="margin-top:8px">';
-  p.slice(inv?4:1).filter(Boolean).forEach(function(x){n++;h+='<div style="display:flex;gap:10px;margin:6px 0"><b style="flex:0 0 auto;color:var(--ac)">'+n+'</b><span>'+esc(x)+'</span></div>'});
+  bodyOf(p).forEach(function(x){n++;h+='<div style="display:flex;gap:10px;margin:6px 0"><b style="flex:0 0 auto;color:var(--ac)">'+n+'</b><span>'+esc(x)+'</span></div>'});
   return h+'</div></div>';
 }
 // ---- 편지 모양(Unit 2 카드, Unit 3 이메일) 종이 안내 ----
@@ -647,7 +676,8 @@ function viewNumbered(){
   app.innerHTML=head('내가 만든 글')+'<div class="big">내 글이 완성됐어요! 🤗</div><p class="gd">문장마다 번호를 붙여 봤어요. 이제 이 글을 <b>종이에 옮겨 쓰는 방법</b>을 알아봐요. 😊</p>'+h+'<div class="row"><button class="on" id="nb">종이에 쓰는 방법 보기 ›</button></div></div>';
   document.getElementById('nb').onclick=function(){S.g=0;go(U.steps.length,0)};
 }
-var KIND={1:{guide:guide1,numHTML:numbered1},2:{guide:guide2,numHTML:numbered2,fix:{8:{label:'내 영어 이름',ex:''}}},3:{guide:guide2,numHTML:numbered2},4:{guide:guideOne,numHTML:numberedOne},5:{guide:guideOne,numHTML:numberedOne},6:{guide:guideOne,numHTML:numberedOne}};   // fix: 서버 글의 제목·예시를 화면에서 고쳐 쓰기 (단계 번호는 0부터)
+var KIND={1:{guide:guide1,numHTML:numbered1},2:{guide:guide2,numHTML:numbered2,fix:{8:{label:'내 영어 이름',ex:''}}},3:{guide:guide2,numHTML:numbered2},4:{guide:guideOne,numHTML:numberedOne},5:{guide:guideOne,numHTML:numberedOne},6:{guide:guideOne,numHTML:numberedOne}};
+[7,8,9,10,11,12].forEach(function(n){KIND[n]={guide:guideOne,numHTML:numberedOne}});   // fix: 서버 글의 제목·예시를 화면에서 고쳐 쓰기 (단계 번호는 0부터)
 // 유닛별 종이 안내 화면
 function viewFinal(){
   releaseMic();
