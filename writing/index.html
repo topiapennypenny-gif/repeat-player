@@ -27,6 +27,8 @@ textarea{resize:vertical;line-height:1.7}
 .opt.sel{outline:3px solid var(--ac);outline-offset:1px;background:var(--soft)}
 .opt b{display:block;font-size:1.08rem}
 .opt span{color:var(--muted);font-size:.9rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chip{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:9px 13px;border:1px solid #d3dfe2;border-radius:12px;background:#fff;cursor:pointer;font-size:1rem}.chip span{font-size:.82rem;color:var(--mut,#667)}.chip:hover{background:var(--soft)}
+.blk{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.blk input{flex:1;min-width:120px}.blk b{font-size:1.15rem}
 .tw{display:flex;align-items:flex-start;gap:10px}.tw .tgt{flex:1;margin-top:8px}.no{flex:none;margin-top:14px;width:34px;height:34px;border-radius:50%;background:var(--ac);color:#fff !important;font-weight:700;font-size:1.05rem;display:flex;align-items:center;justify-content:center}
 .spk .tgt{font-family:inherit;font-size:1.35rem}
 .spk .tgt .w{border-radius:4px;padding:0 1px}.spk .tgt .w.on{background:#ffe86b;color:#222}.spk .tgt .w.fill{background:#fff3b0}
@@ -395,37 +397,41 @@ function viewSlot(st){
       sg.disabled=true;sg.textContent='표현 찾는 중… (10초쯤)';sm.innerHTML='';
       api('/slot',{token:a.token,kind:st.kind,en:v.en,ko:v.ko,bank:U.bank[st.kind]}).then(function(j){
         if(j.own_ok){                       // 이미 잘 쓴 친구는 표현 고르기를 건너뛰고 바로 다음으로
-          v.text=v.en;v.free=true;v.opts=null;v.sel=null;save();
+          v.text=v.en;v.free=true;v.tips=null;save();
           sg.textContent='통과!';sm.innerHTML='<b class="okc">'+esc(j.own_note||'완벽해요! 그대로 갈게요.')+'</b> <span class="muted">'+esc(j.cheer||'')+'</span>';
           return setTimeout(next,1800);
         }
-        v.opts=(j.options||[]).slice(0,2);v.own=j.own_note||'';v.cheer=j.cheer||'';v.sel=null;v.other='';v.local=false;save();go(i,1);
+        var tips=(j.tips||[]).slice(0,4);
+        if(!tips.length&&j.options)tips=j.options.slice(0,3).map(function(o){var m=/^I\s+(.+?)\s+and\s+(.+?)\.?$/i.exec(o.en||'');return m?[m[1],m[2]]:[]}).reduce(function(x,y){return x.concat(y)},[]).filter(function(x,k,arr){return arr.indexOf(x)===k}).slice(0,4).map(function(p){return{phrase:p,ko:''}});   // 옛 서버 대비
+        var pm=/^I\s+(.+?)\s+and\s+(.+?)\.?$/i.exec(v.en||'');
+        v.tips=tips;v.own=j.own_note||'';v.cheer=j.cheer||'';v.b1=pm?pm[1]:'';v.b2=pm?pm[2]:'';save();go(i,1);
       }).catch(function(e){if(authFail(e))return;sg.disabled=false;sg.textContent='다 했어요';sm.innerHTML='<span class="no">'+esc(e.message||'다시 눌러 주세요.')+'</span>'});
     };
     return;
   }
   if(S.p===1){
+    if(!v.tips)return go(i,0);
     var h=head(label(i))+'<span class="tag">'+esc(st.label)+'</span>';
     if(v.own)h+='<div class="mine" style="padding:8px 10px;border-radius:10px;background:var(--soft);margin:4px 0 8px">'+esc(v.own)+'</div>';
-    h+='<p style="margin:6px 0"><b>'+(v.local?'책에 나온 표현으로 만든 문장이에요.':'이런 표현이 있어요.')+' 하나 골라 봐요.</b></p>';
-    v.opts.forEach(function(o,k){h+='<button class="opt'+(v.sel===k?' sel':'')+'" data-k="'+k+'"><b>'+esc(o.en)+'</b><span>'+esc(o.note)+'</span></button>'});
-    if(v.local)h+='<button class="opt'+(v.sel==='o'?' sel':'')+'" data-k="o"><b>기타 · 내가 생각한 다른 표현</b><span>목록에 없는 나만의 표현도 좋아요!</span></button>';   // 이미 먼저 써 보고 온 학생에게는 필요 없어요
-    if(v.sel==='o'&&v.local)h+='<input id="so" maxlength="150" placeholder="I ... and ... ." autocomplete="off" autocapitalize="off" value="'+esc(v.other||'')+'" style="margin-top:6px">';
+    h+='<p style="margin:6px 0 2px"><b>이런 표현이 도움이 될 거예요.</b></p><div class="muted">눌러서 빈칸에 넣거나, 내가 아는 표현을 직접 써도 좋아요. 😊</div><div class="chips">';
+    v.tips.forEach(function(o,k){h+='<button class="chip" data-k="'+k+'"><b>'+esc(o.phrase)+'</b>'+(o.ko?'<span>'+esc(o.ko)+'</span>':'')+'</button>'});
+    h+='</div><p style="margin:10px 0 4px"><b>내 문장을 완성해 봐요.</b></p>'+
+       '<div class="blk"><b>I</b><input id="b1" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="'+esc(v.b1||'')+'"><b>and</b><input id="b2" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="'+esc(v.b2||'')+'"><b>.</b></div>';
     if(v.cheer)h+='<div class="muted" style="margin-top:8px">'+esc(v.cheer)+'</div>';
-    h+='<div id="sm2" style="min-height:22px"></div><div class="row"><button class="on" id="sgo"'+(v.sel==null?' disabled':'')+'>다음으로</button><button id="sbk">다시 써 볼래요</button></div></div>';
+    h+='<div id="sm2" style="min-height:22px"></div><div class="row"><button class="on" id="sgo">다음으로</button><button id="sbk">다시 써 볼래요</button></div></div>';
     app.innerHTML=h;
-    [].forEach.call(app.querySelectorAll('.opt'),function(b){b.onclick=function(){v.sel=b.dataset.k==='o'?'o':+b.dataset.k;save();viewSlot(st)}});
-    var so=document.getElementById('so');if(so){so.oninput=function(){v.other=so.value};so.focus()}
+    var b1=document.getElementById('b1'),b2=document.getElementById('b2');
+    b1.oninput=function(){v.b1=b1.value};b2.oninput=function(){v.b2=b2.value};
+    [].forEach.call(app.querySelectorAll('.chip'),function(b){b.onclick=function(){
+      var p=v.tips[+b.dataset.k].phrase;
+      if(!b1.value.trim()){b1.value=p;v.b1=p;b2.focus()}else if(!b2.value.trim()){b2.value=p;v.b2=p}else{b2.value=p;v.b2=p}
+    }});
     document.getElementById('sbk').onclick=function(){go(i,0)};
     document.getElementById('sgo').onclick=function(){
-      if(v.sel==='o'){
-        var t=(v.other||'').trim();if(!t)return document.getElementById('sm2').innerHTML='<span class="no">내 표현을 써 주세요.</span>';
-        v.text=t;v.free=true;save();return next();           // 내가 쓴 문장은 다시 따라 쓰지 않아요 (마지막 확인에서 같이 봐요)
-      }
-      v.text=v.opts[v.sel].en;
-      var nz=function(x){return String(x||'').replace(/\s+/g,' ').trim()};
-      if(nz(v.text)===nz(v.en)){v.free=true;save();return next()}      // 내가 쓴 문장 그대로를 골랐으면 다시 따라 쓰지 않고 넘어가요
-      v.free=false;go(i,2);
+      var cl=function(x){return String(x||'').replace(/\s+/g,' ').replace(/^I\s+/i,'').replace(/[.!?]+$/,'').trim()};
+      var x=cl(b1.value),y=cl(b2.value);
+      if(!x||!y)return document.getElementById('sm2').innerHTML='<span class="no">두 빈칸을 모두 채워 줘요. 😊</span>';
+      v.text='I '+x+' and '+y+'.';v.free=true;save();next();      // 내가 만든 문장은 다시 따라 쓰지 않아요
     };
     return;
   }
