@@ -35,6 +35,7 @@ textarea{resize:vertical;line-height:1.7}
 .micbox{margin:6px 0}.micbox canvas{width:100%;height:70px;background:var(--soft);border-radius:12px;margin-top:8px;display:block}
 .spb{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .spb button{font-size:1.05rem}
+.tag.tl{font-size:2.34rem;line-height:1.25;padding:4px 20px 6px;border-radius:26px;margin-bottom:12px}
 .tag{display:inline-block;font-size:.78rem;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--soft);color:var(--ac);margin-bottom:6px}
 .lang{display:flex;gap:8px;align-items:center;margin-top:10px}
 .lang b{flex:0 0 34px;text-align:center;font-size:.95rem;color:var(--ac)}
@@ -104,10 +105,10 @@ var U={
     {t:'copy',text:'I have some good habits.',alts:[
       {en:'There are a few good things I do every day.',note:'습관을 "매일 하는 일"로 풀어서 말해요.'},
       {en:'I have a few habits that are good for me.',note:'"나에게 좋은" 습관이라고 이유를 덧붙여요.'}]},
-    {t:'slot',kind:'good',label:'나의 좋은 습관'},
+    {t:'slot',kind:'good',label:'나의 좋은 습관 2가지'},
     {t:'copy',text:'I do my best to keep my good habits.'},
     {t:'copy',text:'However, I also have some bad habits.'},
-    {t:'slot',kind:'bad',label:'나의 나쁜 습관'},
+    {t:'slot',kind:'bad',label:'나의 나쁜 습관 2가지'},
     {t:'copy',text:'I will try to get rid of my bad habits.',alts:[
       {en:'I am going to work on stopping my bad habits.',note:'"노력해서 고치겠다"는 의지가 더 크게 느껴져요.'},
       {en:'I want to break my bad habits.',note:'짧고 바로 말하는 느낌이에요.'}]}
@@ -384,7 +385,7 @@ function localIdeas(kind){
 function viewSlot(st){
   var i=S.i,v=val(i),bankH='';
   if(S.p===0){
-    app.innerHTML=head(label(i))+'<span class="tag">'+esc(st.label)+'</span><div class="muted" style="margin:2px 0 0">ex. '+(st.kind==='good'?'I wake up early and exercise regularly.':'I bite my nails and go to bed late.')+'</div><p style="margin:4px 0"><b>I ______ and ______.</b></p><div class="muted">내 이야기를 먼저 써 봐요. 영어가 어려우면 아래 한국어 줄에 써도 돼요. 틀려도 괜찮아요! 😊</div>'+
+    app.innerHTML=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span><div class="muted" style="margin:2px 0 0">ex. '+(st.kind==='good'?'I wake up early and exercise regularly.':'I bite my nails and go to bed late.')+'</div><p style="margin:4px 0"><b>I ______ and ______.</b></p><div class="muted">내 이야기를 먼저 써 봐요. 영어가 어려우면 아래 한국어 줄에 써도 돼요. 틀려도 괜찮아요! 😊</div>'+
      '<div class="lang"><b>E</b><input id="se" maxlength="150" placeholder="영어로 쓸 수 있으면 여기에" autocomplete="off" autocapitalize="off" value="'+esc(v.en||'')+'"></div>'+
      '<div class="lang"><b>K</b><input id="sk" maxlength="150" placeholder="한국어로 생각한 내용을 여기에" autocomplete="off" value="'+esc(v.ko||'')+'"></div>'+
      '<div id="sm" style="min-height:26px;margin-top:8px"></div><div class="row"><button class="on" id="sg">다 했어요</button></div></div>';
@@ -416,7 +417,7 @@ function viewSlot(st){
   }
   if(S.p===1){
     if(!v.tips)return go(i,0);
-    var h=head(label(i))+'<span class="tag">'+esc(st.label)+'</span>';
+    var h=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span>';
     if(v.own)h+='<div class="mine" style="padding:8px 10px;border-radius:10px;background:var(--soft);margin:4px 0 8px">'+esc(v.own)+'</div>';
     h+='<p style="margin:6px 0 2px"><b>이런 표현이 도움이 될 거예요.</b></p><div class="muted">눌러서 빈칸에 넣거나, 내가 아는 표현을 직접 써도 좋아요. 😊</div><div class="chips">';
     v.tips.forEach(function(o,k){h+='<button class="chip" data-k="'+k+'"><b>'+esc(o.phrase)+'</b>'+(o.ko?'<span>'+esc(o.ko)+'</span>':'')+'</button>'});
