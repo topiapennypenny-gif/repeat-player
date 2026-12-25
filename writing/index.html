@@ -459,7 +459,7 @@ function viewSlot(st){
     pi.focus();return;
   }
   if(S.p===0){
-    app.innerHTML=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span><div class="muted" style="margin:2px 0 0">ex. '+esc(st.ex)+'</div><p style="margin:4px 0"><b>'+esc(frameText(st.frame))+'</b></p><div class="muted">내 이야기를 먼저 써 봐요. 영어가 어려우면 아래 한국어 줄에 써도 돼요. 틀려도 괜찮아요! 😊</div>'+
+    app.innerHTML=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span><div class="muted" style="margin:2px 0 0">ex. '+esc(st.ex)+'</div><p style="margin:4px 0"><b>'+esc(frameText(st.frame))+'</b></p>'+(st.hint?'<div class="muted">'+esc(st.hint)+'</div>':'')+(st.chips?'<div class="chips">'+st.chips.map(function(c){return '<div class="chip"><b>'+esc(c[0])+'</b><span>'+esc(c[1])+'</span></div>'}).join('')+'</div>':'')+'<div class="muted">내 이야기를 먼저 써 봐요. 영어가 어려우면 아래 한국어 줄에 써도 돼요. 틀려도 괜찮아요! 😊</div>'+
      '<div class="lang"><b>E</b><input id="se" maxlength="150" placeholder="'+(nBlanks(st.frame)===1&&String(st.frame[0]||'').trim()?'영어로 쓸 수 있으면 여기에 (빈칸에 들어갈 말만 써도 돼요)':'영어로 쓸 수 있으면 여기에')+'" autocomplete="off" autocapitalize="off" value="'+esc(v.en||'')+'"></div>'+
      '<div class="lang"><b>K</b><input id="sk" maxlength="150" placeholder="한국어로 생각한 내용을 여기에" autocomplete="off" value="'+esc(v.ko||'')+'"></div>'+
      '<div id="sm" style="min-height:26px;margin-top:8px"></div><div class="row"><button class="on" id="sg">다 했어요</button></div></div>';
@@ -472,7 +472,7 @@ function viewSlot(st){
       if(v.en){                              // 영어로 쓴 친구는 AI 없이 내 문장 그대로 가요 (틀려도 종이에 쓴 뒤 선생님이 고쳐요)
         v.text=v.en;v.free=true;v.tips=null;
         if(st.ref==='blank'){                // 간식 이름처럼 말 한 개만 쓰는 칸
-          v.text=frameFill(st.frame,[cleanBlank(st,v.en.replace(/^snack name:?\s*/i,'').replace(/^(today,?\s+)?i\s+(ate|had)\s+/i,''))]);setRef(st,v);save();
+          v.text=frameFill(st.frame,[cleanBlank(st,v.en.replace(/^(snack name|place)\s*:?\s*|^my favorite subject is\s+/i,'').replace(/^(today,?\s+)?i\s+(ate|had|like|love)\s+/i,'').replace(/^Place/.test(st.frame[0])?/^(at|in)\s+/i:/^$/,''))]);setRef(st,v);save();
           sg.disabled=true;sg.textContent='좋아요!';sm.innerHTML='<b class="okc">내가 쓴 말 그대로 갈게요! 😊</b>';return setTimeout(next,900);
         }
         var pre=String(st.frame[0]||'').trim();
@@ -495,7 +495,7 @@ function viewSlot(st){
       sg.disabled=true;sg.textContent='표현 찾는 중… (10초쯤)';sm.innerHTML='';
       api('/slot',{token:a.token,kind:st.kind,en:v.en,ko:v.ko,bank:U.bank[st.bankKey||st.kind],frame:frameText(st.frame),ptype:st.ptype||'verb',unit:U.n,step:i}).then(function(j){
         var tips=(j.tips||[]).slice(0,4);
-        tips=tips.map(function(o){return{phrase:String(o.phrase||'').replace(/\b(my|your|his|her|our|their)\b/gi,"one's"),ko:o.ko||''}});   // 소유격은 one's 로 보여 줘요
+        tips=tips.map(function(o){return{phrase:String(o.phrase||'').replace(/\b(my|your|his|her|our|their)\b/gi,"one's").replace(/^P\.E$/i,'P.E.'),ko:o.ko||''}});   // 소유격은 one's 로 보여 줘요
         if(!tips.length&&j.options)tips=j.options.slice(0,3).map(function(o){var m=/^I\s+(.+?)\s+and\s+(.+?)\.?$/i.exec(o.en||'');return m?[m[1],m[2]]:[]}).reduce(function(x,y){return x.concat(y)},[]).filter(function(x,k,arr){return arr.indexOf(x)===k}).slice(0,4).map(function(p){return{phrase:p,ko:''}});   // 옛 서버 대비
         v.tips=tips;v.own=j.own_note||'';v.cheer=j.cheer||'';v.b=[];save();go(i,1);
       }).catch(function(e){if(authFail(e))return;sg.disabled=false;sg.textContent='다 했어요';sm.innerHTML='<span class="no">'+esc(e.message||'다시 눌러 주세요.')+'</span>'});
@@ -685,6 +685,7 @@ function viewNumbered(){
   document.getElementById('nb').onclick=function(){S.g=0;go(U.steps.length,0)};
 }
 var KIND={1:{guide:guide1,numHTML:numbered1},2:{guide:guide2,numHTML:numbered2,fix:{8:{label:'내 영어 이름',ex:''}}},3:{guide:guide2,numHTML:numbered2},4:{guide:guideOne,numHTML:numberedOne},5:{guide:guideOne,numHTML:numberedOne},6:{guide:guideOne,numHTML:numberedOne}};
+KIND[5].fix={1:{need:'kind',plain:false,nonum:true,ref:'blank'}};KIND[6].fix={2:{need:'kind',plain:false,ref:'blank'}};   // 장소·과목: 한국어 줄도 열기 (새 워커일 때만)
 [7,8,9,10,11,12].forEach(function(n){KIND[n]={guide:guideOne,numHTML:numberedOne}});   // fix: 서버 글의 제목·예시를 화면에서 고쳐 쓰기 (단계 번호는 0부터)
 // 유닛별 종이 안내 화면
 function viewFinal(){
@@ -749,7 +750,7 @@ function start(){
     app.innerHTML='<div class="card"><p class="muted">글을 불러오고 있어요… 😊</p></div>';
     api('/units',{token:AU.token}).then(function(j){
       var us=j.units||{},out={};
-      Object.keys(us).forEach(function(k){if(KIND[k]){us[k].guide=KIND[k].guide;us[k].numHTML=KIND[k].numHTML;var fx=KIND[k].fix||{};Object.keys(fx).forEach(function(n){var st=us[k].steps[n];if(st)Object.keys(fx[n]).forEach(function(q){st[q]=fx[n][q]})});out[k]=us[k]}});
+      Object.keys(us).forEach(function(k){if(KIND[k]){us[k].guide=KIND[k].guide;us[k].numHTML=KIND[k].numHTML;var fx=KIND[k].fix||{};Object.keys(fx).forEach(function(n){var st=us[k].steps[n];if(st&&(!fx[n].need||st[fx[n].need]))Object.keys(fx[n]).forEach(function(q){st[q]=fx[n][q]})});out[k]=us[k]}});
       if(!Object.keys(out).length)throw new Error('글이 아직 준비되지 않았어요. 선생님께 말해 주세요.');
       UNITS=out;start();
     }).catch(function(e){
