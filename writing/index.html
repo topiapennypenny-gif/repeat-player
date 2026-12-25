@@ -179,7 +179,7 @@ function viewStart(){
   var any=Object.keys(S.v).length>0;
   app.innerHTML='<div class="card"><div class="big">'+esc(U.title)+'</div>'+
    '<p>책 속 글을 <b>듣고 따라 말하면서</b> 내 이야기 글을 완성해 봐요. 😊</p>'+
-   '<ol class="muted" style="padding-left:20px;margin:8px 0"><li>🔊 버튼을 눌러 문장을 듣고, 소리 내어 똑같이 따라 말해요. 천천히 듣고 싶으면 🐢를 눌러요!</li><li>처음 문장 말고 다른 표현도 골라 볼 수 있어요.</li><li>내 습관 칸은 내가 먼저 써 보고, 표현을 받아서 다시 써요.</li><li>마지막에 내 글에서 틀린 곳을 내가 먼저 찾아보고, 그다음 AI 선생님이 확인해 줘요.</li></ol>'+
+   '<ol class="muted" style="padding-left:20px;margin:8px 0"><li>🔊 버튼을 눌러 문장을 듣고, 소리 내어 똑같이 따라 말해요. 천천히 듣고 싶으면 🐢를 눌러요!</li><li>마지막에 내 글에서 틀린 곳을 내가 먼저 찾아보고, 그다음 AI 선생님이 확인해 줘요.</li></ol>'+
    '<div class="row"><button class="on" id="st">'+(any?'이어서 하기':'시작하기')+'</button>'+(any?'<button id="rs">처음부터 다시</button>':'')+'</div></div>';
   document.getElementById('st').onclick=function(){go(any?Math.max(0,S.i):0,S.p)};
   if(any)document.getElementById('rs').onclick=function(){if(confirm('처음부터 다시 할까요? 쓴 내용이 지워져요.')){S=fresh();save();render()}};
