@@ -324,7 +324,7 @@ function home(){
 }
 // 공부 기록: 날짜#묶음 → 1=한글뜻, 2=영영뜻, 4=문장 만들기, 8=내 문장 고치기, 16=받아쓰기
 // 첨삭 저장: ck_fix → {"날짜#묶음":{ts:저장시각, w:{단어:{m:내 문장, f:고친 문장}}}}
-var BUILD='1222a',flash='';
+var BUILD='1225a',flash='';
 function booksView(){
   clearTimeout(timer);list=null;
   var h='<div class="mh"><h2 style="margin:0">📚 책 고르기</h2><button class="pill" data-a="home">← 돌아가기</button></div>';
@@ -527,8 +527,13 @@ function draw4(){
   h+='<div class="big" style="margin:8px 0 2px">'+esc(x.w)+'</div><div class="muted">'+esc(x.ko)+' · '+esc(x.en)+'</div>';
   h+='<p class="muted" style="margin:14px 0 4px">내가 썼다가 고쳐진 문장이에요</p><div class="mine no">'+esc(o.m||'')+'</div>';
   if(done===null)h+='<p class="muted" style="margin:12px 0 6px">어디가 틀렸는지 생각해서 고쳐 써 보세요.</p>'+inputRow('<button data-a="reveal">정답 보기</button>');
-  else if(done)h+='<div class="big ok" style="font-size:1.1rem;margin:12px 0 2px">정답!</div><div class="mine">'+esc(o.f)+'</div><div class="row"><button class="on" data-a="next">다음</button></div>';
-  else h+=wrongRow(o.f);
+  else if(done){
+    var hit=(o.n&&norm(myAns)===norm(o.n))?o.n:o.f,other=hit===o.f?o.n:o.f;
+    h+='<div class="big ok" style="font-size:1.1rem;margin:12px 0 2px">정답!</div><div class="mine">'+esc(hit)+'</div>';
+    if(other&&norm(other)!==norm(hit))h+='<div class="muted" style="margin-top:8px">'+(hit===o.f?'더 자연스럽게: ':'고친 문장: ')+esc(other)+'</div>';
+    h+='<div class="row"><button class="on" data-a="next">다음</button></div>';
+  }
+  else{h+=wrongRow(o.f);if(o.n&&norm(o.n)!==norm(o.f))h+='<div class="muted" style="margin-top:8px">이것도 정답이에요: '+esc(o.n)+'</div>';}
   app.innerHTML=h+'</div>';
   var a=document.getElementById('ans');if(a){a.focus();var v=a.value;a.value='';a.value=v}
 }
@@ -548,8 +553,9 @@ function draw5(){
 function check45(){
   var a=document.getElementById('ans'),x=list[i],o=F(x.w);
   if(!a||!a.value.trim())return;
-  var key=mode===5?model5(x.w):o.f;
-  myAns=a.value.trim();done=norm(myAns)===norm(key);
+  var oks=mode===5?[model5(x.w)]:[o.f,o.n];
+  myAns=a.value.trim();
+  done=oks.some(function(t){return t&&norm(myAns)===norm(t)});
   var k=missed.indexOf(x);
   if(done){score++;if(k>-1)missed.splice(k,1)}else{tries++;if(k<0)missed.push(x)}
   draw();
