@@ -63,6 +63,7 @@ textarea{resize:vertical;line-height:1.7}
 .paper{position:relative;background:#fffdf5;color:#1d2b64;border:1px solid #d8d1b5;border-radius:8px;overflow:hidden;font-family:'Nanum Pen Script','Segoe Print','Bradley Hand','Comic Sans MS',cursive;font-size:1.2rem;box-shadow:0 2px 6px rgba(0,0,0,.08);margin:10px 0}
 .paper .ln{position:absolute;inset:0;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 33px,#b7d2e8 33px,#b7d2e8 34px);pointer-events:none}
 .paper .mg{position:absolute;top:0;bottom:0;left:28px;width:2px;background:#f0a3a3}
+.paper .gl{position:absolute;left:40px;right:12px;line-height:34px}
 .paper .tt{position:absolute;left:40px;right:12px;text-align:center;line-height:34px}
 .paper .bd{position:absolute;left:40px;right:12px;line-height:68px;margin-top:-17px}
 .paper .bd div{line-height:68px}
@@ -89,12 +90,13 @@ textarea{resize:vertical;line-height:1.7}
 <main id="app"></main>
 <script>
 var AI_URL='https://clash-check.topiapennypenny.workers.dev';
-var AUTH_KEY='tvauth',SAVE_KEY='wr_u1';
+var AUTH_KEY='tvauth',SAVE_KEY='wr_u1',UNIT_KEYS=['wr_u1','wr_u2','wr_cur'];
 var app=document.getElementById('app');
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 
 // ---------- 단원 데이터 (Unit 1 · My Habits) ----------
-var U={
+var UNIT1={
+  n:1,key:'wr_u1',menu:'My Habits',guideN:8,
   title:'My Habits',
   bank:{good:['wake up early','exercise regularly','read many books','get enough sleep','keep a diary','eat healthy food'],
         bad:['grind teeth','bite nails','go to bed late','pick my nose','twirl my hair','eat many sweets','be late']},
@@ -106,10 +108,10 @@ var U={
     {t:'copy',text:'I have some good habits.',alts:[
       {en:'There are a few good things I do every day.',note:'습관을 "매일 하는 일"로 풀어서 말해요.'},
       {en:'I have a few habits that are good for me.',note:'"나에게 좋은" 습관이라고 이유를 덧붙여요.'}]},
-    {t:'slot',kind:'good',label:'나의 좋은 습관 2가지'},
+    {t:'slot',kind:'good',label:'나의 좋은 습관 2가지',bankKey:'good',frame:['I ',0,' and ',1,'.'],ptype:'verb',ex:'I wake up early and exercise regularly.'},
     {t:'copy',text:'I do my best to keep my good habits.'},
     {t:'copy',text:'However, I also have some bad habits.'},
-    {t:'slot',kind:'bad',label:'나의 나쁜 습관 2가지'},
+    {t:'slot',kind:'bad',label:'나의 나쁜 습관 2가지',bankKey:'bad',frame:['I ',0,' and ',1,'.'],ptype:'verb',ex:'I bite my nails and go to bed late.'},
     {t:'copy',text:'I will try to get rid of my bad habits.',alts:[
       {en:'I am going to work on stopping my bad habits.',note:'"노력해서 고치겠다"는 의지가 더 크게 느껴져요.'},
       {en:'I want to break my bad habits.',note:'짧고 바로 말하는 느낌이에요.'}]}
@@ -121,9 +123,35 @@ var U={
     {id:'spelling',q:'철자가 이상한 단어는 없나요?',lab:'철자'}]
 };
 
+
+// ---------- 단원 데이터 (Unit 2 · Get-Well Card) ----------
+var UNIT2={
+  n:2,key:'wr_u2',menu:'Get-Well Card',guideN:7,title:'Get-Well Card',
+  bank:{
+    ill:['a stomachache','a fever','a sore throat','a cold','a toothache','an earache','rashes'],
+    adv:['see a doctor','stay in bed','rest in bed','take medicine','apply medicine','drink warm tea','drink enough water'],
+    noadv:['eat too much','eat cold food','play outside','skip meals','speak loudly','stay in a noisy place','take a hot shower']},
+  steps:[
+    {t:'slot',plain:true,label:'카드를 받을 친구 이름',frame:['Dear ',0,','],ex:'Dear Riley,',ph:'친구 이름 (예: Riley)'},
+    {t:'copy',text:"I'm so sorry to hear that you are sick."},
+    {t:'slot',kind:'illness',label:'친구가 아픈 곳',bankKey:'ill',frame:['I heard that you have ',0,'.'],ptype:'noun',ex:'I heard that you have a stomachache.'},
+    {t:'slot',kind:'should',label:'친구에게 하는 조언 ①',bankKey:'adv',frame:['You should ',0,'.'],ptype:'verb',ex:'You should go see a doctor.'},
+    {t:'slot',kind:'shouldnt',label:'친구에게 하는 조언 ②',bankKey:'noadv',frame:["But you shouldn't ",0,'.'],ptype:'verb',ex:"But you shouldn't eat too much."},
+    {t:'copy',text:'I hope you get well soon!'},
+    {t:'copy',text:"I can't wait to see you again in class."},
+    {t:'copy',text:'Take care,',nonum:true},
+    {t:'slot',plain:true,label:'내 이름',frame:['',0],ex:'Sydney',ph:'내 이름 (영어 이름)'}
+  ],
+  checks:[]
+};
+
 // ---------- 상태 ----------
-var S=load();
-function fresh(){return{i:-1,p:0,v:{},text:'',checks:{},res:null,mist:0}}   // i=-1: 시작 화면, i=steps.length: 마무리
+var UNITS={1:UNIT1,2:UNIT2},U=UNIT1,NUM=[],S=fresh();
+function ME(){var a=auGet();return a&&a.name?String(a.name).toLowerCase():''}
+function fresh(){return{i:-1,p:0,v:{},text:'',checks:{},res:null,mist:0,owner:ME()}}
+function setNum(){NUM=[];var n=0;U.steps.forEach(function(st,i){NUM[i]=(st.title||st.nonum||st.plain)?0:++n})}   // 문장 번호 (제목·인사·끝인사·이름은 번호 없음)
+function setUnit(n){U=UNITS[n];SAVE_KEY=U.key;S=load();setNum();try{localStorage.setItem('wr_cur',String(n))}catch(e){}
+  if(S.owner!==ME()){S=fresh();save()}}   // i=-1: 시작 화면, i=steps.length: 마무리
 function load(){try{var o=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(o&&typeof o.i==='number')return o}catch(e){}return fresh()}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 function val(i){return S.v[i]||(S.v[i]={})}
@@ -159,7 +187,7 @@ function who(){
   var e=document.getElementById('who');if(e)e.remove();
   if(!AU)return;
   e=document.createElement('div');e.id='who';e.innerHTML='<span>👤 '+esc(AU.name)+'</span><button id="out">나가기</button>';document.body.appendChild(e);
-  document.getElementById('out').onclick=function(){try{localStorage.removeItem(AUTH_KEY);localStorage.removeItem(SAVE_KEY)}catch(x){}location.reload()};
+  document.getElementById('out').onclick=function(){try{localStorage.removeItem(AUTH_KEY);UNIT_KEYS.forEach(function(k){localStorage.removeItem(k)})}catch(x){}location.reload()};
 }
 function authFail(e){if(e&&e.status===401){try{localStorage.removeItem(AUTH_KEY)}catch(x){}AU=null;who();loginUI('로그인이 풀렸어요. 다시 들어와 주세요.');return true}return false}
 
@@ -179,10 +207,11 @@ function render(){
 }
 function viewStart(){
   var any=Object.keys(S.v).length>0;
-  app.innerHTML='<div class="card"><div class="big">'+esc(U.title)+'</div>'+
+  app.innerHTML='<div class="card"><div class="muted">Unit '+U.n+'</div><div class="big">'+esc(U.title)+'</div>'+
    '<p>책 속 글을 <b>듣고 따라 말하면서</b> 내 이야기 글을 완성해 봐요. 😊</p>'+
    '<ol class="muted" style="padding-left:20px;margin:8px 0"><li>🔊 버튼을 눌러 문장을 듣고, 소리 내어 똑같이 따라 말해요. 천천히 듣고 싶으면 🐢를 눌러요!</li><li>마지막에 내 글에서 틀린 곳을 내가 먼저 찾아보고, 그다음 AI 선생님이 확인해 줘요.</li></ol>'+
-   '<div class="row"><button class="on" id="st">'+(any?'이어서 하기':'시작하기')+'</button>'+(any?'<button id="rs">처음부터 다시</button>':'')+'</div></div>';
+   '<div class="row"><button class="on" id="st">'+(any?'이어서 하기':'시작하기')+'</button>'+(any?'<button id="rs">처음부터 다시</button>':'')+'<button id="ub">‹ 유닛 고르기</button></div></div>';
+  document.getElementById('ub').onclick=viewUnits;
   document.getElementById('st').onclick=function(){go(any?Math.max(0,S.i):0,S.p)};
   if(any)document.getElementById('rs').onclick=function(){if(confirm('처음부터 다시 할까요? 쓴 내용이 지워져요.')){S=fresh();save();render()}};
   if(any&&S.i<0)S.i=0;
@@ -281,7 +310,7 @@ function getMic(ok,fail){
 function releaseMic(){if(MS){try{MS.stream.getTracks().forEach(function(t){t.stop()});MS.ac.close()}catch(e){}MS=null}}
 // ---- 따라 말하기: 문장을 들려주고 → (읽은 시간 + 1초) 동안 따라 말하는 시간 → 목소리가 들렸으면 칭찬하고 자동으로 다음 문장
 function speakUI(target,onDone,btnText){
-  return {html:'<div class="spk"><div class="tw">'+(S.i>=1?'<span class="no">'+S.i+'</span>':'')+'<div class="tgt" id="tgt"></div></div><div class="spb"><button class="on" id="sp1">🔊 듣기</button><button id="sp2">🐢 천천히</button></div>'+
+  return {html:'<div class="spk"><div class="tw">'+(NUM[S.i]?'<span class="no">'+NUM[S.i]+'</span>':'')+'<div class="tgt" id="tgt"></div></div><div class="spb"><button class="on" id="sp1">🔊 듣기</button><button id="sp2">🐢 천천히</button></div>'+
     '<div class="micbox"><canvas id="wv" width="640" height="70"></canvas></div>'+
     '<div id="sps" style="min-height:26px;margin-top:4px"></div><div class="row"><button class="on" id="cnx" disabled>'+(btnText||'말했어요')+' ▶</button>'+(/^penny$/i.test((AU&&AU.name)||'')?'<button id="skp" title="Penny 전용">⏭ 건너뛰기</button>':'')+'</div></div>',
    bind:function(){
@@ -383,11 +412,31 @@ function localIdeas(kind){
   for(var k=0;k+1<b.length&&o.length<2;k+=2)o.push({en:'I '+f(b[k])+' and '+f(b[k+1])+'.',note:'책에 나온 표현으로 만든 문장이에요.'});
   return o;
 }
+function frameText(fr){return fr.map(function(x){return typeof x==='number'?'______':x}).join('')}
+function frameFill(fr,vals){return fr.map(function(x){return typeof x==='number'?vals[x]:x}).join('')}
+function nBlanks(fr){return fr.filter(function(x){return typeof x==='number'}).length}
+function blanksHTML(fr,vals,ph){
+  return '<div class="blk">'+fr.map(function(x){
+    if(typeof x==='number')return '<input id="b'+x+'" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"'+(ph?' placeholder="'+esc(ph)+'"':'')+' value="'+esc((vals||[])[x]||'')+'">';
+    return x.trim()?'<b>'+esc(x.trim())+'</b>':'';
+  }).join('')+'</div>';
+}
+function cleanBlank(st,x){var y=String(x||'').replace(/\s+/g,' ').replace(/[.!?,]+$/,'').trim();if(/^I /.test(String(st.frame[0]||'')))y=y.replace(/^I\s+/i,'');return y}
 function viewSlot(st){
-  var i=S.i,v=val(i),bankH='';
+  var i=S.i,v=val(i);
+  if(st.plain){                     // 이름처럼 AI 도움 없이 직접 쓰는 칸
+    app.innerHTML=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span><div class="muted" style="margin:2px 0 8px">ex. '+esc(st.ex)+'</div>'+blanksHTML(st.frame,v.b,st.ph)+
+      '<div id="sm" style="min-height:26px;margin-top:8px"></div><div class="row"><button class="on" id="sg">다음으로</button></div></div>';
+    var pi=document.getElementById('b0');pi.oninput=function(){v.b=[pi.value]};
+    document.getElementById('sg').onclick=function(){
+      var x=cleanBlank(st,pi.value);if(!x)return document.getElementById('sm').innerHTML='<span class="no">칸을 채워 줘요. 😊</span>';
+      v.b=[x];v.text=frameFill(st.frame,[x]);v.free=true;save();next();
+    };
+    pi.focus();return;
+  }
   if(S.p===0){
-    app.innerHTML=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span><div class="muted" style="margin:2px 0 0">ex. '+(st.kind==='good'?'I wake up early and exercise regularly.':'I bite my nails and go to bed late.')+'</div><p style="margin:4px 0"><b>I ______ and ______.</b></p><div class="muted">내 이야기를 먼저 써 봐요. 영어가 어려우면 아래 한국어 줄에 써도 돼요. 틀려도 괜찮아요! 😊</div>'+
-     '<div class="lang"><b>E</b><input id="se" maxlength="150" placeholder="영어로 쓸 수 있으면 여기에" autocomplete="off" autocapitalize="off" value="'+esc(v.en||'')+'"></div>'+
+    app.innerHTML=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span><div class="muted" style="margin:2px 0 0">ex. '+esc(st.ex)+'</div><p style="margin:4px 0"><b>'+esc(frameText(st.frame))+'</b></p><div class="muted">내 이야기를 먼저 써 봐요. 영어가 어려우면 아래 한국어 줄에 써도 돼요. 틀려도 괜찮아요! 😊</div>'+
+     '<div class="lang"><b>E</b><input id="se" maxlength="150" placeholder="'+(nBlanks(st.frame)===1&&String(st.frame[0]||'').trim()?'영어로 쓸 수 있으면 여기에 (빈칸에 들어갈 말만 써도 돼요)':'영어로 쓸 수 있으면 여기에')+'" autocomplete="off" autocapitalize="off" value="'+esc(v.en||'')+'"></div>'+
      '<div class="lang"><b>K</b><input id="sk" maxlength="150" placeholder="한국어로 생각한 내용을 여기에" autocomplete="off" value="'+esc(v.ko||'')+'"></div>'+
      '<div id="sm" style="min-height:26px;margin-top:8px"></div><div class="row"><button class="on" id="sg">다 했어요</button></div></div>';
     var se=document.getElementById('se'),sk=document.getElementById('sk'),sm=document.getElementById('sm'),sg=document.getElementById('sg');
@@ -396,56 +445,46 @@ function viewSlot(st){
       v.en=se.value.trim();v.ko=sk.value.trim();
       if(!v.en&&!v.ko)return sm.innerHTML='<span class="no">한 줄이라도 먼저 써 보고 받아요. 😊</span>';
       if(v.en){                              // 영어로 쓴 친구는 AI 없이 내 문장 그대로 가요 (틀려도 종이에 쓴 뒤 선생님이 고쳐요)
-        v.text=v.en;v.free=true;v.tips=null;save();
+        v.text=v.en;v.free=true;v.tips=null;
+        var pre=String(st.frame[0]||'').trim();
+        if(nBlanks(st.frame)===1&&pre&&v.en.toLowerCase().indexOf(pre.toLowerCase())!==0)v.text=frameFill(st.frame,[cleanBlank(st,v.en)]);   // 빈칸에 들어갈 말만 썼으면 문장으로 완성해 줘요
+        save();
         sg.disabled=true;sg.textContent='좋아요!';sm.innerHTML='<b class="okc">내가 쓴 문장 그대로 갈게요! 😊</b>';
         return setTimeout(next,900);
       }
       var a=auGet();if(!a||!a.token){AU=null;return loginUI('다시 들어와 주세요.')}
       sg.disabled=true;sg.textContent='표현 찾는 중… (10초쯤)';sm.innerHTML='';
-      api('/slot',{token:a.token,kind:st.kind,en:v.en,ko:v.ko,bank:U.bank[st.kind]}).then(function(j){
-        if(j.own_ok){                       // 이미 잘 쓴 친구는 표현 고르기를 건너뛰고 바로 다음으로
-          v.text=v.en;v.free=true;v.tips=null;save();
-          sg.textContent='통과!';sm.innerHTML='<b class="okc">'+esc(j.own_note||'완벽해요! 그대로 갈게요.')+'</b> <span class="muted">'+esc(j.cheer||'')+'</span>';
-          return setTimeout(next,1800);
-        }
+      api('/slot',{token:a.token,kind:st.kind,en:v.en,ko:v.ko,bank:U.bank[st.bankKey||st.kind],frame:frameText(st.frame),ptype:st.ptype||'verb'}).then(function(j){
         var tips=(j.tips||[]).slice(0,4);
         tips=tips.map(function(o){return{phrase:String(o.phrase||'').replace(/\b(my|your|his|her|our|their)\b/gi,"one's"),ko:o.ko||''}});   // 소유격은 one's 로 보여 줘요
         if(!tips.length&&j.options)tips=j.options.slice(0,3).map(function(o){var m=/^I\s+(.+?)\s+and\s+(.+?)\.?$/i.exec(o.en||'');return m?[m[1],m[2]]:[]}).reduce(function(x,y){return x.concat(y)},[]).filter(function(x,k,arr){return arr.indexOf(x)===k}).slice(0,4).map(function(p){return{phrase:p,ko:''}});   // 옛 서버 대비
-        var pm=/^I\s+(.+?)\s+and\s+(.+?)\.?$/i.exec(v.en||'');
-        v.tips=tips;v.own=j.own_note||'';v.cheer=j.cheer||'';v.b1=pm?pm[1]:'';v.b2=pm?pm[2]:'';save();go(i,1);
+        v.tips=tips;v.own=j.own_note||'';v.cheer=j.cheer||'';v.b=[];save();go(i,1);
       }).catch(function(e){if(authFail(e))return;sg.disabled=false;sg.textContent='다 했어요';sm.innerHTML='<span class="no">'+esc(e.message||'다시 눌러 주세요.')+'</span>'});
     };
     return;
   }
-  if(S.p===1){
-    if(!v.tips)return go(i,0);
-    var h=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span>';
-    if(v.own)h+='<div class="mine" style="padding:8px 10px;border-radius:10px;background:var(--soft);margin:4px 0 8px">'+esc(v.own)+'</div>';
-    h+='<p style="margin:6px 0 2px"><b>이런 표현이 도움이 될 거예요.</b></p><div class="muted">눌러서 빈칸에 넣거나, 내가 아는 표현을 직접 써도 좋아요. 😊</div><div class="chips">';
-    v.tips.forEach(function(o,k){h+='<button class="chip" data-k="'+k+'"><b>'+esc(o.phrase)+'</b>'+(o.ko?'<span>'+esc(o.ko)+'</span>':'')+'</button>'});
-    h+='</div>'+(v.tips.some(function(o){return /one's/.test(o.phrase)})?'<div class="red">one\'s는 \'~의\'라는 뜻이에요. 의미에 맞게 my, your, his, her 등으로 바꾸세요.</div>':'');
-    h+='<p style="margin:10px 0 4px"><b>내 문장을 완성해 봐요.</b></p>'+
-       '<div class="blk"><b>I</b><input id="b1" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="'+esc(v.b1||'')+'"><b>and</b><input id="b2" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="'+esc(v.b2||'')+'"><b>.</b></div>';
-    if(v.cheer)h+='<div class="muted" style="margin-top:8px">'+esc(v.cheer)+'</div>';
-    h+='<div id="sm2" style="min-height:22px"></div><div class="row"><button class="on" id="sgo">다음으로</button><button id="sbk">다시 써 볼래요</button></div></div>';
-    app.innerHTML=h;
-    var b1=document.getElementById('b1'),b2=document.getElementById('b2');
-    b1.oninput=function(){v.b1=b1.value};b2.oninput=function(){v.b2=b2.value};
-    [].forEach.call(app.querySelectorAll('.chip'),function(b){b.onclick=function(){
-      var p=v.tips[+b.dataset.k].phrase;
-      if(!b1.value.trim()){b1.value=p;v.b1=p;b2.focus()}else if(!b2.value.trim()){b2.value=p;v.b2=p}else{b2.value=p;v.b2=p}
-    }});
-    document.getElementById('sbk').onclick=function(){go(i,0)};
-    document.getElementById('sgo').onclick=function(){
-      var cl=function(x){return String(x||'').replace(/\s+/g,' ').replace(/^I\s+/i,'').replace(/[.!?]+$/,'').trim()};
-      var x=cl(b1.value),y=cl(b2.value);
-      if(!x||!y)return document.getElementById('sm2').innerHTML='<span class="no">두 빈칸을 모두 채워 줘요. 😊</span>';
-      v.text='I '+x+' and '+y+'.';v.free=true;save();next();      // 내가 만든 문장은 다시 따라 쓰지 않아요
-    };
-    return;
-  }
-  var c=speakUI(v.text,function(typed){v.typed=typed;save();next()},'말했어요');
-  app.innerHTML=head(label(i))+'<span class="tag">고른 문장 따라 말하기</span><div class="muted">방금 고른 내 문장이에요. 한 번 더 듣고 따라 말해 봐요.</div>'+c.html+'</div>';c.bind();
+  if(!v.tips)return go(i,0);
+  var h=head(label(i))+'<span class="tag tl">'+esc(st.label)+'</span>';
+  if(v.own)h+='<div class="mine" style="padding:8px 10px;border-radius:10px;background:var(--soft);margin:4px 0 8px">'+esc(v.own)+'</div>';
+  h+='<p style="margin:6px 0 2px"><b>이런 표현이 도움이 될 거예요.</b></p><div class="muted">눌러서 빈칸에 넣거나, 내가 아는 표현을 직접 써도 좋아요. 😊</div><div class="chips">';
+  v.tips.forEach(function(o,k){h+='<button class="chip" data-k="'+k+'"><b>'+esc(o.phrase)+'</b>'+(o.ko?'<span>'+esc(o.ko)+'</span>':'')+'</button>'});
+  h+='</div>'+(v.tips.some(function(o){return /one's/.test(o.phrase)})?'<div class="red">one\'s는 \'~의\'라는 뜻이에요. 의미에 맞게 my, your, his, her 등으로 바꾸세요.</div>':'');
+  h+='<p style="margin:10px 0 4px"><b>내 문장을 완성해 봐요.</b></p>'+blanksHTML(st.frame,v.b);
+  if(v.cheer)h+='<div class="muted" style="margin-top:8px">'+esc(v.cheer)+'</div>';
+  h+='<div id="sm2" style="min-height:22px"></div><div class="row"><button class="on" id="sgo">다음으로</button><button id="sbk">다시 써 볼래요</button></div></div>';
+  app.innerHTML=h;
+  var ins=[];for(var k=0;k<nBlanks(st.frame);k++)ins.push(document.getElementById('b'+k));
+  ins.forEach(function(el,k){el.oninput=function(){v.b=v.b||[];v.b[k]=el.value}});
+  [].forEach.call(app.querySelectorAll('.chip'),function(b){b.onclick=function(){
+    var p=v.tips[+b.dataset.k].phrase,tg=ins.filter(function(el){return !el.value.trim()})[0]||ins[ins.length-1],k=ins.indexOf(tg);
+    tg.value=p;v.b=v.b||[];v.b[k]=p;var nx=ins[k+1];if(nx&&!nx.value.trim())nx.focus();
+  }});
+  document.getElementById('sbk').onclick=function(){go(i,0)};
+  document.getElementById('sgo').onclick=function(){
+    var vals=ins.map(function(el){return cleanBlank(st,el.value)});
+    if(vals.some(function(x){return !x}))return document.getElementById('sm2').innerHTML='<span class="no">빈칸을 모두 채워 줘요. 😊</span>';
+    v.text=frameFill(st.frame,vals);v.free=true;save();next();      // 내가 만든 문장은 다시 따라 쓰지 않아요
+  };
 }
 
 // ---------- 마무리: 완성본 → 내가 먼저 확인 → AI 확인 ----------
@@ -469,7 +508,7 @@ function intro(){return parts()[1]||''}
 function bodySents(n){return parts().slice(2).filter(Boolean).slice(0,n)}
 var IND='<span style="display:inline-block;width:64px"></span>';
 var INDM='<span class="ind"><i>2~3cm</i></span>';
-function guidePage(g){
+function guide1(g){
   var T=ttl(),I=intro(),B=bodySents(3),xs=[2,4,6,8],h,pic;
   if(g===0){
     h=['1단계 · 제목 쓰기','제목은 종이 <b>맨 윗줄</b>, <b>가운데</b>에 써요. <b>단어마다 첫 글자를 대문자</b>로 써요. (빨간 글자가 대문자예요)'];
@@ -499,26 +538,69 @@ function guidePage(g){
   }
   return {t:h[0],d:h[1],pic:pic};
 }
+
+// ---- Unit 2 (편지) 종이 안내 ----
+function guide2(g){
+  var p=parts(),G=p[0]||'Dear Riley,',B=p.slice(1,7).filter(Boolean),C=p[7]||'Take care,',N=p[8]||'Sydney',xs=[2,4,6,8],h,pic;
+  var gl='<div class="gl" style="top:0">'+capTitle(G)+'</div>';
+  function lp(body){return '<div class="paper auto" data-x="1"><div class="ln"></div><div class="mg"></div><div class="tt2" style="text-align:left">'+capTitle(G)+'</div><div class="bd2">'+body+'</div></div>'}
+  var one='<div>'+B.map(esc).join(' ')+'</div>';
+  var end='<div style="text-align:right;color:#d4372c">'+esc(C)+'</div><div style="text-align:right;color:#d4372c">'+esc(N)+'</div>';
+  var mk=function(l1,l2,j){return '<div style="max-width:340px;margin:0 auto">'+paper(8,gl+xrows(xs)+'<div class="re" style="left:auto;right:11px"><i style="left:auto;right:4px">줄 끝</i></div><div class="bd" style="top:68px"><div'+(j?' style="text-align:justify;text-align-last:justify"':'')+'>'+l1+'</div><div>'+l2+'</div></div>')+'</div>'};
+  if(g===0){
+    h=['1단계 · 인사 쓰기','카드는 <b>Dear 친구 이름,</b>으로 시작해요. 종이 <b>맨 윗줄 왼쪽</b>에 쓰고, 끝에 <b>쉼표(,)</b>를 꼭 써요. Dear와 이름은 <b>첫 글자를 대문자</b>로 써요. (빨간 글자가 대문자예요)'];
+    pic=paper(6,gl);
+  }else if(g===1){
+    h=['2단계 · 한 줄 건너 쓰기','글은 <b>한 줄 건너서</b> 써요. 인사 아래 빨간 칸(✕)은 비워 두고, 글은 <b>홀수 줄</b>에만 써요. (더블 스페이스)'];
+    pic=paper(8,gl+xrows(xs));
+  }else if(g===2){
+    h=['3단계 · 본문은 이어서 쓰기','인사 아래 줄부터 본문을 써요. 이 카드는 <b>들여쓰기 없이</b> 왼쪽 줄에서 바로 시작해요. 문장이 끝나도 <b>줄을 바꾸지 말고</b> 이어서 쓰고, 줄 끝에 닿으면 그때 다음 줄로 내려가요.'];
+    pic='<div class="fl"><b class="okc">✔ 이렇게 써요</b></div>'+lp(one);
+  }else if(g===3){
+    h=['4단계 · 이렇게 쓰면 안 돼요','문장이 끝났다고 <b>줄을 바꾸면 안 돼요</b>. 본문은 줄 바꿈 없이 이어서 써요.'];
+    pic='<div class="fl"><b class="noc">✘ 문장마다 줄을 바꾸면 안 돼요</b></div>'+lp(B.map(function(x){return '<div>'+esc(x)+'</div>'}).join(''));
+  }else if(g===4){
+    h=['5단계 · 단어는 쪼개지 않아요','줄 끝에 긴 단어가 와서 자리가 모자라면, 단어를 <b>쪼개서 쓰지 말고</b> 그 단어를 <b>통째로 다음 줄</b>에 써요.'];
+    pic='<div class="fl"><b class="noc">✘ 단어를 쪼개면 안 돼요</b></div>'+mk('You should take your <span class="cap">medi</span>','<span class="cap">cine</span> and rest.',1)+'<div class="fl"><b class="okc">✔ 단어를 통째로 내려요</b></div>'+mk('You should take your','<span class="cap" style="color:#1b8a4c">medicine</span> and rest.',0);
+  }else if(g===5){
+    h=['6단계 · 끝인사와 이름','본문이 끝나면 다음 줄 <b>오른쪽</b>에 <b>Take care,</b>를 쓰고, 그 아래 줄 <b>오른쪽</b>에 <b>내 이름</b>을 써요. Take care 뒤에도 <b>쉼표(,)</b>를 써요.'];
+    pic=lp(one+end);
+  }else{
+    h=['7단계 · 이제 종이에 옮겨 써요','지금까지 배운 것을 지키면서 아래 카드를 종이에 옮겨 써 봐요. <b>인사 → 한 줄 비우기 → 본문(이어서) → 끝인사(오른쪽) → 이름(오른쪽)</b>이에요. 😊'];
+    pic=lp(one+end.replace(/color:#d4372c/g,''));
+  }
+  return {t:h[0],d:h[1],pic:pic};
+}
+function numbered2(p){
+  var n=0;function item(x){n++;return '<div style="display:flex;gap:10px;margin:6px 0"><b style="flex:0 0 auto;color:var(--ac)">'+n+'</b><span>'+esc(x)+'</span></div>'}
+  var h='<div class="pbox"><div>'+esc(p[0]||'')+'</div><div style="margin-top:6px">';
+  p.slice(1,7).filter(Boolean).forEach(function(x){h+=item(x)});
+  return h+'</div><div style="text-align:right;margin-top:6px">'+esc(p[7]||'')+'<br>'+esc(p[8]||'')+'</div></div>';
+}
 function viewGuide(){
-  var g=Math.max(0,Math.min(7,S.g|0)),x=guidePage(g);
-  var dots='';for(var k=0;k<8;k++)dots+='<i'+(k===g?' class="on"':'')+'></i>';
+  var g=Math.max(0,Math.min(U.guideN-1,S.g|0)),x=U.guide(g);
+  var dots='';for(var k=0;k<U.guideN;k++)dots+='<i'+(k===g?' class="on"':'')+'></i>';
   app.innerHTML=head('종이에 쓰기')+'<div class="big">'+(g===0?'글을 다 썼어요! 🤗 ':'')+esc(x.t)+'</div><div class="pn">'+dots+'</div><p class="gd">'+x.d+'</p>'+x.pic+
-   '<div class="row">'+(g>0?'<button id="gp">‹ 이전</button>':'')+(g<7?'<button class="on" id="gn">다음 ›</button>':'<button class="on" id="gd">종이에 다 썼어요 😊</button>')+'</div></div>';
+   '<div class="row">'+(g>0?'<button id="gp">‹ 이전</button>':'')+(g<U.guideN-1?'<button class="on" id="gn">다음 ›</button>':'<button class="on" id="gd">종이에 다 썼어요 😊</button>')+'</div></div>';
   [].forEach.call(app.querySelectorAll('.paper[data-x]'),function(pp){var n=Math.round(pp.offsetHeight/34),s='';for(var r=2;r<=n;r+=2)s+='<div class="xr" style="top:'+((r-1)*34)+'px">✕ 비워요</div>';pp.insertAdjacentHTML('beforeend',s)});
   var b=document.getElementById('gp');if(b)b.onclick=function(){S.g=g-1;save();viewGuide();window.scrollTo(0,0)};
   b=document.getElementById('gn');if(b)b.onclick=function(){S.g=g+1;save();viewGuide();window.scrollTo(0,0)};
   b=document.getElementById('gd');if(b)b.onclick=function(){go(U.steps.length,2)};
 }
 
-function viewNumbered(){
-  var p=parts(),n=0;
-  function item(x){n++;return '<div style="display:flex;gap:10px;margin:6px 0"><b style="flex:0 0 auto;color:var(--ac)">'+n+'</b><span>'+esc(x)+'</span></div>'}
+function numbered1(p){
+  var n=0;function item(x){n++;return '<div style="display:flex;gap:10px;margin:6px 0"><b style="flex:0 0 auto;color:var(--ac)">'+n+'</b><span>'+esc(x)+'</span></div>'}
   var h='<div class="pbox"><div style="text-align:center;font-weight:700">'+capTitle(p[0])+'</div>';
   h+='<div style="margin-top:8px"><span class="muted">서론</span>'+item(p[1]||'')+'</div><div style="margin-top:8px"><span class="muted">본문</span>';
-  p.slice(2).filter(Boolean).forEach(function(x){h+=item(x)});h+='</div></div>';
+  p.slice(2).filter(Boolean).forEach(function(x){h+=item(x)});
+  return h+'</div></div>';
+}
+function viewNumbered(){
+  var h=U.numHTML(parts());
   app.innerHTML=head('내가 만든 글')+'<div class="big">내 글이 완성됐어요! 🤗</div><p class="gd">문장마다 번호를 붙여 봤어요. 이제 이 글을 <b>종이에 옮겨 쓰는 방법</b>을 알아봐요. 😊</p>'+h+'<div class="row"><button class="on" id="nb">종이에 쓰는 방법 보기 ›</button></div></div>';
   document.getElementById('nb').onclick=function(){S.g=0;go(U.steps.length,0)};
 }
+UNIT1.guide=guide1;UNIT1.numHTML=numbered1;UNIT2.guide=guide2;UNIT2.numHTML=numbered2;
 function viewFinal(){
   releaseMic();
   if(S.p===4)return viewNumbered();
@@ -527,8 +609,8 @@ function viewFinal(){
     app.innerHTML=head('끝!')+'<div style="text-align:center;padding:18px 0 6px"><div style="font-size:3rem;line-height:1.2">📝</div><div class="big" style="margin-top:8px">종이에 다 썼어요! 🤗</div>'+
      '<p style="font-size:1.25rem;font-weight:700;margin:14px 0 6px">담임선생님께 검사받으세요 😊</p><p class="muted">종이를 들고 선생님께 가면 돼요.</p></div>'+
      '<div class="row" style="justify-content:center"><button id="gb">‹ 안내 다시 보기</button><button id="gnew">새 글 쓰기</button><button class="on" id="ghome">🏠 첫 화면으로</button></div></div>';
-    document.getElementById('gb').onclick=function(){S.g=7;go(U.steps.length,0)};
-    document.getElementById('ghome').onclick=function(){go(-1,0)};
+    document.getElementById('gb').onclick=function(){S.g=U.guideN-1;go(U.steps.length,0)};
+    document.getElementById('ghome').onclick=viewUnits;
     document.getElementById('gnew').onclick=function(){if(confirm('새로 쓸까요? 지금 글이 지워져요.')){S=fresh();save();render()}};
     return;
   }
@@ -565,13 +647,23 @@ function viewFinal(){
   document.getElementById('fnew').onclick=function(){if(confirm('새로 쓸까요? 지금 글이 지워져요.')){S=fresh();save();render()}};
 }
 
+function progOf(u){try{var o=JSON.parse(localStorage.getItem(u.key)||'null');if(o&&o.owner===ME()&&o.i>=0)return o.i>=u.steps.length?'끝까지 했어요 ✔ · 다시 볼 수 있어요':'하던 곳이 있어요 · 이어서 할 수 있어요'}catch(e){}return '새로 시작해요'}
+function viewUnits(){
+  try{localStorage.removeItem('wr_cur')}catch(e){}
+  var h='<div class="card"><div class="big">어떤 글을 쓸까요?</div><p class="muted">오늘 쓸 유닛을 골라 주세요. 😊</p>';
+  Object.keys(UNITS).forEach(function(k){var u=UNITS[k];h+='<button class="opt" data-n="'+k+'"><b>Unit '+k+' · '+esc(u.menu)+'</b><span>'+esc(progOf(u))+'</span></button>'});
+  app.innerHTML=h+'</div>';
+  [].forEach.call(app.querySelectorAll('.opt'),function(b){b.onclick=function(){setUnit(+b.dataset.n);render();window.scrollTo(0,0)}});
+}
 function start(){
   AU=auGet();
   if(!AU||!AU.token)return loginUI();
-  // 저장된 글이 다른 사람 것이면 지우고 처음부터 시작
-  var me=(AU.name||'').toLowerCase();
-  if(S.owner!==me){S=fresh();S.owner=me;save()}
-  who();render();
+  var me=ME();                          // 다른 사람이 쓰던 글은 지우고 처음부터
+  Object.keys(UNITS).forEach(function(k){try{var o=JSON.parse(localStorage.getItem(UNITS[k].key)||'null');if(o&&o.owner!==me)localStorage.removeItem(UNITS[k].key)}catch(e){}});
+  who();
+  var cur=0;try{cur=+localStorage.getItem('wr_cur')||0}catch(e){}
+  if(cur&&UNITS[cur]){setUnit(cur);if(S.i>=0)return render()}      // 쓰던 중이면 바로 이어서
+  viewUnits();
 }
 start();
 </script>
