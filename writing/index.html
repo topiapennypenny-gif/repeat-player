@@ -30,7 +30,7 @@ textarea{resize:vertical;line-height:1.7}
 .red{color:#d63031;font-weight:700;font-size:.92rem;line-height:1.5;margin:2px 0 6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chip{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:9px 13px;border:1px solid #d3dfe2;border-radius:12px;background:#fff;cursor:pointer;font-size:1rem}.chip span{font-size:.82rem;color:var(--mut,#667)}.chip:hover{background:var(--soft)}
 .blk{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.blk input{flex:1;min-width:120px}.blk b{font-size:1.15rem}
-.tw{display:flex;align-items:flex-start;gap:10px}.tw .tgt{flex:1;margin-top:8px}.no{flex:none;margin-top:14px;width:34px;height:34px;border-radius:50%;background:var(--ac);color:#fff !important;font-weight:700;font-size:1.05rem;display:flex;align-items:center;justify-content:center}
+.tw{display:flex;align-items:flex-start;gap:10px}.tw .tgt{flex:1;margin-top:8px}.num{flex:none;margin-top:14px;width:34px;height:34px;border-radius:50%;background:var(--ac);color:#fff !important;font-weight:700;font-size:1.05rem;display:flex;align-items:center;justify-content:center}
 .spk .tgt{font-family:inherit;font-size:1.35rem}
 .spk .tgt .w{border-radius:4px;padding:0 1px}.spk .tgt .w.on{background:#ffe86b;color:#222}.spk .tgt .w.fill{background:#fff3b0}
 .micbox{margin:6px 0}.micbox canvas{width:100%;height:70px;background:var(--soft);border-radius:12px;margin-top:8px;display:block}
@@ -261,7 +261,7 @@ function getMic(ok,fail){
 function releaseMic(){if(MS){try{MS.stream.getTracks().forEach(function(t){t.stop()});MS.ac.close()}catch(e){}MS=null}}
 // ---- 따라 말하기: 문장을 들려주고 → (읽은 시간 + 1초) 동안 따라 말하는 시간 → 목소리가 들렸으면 칭찬하고 자동으로 다음 문장
 function speakUI(target,onDone,btnText){
-  return {html:'<div class="spk"><div class="tw">'+(NUM[S.i]?'<span class="no">'+NUM[S.i]+'</span>':'')+'<div class="tgt" id="tgt"></div></div><div class="spb"><button class="on" id="sp1">🔊 듣기</button><button id="sp2">🐢 천천히</button></div>'+
+  return {html:'<div class="spk"><div class="tw">'+(NUM[S.i]?'<span class="num">'+NUM[S.i]+'</span>':'')+'<div class="tgt" id="tgt"></div></div><div class="spb"><button class="on" id="sp1">🔊 듣기</button><button id="sp2">🐢 천천히</button></div>'+
     '<div class="micbox"><canvas id="wv" width="640" height="70"></canvas></div>'+
     '<div id="sps" style="min-height:26px;margin-top:4px"></div><div class="row"><button class="on" id="cnx" disabled>'+(btnText||'말했어요')+' ▶</button>'+(/^penny$/i.test((AU&&AU.name)||'')?'<button id="skp" title="Penny 전용">⏭ 건너뛰기</button>':'')+'</div></div>',
    bind:function(){
