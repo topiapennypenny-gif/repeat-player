@@ -27,6 +27,7 @@ textarea{resize:vertical;line-height:1.7}
 .opt.sel{outline:3px solid var(--ac);outline-offset:1px;background:var(--soft)}
 .opt b{display:block;font-size:1.08rem}
 .opt span{color:var(--muted);font-size:.9rem}
+.red{color:#d63031;font-weight:700;font-size:.92rem;line-height:1.5;margin:2px 0 6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chip{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:9px 13px;border:1px solid #d3dfe2;border-radius:12px;background:#fff;cursor:pointer;font-size:1rem}.chip span{font-size:.82rem;color:var(--mut,#667)}.chip:hover{background:var(--soft)}
 .blk{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.blk input{flex:1;min-width:120px}.blk b{font-size:1.15rem}
 .tw{display:flex;align-items:flex-start;gap:10px}.tw .tgt{flex:1;margin-top:8px}.no{flex:none;margin-top:14px;width:34px;height:34px;border-radius:50%;background:var(--ac);color:#fff !important;font-weight:700;font-size:1.05rem;display:flex;align-items:center;justify-content:center}
@@ -408,6 +409,7 @@ function viewSlot(st){
           return setTimeout(next,1800);
         }
         var tips=(j.tips||[]).slice(0,4);
+        tips=tips.map(function(o){return{phrase:String(o.phrase||'').replace(/\b(my|your|his|her|our|their)\b/gi,"one's"),ko:o.ko||''}});   // 소유격은 one's 로 보여 줘요
         if(!tips.length&&j.options)tips=j.options.slice(0,3).map(function(o){var m=/^I\s+(.+?)\s+and\s+(.+?)\.?$/i.exec(o.en||'');return m?[m[1],m[2]]:[]}).reduce(function(x,y){return x.concat(y)},[]).filter(function(x,k,arr){return arr.indexOf(x)===k}).slice(0,4).map(function(p){return{phrase:p,ko:''}});   // 옛 서버 대비
         var pm=/^I\s+(.+?)\s+and\s+(.+?)\.?$/i.exec(v.en||'');
         v.tips=tips;v.own=j.own_note||'';v.cheer=j.cheer||'';v.b1=pm?pm[1]:'';v.b2=pm?pm[2]:'';save();go(i,1);
@@ -421,7 +423,8 @@ function viewSlot(st){
     if(v.own)h+='<div class="mine" style="padding:8px 10px;border-radius:10px;background:var(--soft);margin:4px 0 8px">'+esc(v.own)+'</div>';
     h+='<p style="margin:6px 0 2px"><b>이런 표현이 도움이 될 거예요.</b></p><div class="muted">눌러서 빈칸에 넣거나, 내가 아는 표현을 직접 써도 좋아요. 😊</div><div class="chips">';
     v.tips.forEach(function(o,k){h+='<button class="chip" data-k="'+k+'"><b>'+esc(o.phrase)+'</b>'+(o.ko?'<span>'+esc(o.ko)+'</span>':'')+'</button>'});
-    h+='</div><p style="margin:10px 0 4px"><b>내 문장을 완성해 봐요.</b></p>'+
+    h+='</div>'+(v.tips.some(function(o){return /one's/.test(o.phrase)})?'<div class="red">one\'s는 \'~의\'라는 뜻이에요. 의미에 맞게 my, your, his, her 등으로 바꾸세요.</div>':'');
+    h+='<p style="margin:10px 0 4px"><b>내 문장을 완성해 봐요.</b></p>'+
        '<div class="blk"><b>I</b><input id="b1" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="'+esc(v.b1||'')+'"><b>and</b><input id="b2" maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="'+esc(v.b2||'')+'"><b>.</b></div>';
     if(v.cheer)h+='<div class="muted" style="margin-top:8px">'+esc(v.cheer)+'</div>';
     h+='<div id="sm2" style="min-height:22px"></div><div class="row"><button class="on" id="sgo">다음으로</button><button id="sbk">다시 써 볼래요</button></div></div>';
