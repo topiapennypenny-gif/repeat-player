@@ -279,7 +279,7 @@ function releaseMic(){if(MS){try{MS.stream.getTracks().forEach(function(t){t.sto
 function speakUI(target,onDone,btnText){
   return {html:'<div class="spk"><div class="tw">'+(S.i>=1?'<span class="no">'+S.i+'</span>':'')+'<div class="tgt" id="tgt"></div></div><div class="spb"><button class="on" id="sp1">🔊 듣기</button><button id="sp2">🐢 천천히</button></div>'+
     '<div class="micbox"><canvas id="wv" width="640" height="70"></canvas></div>'+
-    '<div id="sps" style="min-height:26px;margin-top:4px"></div><div class="row"><button class="on" id="cnx" disabled>'+(btnText||'말했어요')+' ▶</button></div></div>',
+    '<div id="sps" style="min-height:26px;margin-top:4px"></div><div class="row"><button class="on" id="cnx" disabled>'+(btnText||'말했어요')+' ▶</button>'+(/^penny$/i.test((AU&&AU.name)||'')?'<button id="skp" title="Penny 전용">⏭ 건너뛰기</button>':'')+'</div></div>',
    bind:function(){
     var tg=document.getElementById('tgt'),nx=document.getElementById('cnx'),ss=document.getElementById('sps'),cv=document.getElementById('wv'),cx=cv.getContext('2d');
     var tries=0,timers=[],raf=0,gen=0,leaving=false;
@@ -342,6 +342,7 @@ function speakUI(target,onDone,btnText){
     document.getElementById('sp1').onclick=function(){tries=0;listen(0.9)};
     document.getElementById('sp2').onclick=function(){tries=0;listen(0.6)};
     nx.onclick=function(){leaving=true;reset();onDone(target)};
+    var sk=document.getElementById('skp');if(sk)sk.onclick=function(){nx.onclick()};   // Penny 전용: 읽지 않고 넘어가기
     say0('<span class="muted">🔊 듣기를 누르면 문장을 들려주고, 바로 따라 말하는 시간이 시작돼요!</span>');
    }};
 }
