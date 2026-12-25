@@ -246,6 +246,10 @@ async function session(env, token) {
   return v ? JSON.parse(v) : null;
 }
 
+// 라이팅 앱(writing/)의 책 문장. 공개 저장소에는 넣지 않아요(항상 null).
+// 문장이 든 배포용 파일을 한 번 붙여넣으면 KV('wunits')에 저장돼서, 그 뒤 이 파일로 다시 배포해도 계속 나와요.
+const UNIT_SEED = null;
+
 export default {
   async fetch(req, env) {
     const allowed = (env.ALLOWED_ORIGIN || 'https://topiapennypenny-gif.github.io')
@@ -340,6 +344,19 @@ export default {
       const ts = Date.now();
       await kv.put(key, JSON.stringify({ ts, data }));
       return reply({ ts });
+    }
+
+    // ================= 라이팅 책 문장: 로그인한 사람에게만 =================
+    if (route === '/units') {
+      const us = await session(env, body.token);
+      if (!us) return reply({ error: '다시 로그인해 주세요.' }, 401);
+      let rec = JSON.parse((await kv.get('wunits')) || 'null');
+      if (UNIT_SEED && (!rec || rec.ver < UNIT_SEED.ver)) {
+        rec = UNIT_SEED;
+        await kv.put('wunits', JSON.stringify(rec));
+      }
+      if (!rec) return reply({ error: '글이 아직 준비되지 않았어요. 선생님께 말해 주세요.' }, 503);
+      return reply({ units: rec.units });
     }
 
     // ================= 라이팅 연습 (writing/): 개인 칸 표현 받기 · 완성본 확인 =================

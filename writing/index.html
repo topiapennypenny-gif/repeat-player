@@ -94,59 +94,10 @@ var AUTH_KEY='tvauth',SAVE_KEY='wr_u1',UNIT_KEYS=['wr_u1','wr_u2','wr_cur'];
 var app=document.getElementById('app');
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 
-// ---------- 단원 데이터 (Unit 1 · My Habits) ----------
-var UNIT1={
-  n:1,key:'wr_u1',menu:'My Habits',guideN:8,
-  title:'My Habits',
-  bank:{good:['wake up early','exercise regularly','read many books','get enough sleep','keep a diary','eat healthy food'],
-        bad:['grind teeth','bite nails','go to bed late','pick my nose','twirl my hair','eat many sweets','be late']},
-  steps:[
-    {t:'copy',text:'My Habits',title:true},
-    {t:'copy',text:'Do you have any good or bad habits?',alts:[
-      {en:'Are there any habits you are proud of or want to change?',note:'조금 더 격식 있고 진지한 느낌이에요.'},
-      {en:'What kind of habits do you have, good ones or bad ones?',note:'친구에게 묻듯 편하고 가벼운 느낌이에요.'}]},
-    {t:'copy',text:'I have some good habits.',alts:[
-      {en:'There are a few good things I do every day.',note:'습관을 "매일 하는 일"로 풀어서 말해요.'},
-      {en:'I have a few habits that are good for me.',note:'"나에게 좋은" 습관이라고 이유를 덧붙여요.'}]},
-    {t:'slot',kind:'good',label:'나의 좋은 습관 2가지',bankKey:'good',frame:['I ',0,' and ',1,'.'],ptype:'verb',ex:'I wake up early and exercise regularly.'},
-    {t:'copy',text:'I do my best to keep my good habits.'},
-    {t:'copy',text:'However, I also have some bad habits.'},
-    {t:'slot',kind:'bad',label:'나의 나쁜 습관 2가지',bankKey:'bad',frame:['I ',0,' and ',1,'.'],ptype:'verb',ex:'I bite my nails and go to bed late.'},
-    {t:'copy',text:'I will try to get rid of my bad habits.',alts:[
-      {en:'I am going to work on stopping my bad habits.',note:'"노력해서 고치겠다"는 의지가 더 크게 느껴져요.'},
-      {en:'I want to break my bad habits.',note:'짧고 바로 말하는 느낌이에요.'}]}
-  ],
-  checks:[
-    {id:'capital',q:'모든 문장이 대문자로 시작하나요? (I도 대문자예요)',lab:'대문자'},
-    {id:'period',q:'모든 문장 끝에 마침표(.)나 물음표(?)가 있나요?',lab:'마침표'},
-    {id:'however',q:'However 뒤에 쉼표(,)를 썼나요?',lab:'However와 쉼표'},
-    {id:'spelling',q:'철자가 이상한 단어는 없나요?',lab:'철자'}]
-};
-
-
-// ---------- 단원 데이터 (Unit 2 · Get-Well Card) ----------
-var UNIT2={
-  n:2,key:'wr_u2',menu:'Get-Well Card',guideN:8,title:'Get-Well Card',
-  bank:{
-    ill:['a stomachache','a fever','a sore throat','a cold','a toothache','an earache','rashes'],
-    adv:['see a doctor','stay in bed','rest in bed','take medicine','apply medicine','drink warm tea','drink enough water'],
-    noadv:['eat too much','eat cold food','play outside','skip meals','speak loudly','stay in a noisy place','take a hot shower']},
-  steps:[
-    {t:'slot',plain:true,label:'카드를 받을 친구 이름',frame:['Dear ',0,','],ex:'Dear Riley,',ph:'친구 이름 (예: Riley)'},
-    {t:'copy',text:"I'm so sorry to hear that you are sick."},
-    {t:'slot',kind:'illness',label:'친구가 아픈 곳',bankKey:'ill',frame:['I heard that you have ',0,'.'],ptype:'noun',ex:'I heard that you have a stomachache.'},
-    {t:'slot',kind:'should',label:'친구에게 하는 조언 ①',bankKey:'adv',frame:['You should ',0,'.'],ptype:'verb',ex:'You should go see a doctor.'},
-    {t:'slot',kind:'shouldnt',label:'친구에게 하는 조언 ②',bankKey:'noadv',frame:["But you shouldn't ",0,'.'],ptype:'verb',ex:"But you shouldn't eat too much."},
-    {t:'copy',text:'I hope you get well soon!'},
-    {t:'copy',text:"I can't wait to see you again in class."},
-    {t:'copy',text:'Take care,',nonum:true},
-    {t:'slot',plain:true,label:'내 이름',frame:['',0],ex:'Sydney',ph:'내 이름 (영어 이름)'}
-  ],
-  checks:[]
-};
+// 책 문장(단원 데이터)은 이 파일에 넣지 않아요. 로그인한 사람에게만 서버(/units)가 보내 줘요.
 
 // ---------- 상태 ----------
-var UNITS={1:UNIT1,2:UNIT2},U=UNIT1,NUM=[],S=fresh();
+var UNITS=null,U=null,NUM=[],S=fresh();
 function ME(){var a=auGet();return a&&a.name?String(a.name).toLowerCase():''}
 function fresh(){return{i:-1,p:0,v:{},text:'',checks:{},res:null,mist:0,owner:ME()}}
 function setNum(){NUM=[];var n=0;U.steps.forEach(function(st,i){NUM[i]=(st.title||st.nonum||st.plain)?0:++n})}   // 문장 번호 (제목·인사·끝인사·이름은 번호 없음)
@@ -603,7 +554,7 @@ function viewNumbered(){
   app.innerHTML=head('내가 만든 글')+'<div class="big">내 글이 완성됐어요! 🤗</div><p class="gd">문장마다 번호를 붙여 봤어요. 이제 이 글을 <b>종이에 옮겨 쓰는 방법</b>을 알아봐요. 😊</p>'+h+'<div class="row"><button class="on" id="nb">종이에 쓰는 방법 보기 ›</button></div></div>';
   document.getElementById('nb').onclick=function(){S.g=0;go(U.steps.length,0)};
 }
-UNIT1.guide=guide1;UNIT1.numHTML=numbered1;UNIT2.guide=guide2;UNIT2.numHTML=numbered2;
+var KIND={1:{guide:guide1,numHTML:numbered1},2:{guide:guide2,numHTML:numbered2}};   // 유닛별 종이 안내 화면
 function viewFinal(){
   releaseMic();
   if(S.p===4)return viewNumbered();
@@ -661,6 +612,21 @@ function viewUnits(){
 function start(){
   AU=auGet();
   if(!AU||!AU.token)return loginUI();
+  if(!UNITS){                           // 책 문장 받아 오기
+    who();
+    app.innerHTML='<div class="card"><p class="muted">글을 불러오고 있어요… 😊</p></div>';
+    api('/units',{token:AU.token}).then(function(j){
+      var us=j.units||{},out={};
+      Object.keys(us).forEach(function(k){if(KIND[k]){us[k].guide=KIND[k].guide;us[k].numHTML=KIND[k].numHTML;out[k]=us[k]}});
+      if(!Object.keys(out).length)throw new Error('글이 아직 준비되지 않았어요. 선생님께 말해 주세요.');
+      UNITS=out;start();
+    }).catch(function(e){
+      if(authFail(e))return;
+      app.innerHTML='<div class="card"><p class="no"><b>'+esc(e.status||!/fetch|network|load/i.test(e.message||'')?e.message:'인터넷 연결을 확인해 주세요.')+'</b></p><div class="row"><button class="on" id="rt">다시 불러오기</button></div></div>';
+      document.getElementById('rt').onclick=start;
+    });
+    return;
+  }
   var me=ME();                          // 다른 사람이 쓰던 글은 지우고 처음부터
   Object.keys(UNITS).forEach(function(k){try{var o=JSON.parse(localStorage.getItem(UNITS[k].key)||'null');if(o&&o.owner!==me)localStorage.removeItem(UNITS[k].key)}catch(e){}});
   who();
