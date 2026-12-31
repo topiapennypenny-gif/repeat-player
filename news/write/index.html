@@ -57,7 +57,64 @@ var BUILD='n1231a';
 var BASE='../';
 var app=document.getElementById('app');
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function norm(s){return(s||'').toLowerCase().replace(/[\u2019']/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
+/* 숫자는 글자로 써도 숫자로 써도 같은 답 (four hundred thousand = 400,000) */
+var NW={zero:0,oh:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,
+ eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,
+ twenty:20,thirty:30,forty:40,fourty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,
+ first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10,
+ eleventh:11,twelfth:12,thirteenth:13,fourteenth:14,fifteenth:15,sixteenth:16,seventeenth:17,
+ eighteenth:18,nineteenth:19,twentieth:20,thirtieth:30,fortieth:40,fiftieth:50,
+ sixtieth:60,seventieth:70,eightieth:80,ninetieth:90};
+var NS={hundred:100,hundredth:100,thousand:1000,thousandth:1000,million:1e6,millionth:1e6,
+ billion:1e9,billionth:1e9,trillion:1e12,trillionth:1e12};
+function numify(s){
+  var t=String(s==null?'':s).toLowerCase()
+    .replace(/[\u2019']/g,'')
+    .replace(/(\d),(?=\d{3}(\D|$))/g,'$1')         // 1,614 → 1614
+    .replace(/(\d)(st|nd|rd|th)\b/g,'$1')           // 21st → 21
+    .replace(/%/g,' percent ')
+    .replace(/[^a-z0-9.]+/g,' ')
+    .replace(/(^|\s)\.+|\.+(\s|$)/g,'$1$2')         // 마침표는 버리고 3.7 의 점은 남김
+    .split(/\s+/).filter(Boolean);
+  function val(w){
+    if(/^\d+(\.\d+)?$/.test(w))return parseFloat(w);
+    return NW.hasOwnProperty(w)?NW[w]:null;
+  }
+  var out=[],tot=0,cur=0,on=false;
+  function flush(){if(on){out.push(String(tot+cur));tot=0;cur=0;on=false}}
+  for(var k=0;k<t.length;k++){
+    var w=t[k];
+    if((w==='a'||w==='an')&&k+1<t.length&&NS.hasOwnProperty(t[k+1]))continue;   // a million = 1 million
+    if(NS.hasOwnProperty(w)){                       // hundred / thousand / million …
+      var sc=NS[w];
+      if(sc===100)cur=(cur||1)*100; else {tot+=(cur||tot?cur:1)*sc;if(!cur&&!tot)tot=sc;cur=0}
+      on=true;continue;
+    }
+    if(w==='point'&&on&&k+1<t.length&&val(t[k+1])!==null&&val(t[k+1])<10){
+      var dec='';k++;
+      while(k<t.length){var d=val(t[k]);if(d===null||d>9||!/^\d$|^[a-z]+$/.test(t[k]))break;dec+=d;k++}
+      k--;cur=parseFloat((tot+cur)+'.'+dec);tot=0;on=true;continue;
+    }
+    var v=val(w);
+    if(v!==null){
+      if(on&&cur&&cur<100&&v<100&&!(cur%10===0&&cur>=20&&v<10))flush();
+      cur+=v;on=true;continue;
+    }
+    if(w==='and'&&on)continue;                      // four hundred and twenty / 12 and 13
+    flush();out.push(w);
+  }
+  flush();
+  // 연도처럼 읽은 것 붙이기: twenty twenty seven → 20 27 → 2027
+  for(var j=0;j+1<out.length;j++){
+    var a=+out[j],b2=+out[j+1];
+    if(/^\d+$/.test(out[j])&&/^\d+$/.test(out[j+1])&&a>=10&&a<=20&&b2>=0&&b2<=99){
+      var y=a*100+b2;
+      if(y>=1000&&y<=2099){out.splice(j,2,String(y))}
+    }
+  }
+  return out.join(' ');
+}
+function norm(s){return numify(s).replace(/[^a-z0-9. ]+/g,' ').replace(/\s+/g,' ').trim()}
 
 /* ---------- 소리 ---------- */
 var VWAIT=0,SAYGEN=0,SAYT=0;
