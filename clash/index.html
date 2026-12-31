@@ -42,6 +42,7 @@ textarea{width:100%;padding:10px 12px;font:inherit;border-radius:10px;border:1px
 .mh{gap:8px}
 .pill{min-height:36px;border-radius:999px;padding:0 14px;font-size:.92rem;white-space:nowrap;flex-shrink:0}
 .cx{display:block;color:var(--muted);font-size:.88rem}
+.dts{display:block;font-size:.64rem;font-weight:400;opacity:.72;line-height:1.3;margin-top:3px;letter-spacing:-.02em;white-space:normal}
 </style>
 </head>
 <body>
@@ -426,7 +427,7 @@ function home(){
   if(flash){h+='<div class="card ok"><b>'+esc(flash)+'</b></div>';flash=''}
   h+='<div class="card">'+cal()+'</div>';
   if(!W.length){app.innerHTML=h+'<div class="card muted">공부한 단어가 있는 날짜(숫자가 굵은 날)를 눌러 주세요.</div>';return}
-  var chips='';if(W.length>10)for(var n=0;n<Math.ceil(W.length/10);n++)chips+='<button data-set="'+n+'" class="chip '+(n===set?'sel ':'')+(function(b,f){b&=28;return b===(f?28:4)?'p2':b?'p1':''})(PROG[sel+'#'+n]||0,fxOf(sel+'#'+n).n)+'">'+(n*10+1)+'–'+Math.min(W.length,n*10+10)+'</button>';
+  var chips='';if(W.length>10)for(var n=0;n<Math.ceil(W.length/10);n++)chips+='<button data-set="'+n+'" class="chip '+(n===set?'sel ':'')+(function(b,f){b&=28;return b===(f?28:4)?'p2':b?'p1':''})(PROG[sel+'#'+n]||0,fxOf(sel+'#'+n).n)+'">'+(n*10+1)+'–'+Math.min(W.length,n*10+10)+dtsHTML(DONE[sel+'#'+n])+'</button>';
   var lab=+sel.slice(5,7)+'월 '+(+sel.slice(8))+'일';
   h+='<div class="card"><b>'+lab+' 공부한 단어 '+W.length+'개</b>'+(chips?'<div class="row" style="margin:12px 0 0">'+chips+'</div>':'')+'<div class="row"><button class="on" data-a="m3">1. 문장 만들기</button></div>';
   var fx=fxOf(sel+'#'+set);
@@ -452,16 +453,28 @@ function booksView(){
 }
 function openBook(id){
   bk=id;try{localStorage.setItem('ck_book',bk)}catch(e){}
+  reloadDone();
   FIX={};try{FIX=JSON.parse(localStorage.getItem(fkey())||'{}')}catch(e){}
   PROG={};try{PROG=JSON.parse(localStorage.getItem(pk())||'{}')}catch(e){}
   cur=null;set=0;loadBook();seedFix();home();
 }
 var FIX={};try{FIX=JSON.parse(localStorage.getItem(fkey())||'{}')}catch(e){}
+function reloadDone(){DONE={};try{DONE=JSON.parse(localStorage.getItem(pk()+'_done')||'{}')}catch(e){}}
 function saveFix(){try{localStorage.setItem(fkey(),JSON.stringify(FIX))}catch(e){}}
 function F(w){return(FIX[fk]&&FIX[fk].w[w])||{}}
 function fxOf(k){var o=FIX[k],r={n:0,bad:0};if(!o)return r;for(var w in o.w){var v=o.w[w];if(!v.f)continue;r.n++;if(v.m&&norm(v.m)!==norm(v.f))r.bad++}return r}
 function revDue(ds){for(var k in FIX){if(k.indexOf(ds+'#')!==0)continue;var o=FIX[k];if(!o.ts||!fxOf(k).n)continue;if(Date.now()-o.ts<2*864e5)continue;if(((PROG[k]||0)&24)===24)continue;return true}return false}
 var PROG={},cur=null;try{PROG=JSON.parse(localStorage.getItem(pk())||'{}')}catch(e){}
+var DONE={};try{DONE=JSON.parse(localStorage.getItem(pk()+'_done')||'{}')}catch(e){}
+function saveDone(){try{localStorage.setItem(pk()+'_done',JSON.stringify(DONE))}catch(e){}}
+function markDone(k){var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);
+  var a=DONE[k]=DONE[k]||[];if(a.indexOf(d)<0){a.push(d);saveDone()}}
+function md2(d){var p=String(d).split('-');return p.length>2?(+p[1])+'.'+(+p[2]):''}
+function dtsHTML(ds){   // 공부한 날짜를 버튼 아래 작게 (최근 4개까지)
+  if(!ds||!ds.length)return'';
+  var a=ds.slice().sort(),more=a.length>4?a.length-4:0;
+  return'<span class="dts">'+(more?'+'+more+' ':'')+a.slice(-4).map(md2).join(' ')+'</span>';
+}
 function saveProg(){try{localStorage.setItem(pk(),JSON.stringify(PROG))}catch(e){}}
 function norm(s){return(s||'').toLowerCase().replace(/[\u2019']/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
 function diffWords(a,b){var h={};norm(a).split(' ').forEach(function(t){if(t)h[t]=1});var o=[];norm(b).split(' ').forEach(function(t){if(t&&!h[t]&&o.indexOf(t)<0)o.push(t)});return o}
@@ -819,7 +832,7 @@ function result3(){
   app.innerHTML=h+'<div class="row">'+(AI_URL?'<button class="on" data-a="aicheck">✨ 첨삭 받기</button>':'<button class="on" data-a="copy">Claude에게 검사받기 (문장 복사)</button>')+'<button data-a="paste">첨삭 붙여넣기</button>'+(missed.length?'<button class="on" data-a="redo">다시 풀기</button>':'')+'<button data-a="home">처음으로</button></div><div id="aimsg"></div><p class="muted">'+(AI_URL?'✨ 버튼을 누르면 20초쯤 뒤에 첨삭이 나오고, 고친 문장이 저장돼서 2·3번 복습 퀴즈가 열려요.':'복사해서 Claude에게 붙여넣고, 받은 첨삭의 "###고친문장" 블록을 다시 여기 붙여넣으면 2·3번 복습 퀴즈가 열려요.')+'</p></div>';
 }
 function result(){
-  if(cur){PROG[cur]=(PROG[cur]||0)|(mode===1?1:mode===2?2:mode===3?4:mode===4?8:16);saveProg();cur=null}
+  if(cur){PROG[cur]=(PROG[cur]||0)|(mode===1?1:mode===2?2:mode===3?4:mode===4?8:16);saveProg();markDone(cur);cur=null}
   if(mode>=4)return result45();
   if(mode===3)return result3();
   app.innerHTML='<div class="card"><div class="big">'+score+' / '+list.length+'</div>'+(missed.length?'<b>틀리거나 건너뛴 단어</b><ul>'+missed.map(function(x){return'<li><b>'+esc(x.w)+'</b> '+esc(x.ko)+'</li>'}).join('')+'</ul>':'<div>모두 맞혔어요!</div>')+'<div class="row">'+(missed.length?'<button class="on" data-a="redo">다시 풀기</button>':'')+'<button data-a="home">처음으로</button></div></div>';
