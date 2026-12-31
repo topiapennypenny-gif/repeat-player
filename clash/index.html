@@ -374,7 +374,48 @@ function cal(){
 }
 var app=document.getElementById('app'),set=0,mode=1,list=null,i=0,done=null,score=0,missed=[],timer,sent={},setList=[],fb=null,fk='',tries=0,shown=false,myAns='';
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
-function say(t,r){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=r||.85;speechSynthesis.speak(u)}catch(e){}}
+var VWAIT=0;
+function enVoice(){
+  if(!('speechSynthesis' in window))return null;
+  var vs=speechSynthesis.getVoices()||[],best=null;
+  for(var k=0;k<vs.length;k++){var v=vs[k];
+    if(!/^en[-_]/i.test(v.lang))continue;
+    if(/^en[-_]US/i.test(v.lang)&&/Google US|Samantha|Aria|Jenny|Ava|Zira|Allison|Nicky/i.test(v.name))return v;
+    if(!best||(/^en[-_]US/i.test(v.lang)&&!/^en[-_]US/i.test(best.lang)))best=v;}
+  return best;
+}
+function sayNote(m){
+  var d=document.getElementById('saynote');
+  if(!d){d=document.createElement('div');d.id='saynote';
+    d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:16px;max-width:92%;background:#b4232a;color:#fff;padding:11px 15px;border-radius:11px;font-size:.92rem;line-height:1.5;z-index:9999;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;word-break:keep-all';
+    d.onclick=function(){d.remove()};document.body.appendChild(d);}
+  d.textContent=m;clearTimeout(d._t);d._t=setTimeout(function(){d.remove()},8000);
+}
+function say(t,r){
+  if(!('speechSynthesis' in window)){sayNote('이 브라우저는 소리 읽기를 지원하지 않아요. 크롬에서 열어 보세요.');return;}
+  try{
+    if(!(speechSynthesis.getVoices()||[]).length&&VWAIT<12){VWAIT++;setTimeout(function(){say(t,r)},250);return;}
+    var v=enVoice();
+    if(!v){sayNote('이 컴퓨터에 영어 음성이 없어요. 윈도우 설정 → 시간 및 언어 → 음성에서 English 음성을 추가한 뒤 크롬을 다시 켜 주세요.');return;}
+    VWAIT=0;speechSynthesis.cancel();
+    setTimeout(function(){
+      var u=new SpeechSynthesisUtterance(t),spoke=false;
+      try{u.voice=v}catch(e){}   // 음성 지정이 안 되더라도 재생은 계속되게
+      u.lang=(v&&v.lang)||'en-US';u.rate=r||.85;u.volume=1;
+      u.onstart=function(){spoke=true};
+      u.onerror=function(e){var x=e&&e.error;
+        if(x&&x!=='interrupted'&&x!=='canceled')sayNote(x==='not-allowed'?'브라우저가 소리를 막았어요. 화면을 한 번 누른 뒤 다시 들어 보세요.':'소리를 내지 못했어요 ('+x+'). 탭을 새로고침해 보세요.');};
+      speechSynthesis.speak(u);
+      if(speechSynthesis.paused)speechSynthesis.resume();
+      setTimeout(function(){
+        if(!spoke&&!speechSynthesis.speaking&&!speechSynthesis.pending)
+          sayNote('소리가 나오지 않았어요. 컴퓨터 볼륨과 크롬 탭 음소거를 확인하고, 안 되면 새로고침해 보세요.');
+      },2500);
+    },60);
+  }catch(e){sayNote('소리 재생 중 문제가 생겼어요. 새로고침해 보세요.');}
+}
+if('speechSynthesis' in window){speechSynthesis.getVoices();
+  if(speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',function(){});}
 function home(){
   clearTimeout(timer);list=null;
   var h='<div class="mh"><h2 style="margin:0">'+esc(bookName())+' 단어 퀴즈</h2><button class="pill" data-a="books">📚 책 →</button></div>';
