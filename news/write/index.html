@@ -157,7 +157,7 @@ function speak1(t,r,gen,n,done){
       u.onend=function(){
         if(gen!==SAYGEN)return;
         var ms=Date.now()-t0;
-        if(n>1){clearTimeout(SAYT);SAYT=setTimeout(function(){speak1(t,r,gen,n-1,done)},2500);return}
+        if(n>1){clearTimeout(SAYT);SAYT=setTimeout(function(){speak1(t,r,gen,n-1,done)},1500);return}
         if(done)done(ms);
       };
       speechSynthesis.speak(u);
@@ -179,6 +179,14 @@ function keepAwake(on){
 }
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&typeof PLAYING!=='undefined'&&PLAYING)keepAwake(true)});
 
+var SRCS={kh:{name:'코리아헤럴드',list:'days.json',dir:'days/'},mk:{name:'매일경제',list:'mk.json',dir:'mk/'}};
+var SRC='kh';try{SRC=localStorage.getItem('news_src')||'kh'}catch(e){}
+if(!SRCS[SRC])SRC='kh';
+function srcRow(){
+  var h='<div class="row" style="margin:0 0 10px">';
+  for(var k in SRCS)h+='<button class="pill'+(k===SRC?' on':'')+'" data-src="'+k+'">'+SRCS[k].name+'</button>';
+  return h+'</div>';
+}
 /* ---------- 날짜별 뉴스 ---------- */
 var DAYS=[],DAY='',NEWS=null,SS=[],vm='';
 function flatten(items){
@@ -190,14 +198,14 @@ function flatten(items){
 function ymd(t){return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
 function today(){return ymd(new Date())}
 function loadDays(ok,fail){
-  fetch(BASE+'days.json?v='+Date.now(),{cache:'no-store'})
-    .then(function(r){if(!r.ok)throw new Error('아직 올라온 뉴스가 없어요.');return r.json()})
+  fetch(BASE+SRCS[SRC].list+'?v='+Date.now(),{cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error(SRCS[SRC].name+' 뉴스가 아직 없어요.');return r.json()})
     .then(function(j){DAYS=(j.days||[]).slice().sort();
-      if(!DAYS.length)throw new Error('아직 올라온 뉴스가 없어요.');ok()})
+      if(!DAYS.length)throw new Error(SRCS[SRC].name+' 뉴스가 아직 없어요.');ok()})
     .catch(function(e){fail((e&&e.message)||'뉴스 목록을 가져오지 못했어요.')});
 }
 function loadDay(d,ok,fail){
-  fetch(BASE+'days/'+d+'.json?v='+Date.now(),{cache:'no-store'})
+  fetch(BASE+SRCS[SRC].dir+d+'.json?v='+Date.now(),{cache:'no-store'})
     .then(function(r){if(!r.ok)throw new Error(d+' 뉴스를 찾지 못했어요.');return r.json()})
     .then(function(j){
       if(!j||!j.items||!j.items.length)throw new Error(d+' 뉴스가 비어 있어요.');
@@ -226,7 +234,7 @@ function calHTML(){
 
 var PAGE='write';
 /* ---------- 끝낸 표시 (날짜별로 남아요) ---------- */
-var DKEY='news_done_'+PAGE,DONE={};
+var DKEY='news_done_'+PAGE+'_'+SRC;var DONE={};
 try{DONE=JSON.parse(localStorage.getItem(DKEY)||'{}')}catch(e){}
 function markDone(k){
   if(!DAY)return;
@@ -244,6 +252,7 @@ var RATE=.9,i=0,done=null,myAns='',score=0,missed=[],LOOPN=20;
 function home(){
   sayStop();
   var h='<div class="mh"><b>오늘의 뉴스 · 받아쓰기</b><a href="../" style="text-decoration:none"><button class="pill">← 따라 읽기</button></a></div>';
+  h+=srcRow();
   if(DAYS.length)h+=calHTML();
   if(!NEWS){
     h+='<div class="card"><div class="big">오늘의 영어 뉴스</div><p class="muted" id="msg">'+esc(ERR||'불러오는 중…')+'</p>'
@@ -317,6 +326,13 @@ document.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t)return;
   sayStop();
   var a=t.dataset.a;
+  if(t.dataset.src&&t.dataset.src!==SRC){                     // 신문사 바꾸기
+    SRC=t.dataset.src;try{localStorage.setItem('news_src',SRC)}catch(e){}
+    DAYS=[];DAY='';NEWS=null;SS=[];vm='';
+    try{DONE=JSON.parse(localStorage.getItem('news_done_'+PAGE+'_'+SRC)||'{}')}catch(e){DONE={}}
+    DKEY='news_done_'+PAGE+'_'+SRC;
+    home();return go();
+  }
   if(t.dataset.d)return go(t.dataset.d);                      // 달력에서 날짜 고르기
   if(a==='pm'||a==='nm'){var y=+vm.slice(0,4),mo=+vm.slice(5,7)+(a==='nm'?1:-1);
     if(mo<1){mo=12;y--}if(mo>12){mo=1;y++}vm=y+'-'+('0'+mo).slice(-2);return home()}

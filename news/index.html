@@ -27,6 +27,10 @@ input{width:100%;padding:0 14px;font-size:1.15rem;background:var(--bg);color:var
 .ko{color:var(--muted);font-size:1rem;word-break:keep-all}
 .bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:14px 0 2px}
 .bar i{display:block;height:100%;background:var(--ac);width:0;transition:width .25s}
+.say{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:14px 0 4px}
+.say i{display:block;height:100%;width:0;background:var(--ac)}
+.say.talk i{width:100%;background:var(--muted);transition:none}
+.saylab{font-size:.85rem;color:var(--muted);text-align:center;margin-bottom:10px}
 .src{font-size:.8rem;color:var(--muted);margin-top:2px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .cal .h{font-size:.78rem;color:var(--muted);padding:3px 0}
@@ -120,6 +124,14 @@ function keepAwake(on){
 }
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&typeof PLAYING!=='undefined'&&PLAYING)keepAwake(true)});
 
+var SRCS={kh:{name:'코리아헤럴드',list:'days.json',dir:'days/'},mk:{name:'매일경제',list:'mk.json',dir:'mk/'}};
+var SRC='kh';try{SRC=localStorage.getItem('news_src')||'kh'}catch(e){}
+if(!SRCS[SRC])SRC='kh';
+function srcRow(){
+  var h='<div class="row" style="margin:0 0 10px">';
+  for(var k in SRCS)h+='<button class="pill'+(k===SRC?' on':'')+'" data-src="'+k+'">'+SRCS[k].name+'</button>';
+  return h+'</div>';
+}
 /* ---------- 날짜별 뉴스 ---------- */
 var DAYS=[],DAY='',NEWS=null,SS=[],vm='';
 function flatten(items){
@@ -131,14 +143,14 @@ function flatten(items){
 function ymd(t){return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
 function today(){return ymd(new Date())}
 function loadDays(ok,fail){
-  fetch(BASE+'days.json?v='+Date.now(),{cache:'no-store'})
-    .then(function(r){if(!r.ok)throw new Error('아직 올라온 뉴스가 없어요.');return r.json()})
+  fetch(BASE+SRCS[SRC].list+'?v='+Date.now(),{cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error(SRCS[SRC].name+' 뉴스가 아직 없어요.');return r.json()})
     .then(function(j){DAYS=(j.days||[]).slice().sort();
-      if(!DAYS.length)throw new Error('아직 올라온 뉴스가 없어요.');ok()})
+      if(!DAYS.length)throw new Error(SRCS[SRC].name+' 뉴스가 아직 없어요.');ok()})
     .catch(function(e){fail((e&&e.message)||'뉴스 목록을 가져오지 못했어요.')});
 }
 function loadDay(d,ok,fail){
-  fetch(BASE+'days/'+d+'.json?v='+Date.now(),{cache:'no-store'})
+  fetch(BASE+SRCS[SRC].dir+d+'.json?v='+Date.now(),{cache:'no-store'})
     .then(function(r){if(!r.ok)throw new Error(d+' 뉴스를 찾지 못했어요.');return r.json()})
     .then(function(j){
       if(!j||!j.items||!j.items.length)throw new Error(d+' 뉴스가 비어 있어요.');
@@ -167,7 +179,7 @@ function calHTML(){
 
 var PAGE='shadow';
 /* ---------- 끝낸 표시 (날짜별로 남아요) ---------- */
-var DKEY='news_done_'+PAGE,DONE={};
+var DKEY='news_done_'+PAGE+'_'+SRC;var DONE={};
 try{DONE=JSON.parse(localStorage.getItem(DKEY)||'{}')}catch(e){}
 function markDone(k){
   if(!DAY)return;
@@ -181,7 +193,7 @@ function doneTag(k){
 function dayFin(d){var o=DONE[d];return!!(o&&Object.keys(o).length)}
 
 /* ================= 따라 읽기 ================= */
-var EXTRA=1500,RATE=.9,i=0,PLAYING=false,timer=0;
+var EXTRA=2000,RATE=.9,i=0,PLAYING=false,timer=0;
 function pad2(n){return(n<10?'0':'')+n}
 function mmss(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+pad2(s%60)}
 function estTotal(){ // 대략: 한 단어 0.42초 × (읽기 + 따라 읽기) + 여유
@@ -191,6 +203,7 @@ function estTotal(){ // 대략: 한 단어 0.42초 × (읽기 + 따라 읽기) +
 function home(){
   sayStop();PLAYING=false;keepAwake(false);
   var h='<div class="mh"><b>오늘의 뉴스 · 따라 읽기</b><a href="write/" style="text-decoration:none"><button class="pill">받아쓰기 →</button></a></div>';
+  h+=srcRow();
   if(DAYS.length)h+=calHTML();
   if(!NEWS){
     h+='<div class="card"><div class="big">오늘의 영어 뉴스</div><p class="muted" id="msg">'+esc(ERR||'불러오는 중…')+'</p>'
@@ -220,6 +233,7 @@ function view(){
     +'<div class="bar"><i style="width:'+Math.round(i/SS.length*100)+'%"></i></div>'
     +'<div class="hd" style="margin-top:12px">'+esc(s.title)+'</div>'
     +'<div class="en">'+esc(s.en)+'</div><div class="ko">'+esc(s.ko)+'</div>'
+    +'<div class="say" id="sayb"><i></i></div><div class="saylab" id="sayl">&nbsp;</div>'
     +'<div class="row"><button class="on" data-a="'+(PLAYING?'pause':'play2')+'">'+(PLAYING?'❚❚ 멈춤':'▶ 계속')+'</button>'
     +'<button data-a="prev">◀ 이전</button><button data-a="next">다음 ▶</button><button data-a="again">다시 듣기</button></div>'
     +'<div class="row"><button class="pill" data-a="rate">속도 '+RATE.toFixed(2)+'×</button>'
@@ -227,19 +241,31 @@ function view(){
     +'<button class="pill" data-a="home">그만하기</button></div></div>';
   app.innerHTML=h;
 }
+function bar(state,dur){            // 듣는 중 / 따라 말할 시간 남은 만큼
+  var b=document.getElementById('sayb'),l=document.getElementById('sayl');
+  if(!b)return;var fill=b.firstChild;
+  if(state==='talk'){b.className='say talk';fill.style.transition='none';fill.style.width='100%';
+    if(l)l.textContent='듣는 중…';return;}
+  b.className='say';
+  if(l)l.textContent='따라 말해 보세요';
+  fill.style.transition='none';fill.style.width='100%';
+  void fill.offsetWidth;                                  // 되감기를 브라우저에 알려 줌
+  fill.style.transition='width '+dur+'ms linear';fill.style.width='0%';
+}
 function step(){
   if(!PLAYING)return;
   var s=SS[i];if(!s)return view();
-  view();
+  view();bar('talk');
   say(s.en,RATE,1,function(ms){
     if(!PLAYING)return;
+    var wait=ms+EXTRA;bar('wait',wait);
     timer=setTimeout(function(){
       if(!PLAYING)return;
       var nx=SS[i+1];
       if(!nx||nx.ai!==s.ai)markDone('a'+s.ai);   // 기사 하나를 끝까지 들었어요
       if(!nx)markDone('all');
       i++;step();
-    },ms+EXTRA);   // 읽은 만큼 + 따라 말할 여유
+    },wait);   // 읽은 만큼 + 따라 말할 여유
   });
 }
 function play(from){
@@ -250,6 +276,13 @@ function pause(){PLAYING=false;clearTimeout(timer);sayStop();keepAwake(false);vi
 document.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t)return;
   var a=t.dataset.a;
+  if(t.dataset.src&&t.dataset.src!==SRC){                     // 신문사 바꾸기
+    sayStop();PLAYING=false;clearTimeout(timer);keepAwake(false);SRC=t.dataset.src;try{localStorage.setItem('news_src',SRC)}catch(e){}
+    DAYS=[];DAY='';NEWS=null;SS=[];vm='';
+    try{DONE=JSON.parse(localStorage.getItem('news_done_'+PAGE+'_'+SRC)||'{}')}catch(e){DONE={}}
+    DKEY='news_done_'+PAGE+'_'+SRC;
+    home();return go();
+  }
   if(t.dataset.d)return go(t.dataset.d);                      // 달력에서 날짜 고르기
   if(a==='pm'||a==='nm'){var y=+vm.slice(0,4),mo=+vm.slice(5,7)+(a==='nm'?1:-1);
     if(mo<1){mo=12;y--}if(mo>12){mo=1;y++}vm=y+'-'+('0'+mo).slice(-2);return home()}
