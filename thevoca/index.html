@@ -1990,7 +1990,8 @@ var app=document.getElementById('app'),day=1,set=0,mode=0,list=null,i=0,done=nul
     sent={},fb=null,fk='',tries=0,shown=false,myAns='',flash='',showEx=false,atResult=false;
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function norm(s){return(s||'').toLowerCase().replace(/[\u2019']/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
-var VWAIT=0;
+var VWAIT=0,SAYGEN=0,SAYT=0;
+function sayStop(){SAYGEN++;clearTimeout(SAYT);}   // 예약된 반복 재생만 취소
 function enVoice(){
   if(!('speechSynthesis' in window))return null;
   var vs=speechSynthesis.getVoices()||[],best=null;
@@ -2007,10 +2008,12 @@ function sayNote(m){
     d.onclick=function(){d.remove()};document.body.appendChild(d);}
   d.textContent=m;clearTimeout(d._t);d._t=setTimeout(function(){d.remove()},8000);
 }
-function say(t,r){
+function say(t,r,n){return speak1(t,r,++SAYGEN,n||1);}   // n=2 면 한 번 읽고 2초 뒤 한 번 더
+function speak1(t,r,gen,n){
+  if(gen!==SAYGEN)return;
   if(!('speechSynthesis' in window)){sayNote('이 브라우저는 소리 읽기를 지원하지 않아요. 크롬에서 열어 보세요.');return;}
   try{
-    if(!(speechSynthesis.getVoices()||[]).length&&VWAIT<12){VWAIT++;setTimeout(function(){say(t,r)},250);return;}
+    if(!(speechSynthesis.getVoices()||[]).length&&VWAIT<12){VWAIT++;setTimeout(function(){speak1(t,r,gen,n)},250);return;}
     var v=enVoice();
     if(!v){sayNote('이 컴퓨터에 영어 음성이 없어요. 윈도우 설정 → 시간 및 언어 → 음성에서 English 음성을 추가한 뒤 크롬을 다시 켜 주세요.');return;}
     VWAIT=0;speechSynthesis.cancel();
@@ -2021,6 +2024,7 @@ function say(t,r){
       u.onstart=function(){spoke=true};
       u.onerror=function(e){var x=e&&e.error;
         if(x&&x!=='interrupted'&&x!=='canceled')sayNote(x==='not-allowed'?'브라우저가 소리를 막았어요. 화면을 한 번 누른 뒤 다시 들어 보세요.':'소리를 내지 못했어요 ('+x+'). 탭을 새로고침해 보세요.');};
+      u.onend=function(){if(n>1&&gen===SAYGEN){clearTimeout(SAYT);SAYT=setTimeout(function(){speak1(t,r,gen,n-1)},2000);}};
       speechSynthesis.speak(u);
       if(speechSynthesis.paused)speechSynthesis.resume();
       setTimeout(function(){
@@ -2276,7 +2280,7 @@ function ask(){
   if(i>=list.length)return result();
   done=null;tries=0;shown=false;myAns='';showEx=false;draw();
   var x=list[i];
-  if(mode===3)say(model3(x.w));else if(mode===1)say(x.w);
+  if(mode===3)say(model3(x.w),0,2);else if(mode===1)say(x.w);
 }
 function head(){return'<div class="card"><div class="muted">'+(i+1)+' / '+list.length+' · '+book+'권 Day '+day+' · '+score+'개 통과</div>'}
 function inputRow(extra){return'<input id="ans" autocomplete="off" autocapitalize="sentences" autocorrect="on" spellcheck="true" placeholder="Write one sentence" value="'+esc(myAns)+'"><div class="row"><button class="on" data-a="check">확인</button>'+extra+'<button data-a="skip">건너뛰기</button><button data-a="home">그만하기</button></div>'}
@@ -2366,6 +2370,7 @@ function check4(){
 }
 function draw(){return mode===4?draw4():mode===1?draw1():mode===2?draw2():draw3()}
 function check(){
+  sayStop();
   if(mode===4)return check4();
   var a=document.getElementById('ans');if(!a||!a.value.trim())return;
   var x=list[i];

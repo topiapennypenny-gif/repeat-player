@@ -374,7 +374,8 @@ function cal(){
 }
 var app=document.getElementById('app'),set=0,mode=1,list=null,i=0,done=null,score=0,missed=[],timer,sent={},setList=[],fb=null,fk='',tries=0,shown=false,myAns='';
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
-var VWAIT=0;
+var VWAIT=0,SAYGEN=0,SAYT=0;
+function sayStop(){SAYGEN++;clearTimeout(SAYT);}   // 예약된 반복 재생만 취소
 function enVoice(){
   if(!('speechSynthesis' in window))return null;
   var vs=speechSynthesis.getVoices()||[],best=null;
@@ -391,10 +392,12 @@ function sayNote(m){
     d.onclick=function(){d.remove()};document.body.appendChild(d);}
   d.textContent=m;clearTimeout(d._t);d._t=setTimeout(function(){d.remove()},8000);
 }
-function say(t,r){
+function say(t,r,n){return speak1(t,r,++SAYGEN,n||1);}   // n=2 면 한 번 읽고 2초 뒤 한 번 더
+function speak1(t,r,gen,n){
+  if(gen!==SAYGEN)return;
   if(!('speechSynthesis' in window)){sayNote('이 브라우저는 소리 읽기를 지원하지 않아요. 크롬에서 열어 보세요.');return;}
   try{
-    if(!(speechSynthesis.getVoices()||[]).length&&VWAIT<12){VWAIT++;setTimeout(function(){say(t,r)},250);return;}
+    if(!(speechSynthesis.getVoices()||[]).length&&VWAIT<12){VWAIT++;setTimeout(function(){speak1(t,r,gen,n)},250);return;}
     var v=enVoice();
     if(!v){sayNote('이 컴퓨터에 영어 음성이 없어요. 윈도우 설정 → 시간 및 언어 → 음성에서 English 음성을 추가한 뒤 크롬을 다시 켜 주세요.');return;}
     VWAIT=0;speechSynthesis.cancel();
@@ -405,6 +408,7 @@ function say(t,r){
       u.onstart=function(){spoke=true};
       u.onerror=function(e){var x=e&&e.error;
         if(x&&x!=='interrupted'&&x!=='canceled')sayNote(x==='not-allowed'?'브라우저가 소리를 막았어요. 화면을 한 번 누른 뒤 다시 들어 보세요.':'소리를 내지 못했어요 ('+x+'). 탭을 새로고침해 보세요.');};
+      u.onend=function(){if(n>1&&gen===SAYGEN){clearTimeout(SAYT);SAYT=setTimeout(function(){speak1(t,r,gen,n-1)},2000);}};
       speechSynthesis.speak(u);
       if(speechSynthesis.paused)speechSynthesis.resume();
       setTimeout(function(){
@@ -662,6 +666,7 @@ function draw5(){
   var a=document.getElementById('ans');if(a){a.focus();var v=a.value;a.value='';a.value=v}
 }
 function check45(){
+  sayStop();
   var a=document.getElementById('ans'),x=list[i],o=F(x.w);
   if(!a||!a.value.trim())return;
   var oks=mode===5?[model5(x.w)]:[o.f,o.n];
@@ -686,7 +691,7 @@ function ask(){
   if(i>=list.length){return result()}
   done=null;tries=0;shown=false;myAns='';draw();
   var x=list[i];
-  if(mode===5)say(model5(x.w));else if(mode===1||mode===3)say(x.w);else timer=setTimeout(function(){var a=document.getElementById('ans');if(a&&!a.value)say(x.w)},3000);
+  if(mode===5)say(model5(x.w),0,2);else if(mode===1||mode===3)say(x.w);else timer=setTimeout(function(){var a=document.getElementById('ans');if(a&&!a.value)say(x.w)},3000);
 }
 function draw3(){
   var x=list[i],h='<div class="card"><div class="muted">'+(i+1)+' / '+list.length+' · 통과 '+score+'</div><div class="big" style="margin-bottom:4px">'+esc(x.w)+'</div><div>'+esc(x.ko)+'</div><div class="muted">'+esc(x.en)+'</div>';
