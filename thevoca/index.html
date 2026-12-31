@@ -37,6 +37,7 @@ button{background:var(--card);color:var(--ink);padding:0 16px;cursor:pointer}
 button.on{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:700}
 input{width:100%;padding:0 14px;font-size:1.15rem;background:var(--bg);color:var(--ink)}
 textarea{width:100%;padding:10px 12px;font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+textarea#ans{font-size:1.15rem;line-height:1.5;min-height:5.2em;padding:11px 13px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .big{font-size:1.5rem;font-weight:700;margin:8px 0 14px}
 .muted{color:var(--muted);font-size:.9rem}
@@ -2293,14 +2294,14 @@ function ask(){
   if(mode===3)say(model3(x.w),0,LOOPN);else if(mode===1)say(x.w);
 }
 function head(){return'<div class="card"><div class="muted">'+(i+1)+' / '+list.length+' · '+book+'권 Day '+day+' · '+score+'개 통과</div>'}
-function inputRow(extra){return'<input id="ans" autocomplete="off" autocapitalize="sentences" autocorrect="on" spellcheck="true" placeholder="Write one sentence" value="'+esc(myAns)+'"><div class="row"><button class="on" data-a="check">확인</button>'+extra+'<button data-a="skip">건너뛰기</button><button data-a="home">그만하기</button></div>'}
+function inputRow(extra){return'<textarea id="ans" rows="2" autocomplete="off" autocapitalize="sentences" autocorrect="on" spellcheck="true" placeholder="Write one sentence">'+esc(myAns)+'</textarea><div class="row"><button class="on" data-a="check">확인</button>'+extra+'<button data-a="skip">건너뛰기</button><button data-a="home">그만하기</button></div>'}
 function refBox(x){return'<div class="mine" style="margin-top:12px">'+(x.en?'<div class="muted" style="margin-bottom:4px">'+esc(x.en)+'</div>':'')+esc(x.ex)+(x.exk?'<span class="cx">'+esc(x.exk)+'</span>':'')+'</div>'}
 function draw1(){
   var x=list[i],h=head();
   h+='<div class="big" style="margin-bottom:2px">'+esc(x.w)+'</div><div>'+esc(x.ko)+'</div>';
   if(done===null){
     h+='<p class="muted" style="margin:14px 0 8px">이 단어를 넣어서 영어 문장을 <b>하나</b> 만들어 보세요. (4단어 이상)</p>';
-    h+='<input id="ans" autocomplete="off" autocapitalize="sentences" autocorrect="on" spellcheck="true" placeholder="Write one sentence" value="'+esc(sent[x.w]||'')+'">';
+    h+='<textarea id="ans" rows="2" autocomplete="off" autocapitalize="sentences" autocorrect="on" spellcheck="true" placeholder="Write one sentence">'+esc(sent[x.w]||'')+'</textarea>';
     h+='<div class="row"><button class="on" data-a="check">확인</button><button data-a="say">발음 듣기</button><button data-a="ex">'+(showEx?'교재 예문 숨기기':'교재 예문 보기')+'</button><button data-a="skip">건너뛰기</button><button data-a="home">그만하기</button></div>';
     if(showEx)h+=refBox(x);
   }else{
@@ -2473,7 +2474,7 @@ document.addEventListener('keydown',function(e){
   bs[(at+1)%bs.length].focus();
 });
 document.addEventListener('keydown',function(e){
-  if(e.key!=='Enter'||e.repeat||e.isComposing||!list||e.target.tagName==='BUTTON'||e.target.tagName==='TEXTAREA')return;
+  if(e.key!=='Enter'||e.repeat||e.isComposing||!list||e.target.tagName==='BUTTON'||(e.target.tagName==='TEXTAREA'&&e.target.id!=='ans'))return;   // 답 칸의 엔터는 줄바꿈이 아니라 확인
   if(atResult){                            // 결과 화면: 엔터로 가장 중요한 버튼 누르기
     var rr=app.querySelectorAll('.row');if(!rr.length)return;
     var lr=rr[rr.length-1],bt=lr.querySelector('button.on')||lr.querySelector('button');

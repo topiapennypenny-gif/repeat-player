@@ -31,6 +31,8 @@ input{width:100%;padding:0 14px;font-size:1.15rem;background:var(--bg);color:var
 .hd{font-size:.92rem;color:var(--ac);font-weight:700}
 .mine{font-size:1.05rem;padding:9px 11px;border-radius:9px;background:var(--bg);border:1px solid var(--line);word-break:break-word}
 .mine.no{border-color:var(--bad)}
+textarea{width:100%;font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+textarea#ans{font-size:1.15rem;line-height:1.5;min-height:5.2em;padding:11px 13px}
 .w{padding:1px 2px;border-radius:4px}
 .w.bad{background:rgba(194,58,48,.18);text-decoration:underline wavy var(--bad)}
 .w.miss{background:rgba(27,138,76,.18)}
@@ -174,7 +176,7 @@ function draw(){
     +'<div class="hd" style="margin-top:12px">'+esc(s.title)+'</div>';
   if(done===null){
     h+='<p class="muted" style="margin:10px 0 6px">들리는 대로 써 보세요. 답을 넣을 때까지 계속 읽어 줘요.</p>'
-      +'<input id="ans" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" placeholder="Write the sentence">'
+      +'<textarea id="ans" rows="2" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" placeholder="Write the sentence"></textarea>'
       +'<div class="row"><button class="on" data-a="check">확인</button><button data-a="again">다시 듣기</button>'
       +'<button data-a="slow">느리게</button><button data-a="skip">건너뛰기</button><button data-a="home">그만하기</button></div>';
   }else{
@@ -209,7 +211,7 @@ document.addEventListener('click',function(e){
   if(a==='home')return home();
 });
 document.addEventListener('keydown',function(e){
-  if(e.key!=='Enter'||e.repeat||e.isComposing||!LIST.length)return;
+  if(e.key!=='Enter'||e.repeat||e.isComposing||!LIST.length)return;   // 엔터는 줄바꿈이 아니라 확인
   e.preventDefault();
   if(done===null)check();
   else{sayStop();i++;i<LIST.length?ask():draw()}

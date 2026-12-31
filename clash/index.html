@@ -35,6 +35,7 @@ li{margin-bottom:8px}
 .mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .mh b{font-size:1.1rem}
 textarea{width:100%;padding:10px 12px;font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+textarea#ans{font-size:1.15rem;line-height:1.5;min-height:5.2em;padding:11px 13px}
 .cal button.rev::before{content:'';position:absolute;left:4px;top:5px;width:7px;height:7px;border-radius:50%;background:#F0B965}
 .mine{font-size:1.05rem;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
 .warn{color:#b7791f}
@@ -646,7 +647,7 @@ function pasteUI(msg){
 // ---- 4번: 내 문장 고치기 / 5번: 받아쓰기 ----
 function model5(w){var o=F(w);return o.n||o.f||''}
 function head45(){return'<div class="card"><div class="muted">'+(i+1)+' / '+list.length+' · 맞은 개수 '+score+'</div>'}
-function inputRow(extra){return'<input id="ans" autocomplete="off" autocapitalize="sentences" autocorrect="on" spellcheck="true" placeholder="Write the sentence" value="'+esc(myAns)+'"><div class="row"><button class="on" data-a="check">확인</button>'+extra+'<button data-a="skip">건너뛰기</button><button data-a="home">그만하기</button></div>'}
+function inputRow(extra){return'<textarea id="ans" rows="2" autocomplete="off" autocapitalize="sentences" autocorrect="on" spellcheck="true" placeholder="Write the sentence">'+esc(myAns)+'</textarea><div class="row"><button class="on" data-a="check">확인</button>'+extra+'<button data-a="skip">건너뛰기</button><button data-a="home">그만하기</button></div>'}
 function wrongRow(model){
   if(shown||tries>=2)return'<div class="big ok" style="font-size:1.1rem;margin:12px 0 2px">정답 문장</div><div class="mine">'+esc(model)+'</div><div class="row"><button class="on" data-a="next">다음</button></div>';
   return hints(myAns,model)+'<div class="row"><button class="on" data-a="retry">다시 쓰기</button><button data-a="reveal">정답 보기</button><button data-a="next">다음</button></div>';
@@ -710,7 +711,7 @@ function ask(){
 function draw3(){
   var x=list[i],h='<div class="card"><div class="muted">'+(i+1)+' / '+list.length+' · 통과 '+score+'</div><div class="big" style="margin-bottom:4px">'+esc(x.w)+'</div><div>'+esc(x.ko)+'</div><div class="muted">'+esc(x.en)+'</div>';
   if(done===null){
-    h+='<p class="muted" style="margin:14px 0 8px">이 단어를 넣어서 영어 문장을 <b>하나</b> 만들어 보세요. (4단어 이상)</p><input id="ans" autocomplete="off" autocapitalize="sentences" autocorrect="on" spellcheck="true" placeholder="Write one sentence" value="'+esc(sent[x.w]||'')+'"><div class="row"><button class="on" data-a="check">확인</button><button data-a="say">발음 듣기</button><button data-a="skip">건너뛰기</button><button data-a="home">그만하기</button></div>';
+    h+='<p class="muted" style="margin:14px 0 8px">이 단어를 넣어서 영어 문장을 <b>하나</b> 만들어 보세요. (4단어 이상)</p><textarea id="ans" rows="2" autocomplete="off" autocapitalize="sentences" autocorrect="on" spellcheck="true" placeholder="Write one sentence">'+esc(sent[x.w]||'')+'</textarea><div class="row"><button class="on" data-a="check">확인</button><button data-a="say">발음 듣기</button><button data-a="skip">건너뛰기</button><button data-a="home">그만하기</button></div>';
   }else{
     h+='<div class="big" style="font-size:1.2rem;margin:14px 0 6px">'+esc(sent[x.w])+'</div>'+
       mark(fb.used,'단어를 썼어요','"'+x.w+'" 를 문장에 넣어 주세요',true)+
@@ -889,8 +890,8 @@ document.addEventListener('keydown',function(e){
     e.preventDefault();return home();
   }
   if(e.key==='Enter'&&!e.repeat&&!e.isComposing&&list&&i>=list.length&&!missed.length){e.preventDefault();return home()}
-  if(e.key!=='Enter'||e.repeat||e.isComposing||!list||i>=list.length||e.target.tagName==='BUTTON'||e.target.tagName==='TEXTAREA')return;
-  e.preventDefault();
+  if(e.key!=='Enter'||e.repeat||e.isComposing||!list||i>=list.length||e.target.tagName==='BUTTON'||(e.target.tagName==='TEXTAREA'&&e.target.id!=='ans'))return;
+  e.preventDefault();   // 답 칸의 엔터는 줄바꿈이 아니라 확인
   if(done===null)check();
   else if(document.querySelector('button[data-a=retry]')){done=null;draw()}
   else{i++;ask()}
