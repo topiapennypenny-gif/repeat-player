@@ -2000,6 +2000,7 @@ var app=document.getElementById('app'),day=1,set=0,mode=0,list=null,i=0,done=nul
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function norm(s){return(s||'').toLowerCase().replace(/[\u2019']/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
 var VWAIT=0,SAYGEN=0,SAYT=0;
+var LOOPN=20;   // 받아쓰기: 답을 넣을 때까지 2.5초 간격으로 다시 읽어요 (혼자 계속 떠들지 않게 최대 20번)
 function sayStop(){SAYGEN++;clearTimeout(SAYT);}   // 예약된 반복 재생만 취소
 function enVoice(){
   if(!('speechSynthesis' in window))return null;
@@ -2033,7 +2034,7 @@ function speak1(t,r,gen,n){
       u.onstart=function(){spoke=true};
       u.onerror=function(e){var x=e&&e.error;
         if(x&&x!=='interrupted'&&x!=='canceled')sayNote(x==='not-allowed'?'브라우저가 소리를 막았어요. 화면을 한 번 누른 뒤 다시 들어 보세요.':'소리를 내지 못했어요 ('+x+'). 탭을 새로고침해 보세요.');};
-      u.onend=function(){if(n>1&&gen===SAYGEN){clearTimeout(SAYT);SAYT=setTimeout(function(){speak1(t,r,gen,n-1)},2000);}};
+      u.onend=function(){if(n>1&&gen===SAYGEN){clearTimeout(SAYT);SAYT=setTimeout(function(){speak1(t,r,gen,n-1)},2500);}};
       speechSynthesis.speak(u);
       if(speechSynthesis.paused)speechSynthesis.resume();
       setTimeout(function(){
@@ -2289,7 +2290,7 @@ function ask(){
   if(i>=list.length)return result();
   done=null;tries=0;shown=false;myAns='';showEx=false;draw();
   var x=list[i];
-  if(mode===3)say(model3(x.w),0,2);else if(mode===1)say(x.w);
+  if(mode===3)say(model3(x.w),0,LOOPN);else if(mode===1)say(x.w);
 }
 function head(){return'<div class="card"><div class="muted">'+(i+1)+' / '+list.length+' · '+book+'권 Day '+day+' · '+score+'개 통과</div>'}
 function inputRow(extra){return'<input id="ans" autocomplete="off" autocapitalize="sentences" autocorrect="on" spellcheck="true" placeholder="Write one sentence" value="'+esc(myAns)+'"><div class="row"><button class="on" data-a="check">확인</button>'+extra+'<button data-a="skip">건너뛰기</button><button data-a="home">그만하기</button></div>'}
@@ -2425,6 +2426,7 @@ function result(){
 
 document.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t)return;
+  sayStop();   // 버튼을 누르면 반복 읽기는 멈춰요
   var a=t.dataset.a;
   if(t.dataset.book){book=t.dataset.book;try{localStorage.setItem('tv_book',book)}catch(err){}
     day=1;set=0;list=null;return home()}
@@ -2450,8 +2452,8 @@ document.addEventListener('click',function(e){
   else if(a==='retry'){done=null;draw()}
   else if(a==='reveal'){shown=true;if(done===null){var ia=document.getElementById('ans');myAns=ia?ia.value.trim():'';done=false;tries++;var kk=missed.indexOf(list[i]);if(kk<0)missed.push(list[i])}draw()}
   else if(a==='skip'){if(missed.indexOf(list[i])<0)missed.push(list[i]);i++;ask()}
-  else if(a==='say')say(mode===3?model3(list[i].w):list[i].w);
-  else if(a==='slow')say(model3(list[i].w),.55);
+  else if(a==='say')say(mode===3?model3(list[i].w):list[i].w,0,mode===3?LOOPN:1);
+  else if(a==='slow')say(model3(list[i].w),.55,mode===3?LOOPN:1);
   else if(a==='ex'){showEx=!showEx;draw()}
   else if(a==='aicheck')aiCheck(t);
   else if(a==='copy')copyText(claudePrompt(),t);
