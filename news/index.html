@@ -31,6 +31,10 @@ input{width:100%;padding:0 14px;font-size:1.15rem;background:var(--bg);color:var
 .say i{display:block;height:100%;width:0;background:var(--ac)}
 .say.talk i{width:100%;background:var(--muted);transition:none}
 .saylab{font-size:.85rem;color:var(--muted);text-align:center;margin-bottom:10px}
+.tcard{text-align:center;padding:26px 6px 22px}
+.tcard .n{font-size:.85rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.tcard .t{font-size:1.5rem;font-weight:700;line-height:1.35;margin:10px 0 8px}
+.tcard .k{color:var(--muted);font-size:.95rem}
 .src{font-size:.8rem;color:var(--muted);margin-top:2px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .cal .h{font-size:.78rem;color:var(--muted);padding:3px 0}
@@ -267,8 +271,16 @@ function view(){ONHOME=false;
   }
   var h='<div class="card"><div class="mh"><span class="muted">'+(i+1)+' / '+SS.length+' &middot; article '+(s.ai+1)+'</span>'
     +'<span class="muted">about '+mmss(estTotal()*(1-i/SS.length))+'</span></div>'
-    +'<div class="bar"><i style="width:'+Math.round(i/SS.length*100)+'%"></i></div>'
-    +'<div class="hd" style="margin-top:12px">'+esc(s.title)+'</div>'
+    +'<div class="bar"><i style="width:'+Math.round(i/SS.length*100)+'%"></i></div>';
+  if(CARD){                                   // 기사가 바뀔 때 제목만 잠깐
+    var a=NEWS.items[s.ai]||{};
+    app.innerHTML=h+'<div class="tcard"><div class="n">Article '+(s.ai+1)+' of '+NEWS.items.length+'</div>'
+      +'<div class="t">'+esc(s.title)+'</div><div class="k">'+esc(a.ko||'')+'</div></div>'
+      +'<div class="row"><button class="on" data-a="pause">❚❚ Pause</button>'
+      +'<button data-a="skipcard">Skip &#9654;</button><button class="pill" data-a="home">Stop</button></div></div>';
+    return;
+  }
+  h+='<div class="hd" style="margin-top:12px">'+esc(s.title)+'</div>'
     +'<div class="en">'+esc(s.en)+'</div><div class="ko">'+esc(s.ko)+'</div>'
     +'<div class="say" id="sayb"><i></i></div><div class="saylab" id="sayl">&nbsp;</div>'
     +'<div class="row"><button class="on" data-a="'+(PLAYING?'pause':'play2')+'">'+(PLAYING?'❚❚ Pause':'&#9654; Play')+'</button>'
@@ -289,7 +301,18 @@ function bar(state,dur){            // 듣는 중 / 따라 말할 시간 남은 
   void fill.offsetWidth;                                  // 되감기를 브라우저에 알려 줌
   fill.style.transition='width '+dur+'ms linear';fill.style.width='0%';
 }
+var CARD=false,TITLEMS=1600;
 function step(){
+  if(!PLAYING)return;
+  var s=SS[i];if(!s)return view();
+  if(i===0||!SS[i-1]||SS[i-1].ai!==s.ai){     // 기사가 바뀌는 자리 — 제목을 잠깐 띄우고 시작
+    CARD=true;view();clearTimeout(timer);
+    timer=setTimeout(function(){CARD=false;if(PLAYING)step2()},TITLEMS);
+    return;
+  }
+  step2();
+}
+function step2(){
   if(!PLAYING)return;
   var s=SS[i];if(!s)return view();
   view();bar('talk');
@@ -309,7 +332,7 @@ function play(from){
   if(typeof from==='number')i=from;
   PLAYING=true;keepAwake(true);clearTimeout(timer);step();
 }
-function pause(){PLAYING=false;clearTimeout(timer);sayStop();keepAwake(false);view()}
+function pause(){CARD=false;PLAYING=false;clearTimeout(timer);sayStop();keepAwake(false);view()}
 document.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t)return;
   var a=t.dataset.a;
@@ -336,10 +359,11 @@ document.addEventListener('click',function(e){
   if(a==='again2'){ERR='';return go(DAY||'')}
   if(a==='play')return play(0);
   if(a==='resume'||a==='play2')return play();
-  if(a==='pause')return pause();
-  if(a==='next'){clearTimeout(timer);sayStop();i=Math.min(SS.length,i+1);return PLAYING?step():view()}
-  if(a==='prev'){clearTimeout(timer);sayStop();i=Math.max(0,i-1);return PLAYING?step():view()}
-  if(a==='again'){clearTimeout(timer);sayStop();return PLAYING?step():say(SS[i].en,RATE)}
+  if(a==='pause'){CARD=false;return pause()}
+  if(a==='skipcard'){clearTimeout(timer);CARD=false;return PLAYING?step2():view()}   // 제목 그만 보고 바로 시작
+  if(a==='next'){clearTimeout(timer);sayStop();CARD=false;i=Math.min(SS.length,i+1);return PLAYING?step():view()}
+  if(a==='prev'){clearTimeout(timer);sayStop();CARD=false;i=Math.max(0,i-1);return PLAYING?step():view()}
+  if(a==='again'){clearTimeout(timer);sayStop();CARD=false;return PLAYING?step2():say(SS[i].en,RATE)}
   if(a==='rate'){RATE=RATE>=1.1?.7:Math.round((RATE+.1)*100)/100;return PLAYING?(clearTimeout(timer),sayStop(),step()):view()}
   if(a==='extra'){EXTRA=EXTRA>=3000?500:EXTRA+500;return view()}
   if(a==='home')return home();
