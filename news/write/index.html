@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오늘의 뉴스 · 받아쓰기</title>
+<style>
+:root{--bg:#eef1f3;--card:#fff;--ink:#14212a;--muted:#5a6a75;--line:#d3dce1;--ac:#0e6b78;--on:#fff;--good:#1b8a4c;--bad:#c23a30}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a20;--card:#17252d;--ink:#e8eff2;--muted:#9aaab4;--line:#2a3b45;--ac:#4fc3d1;--on:#04262b;--good:#4cc47f;--bad:#ff7a70}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:12px}
+button,input{font:inherit;min-height:46px;border-radius:10px;border:1px solid var(--line)}
+button{background:var(--card);color:var(--ink);padding:0 16px;cursor:pointer}
+button.on{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+input{width:100%;padding:0 14px;font-size:1.15rem;background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.big{font-size:1.5rem;font-weight:700;margin:8px 0 14px}
+.muted{color:var(--muted);font-size:.9rem}
+.ok{color:var(--good)}.no{color:var(--bad)}
+.pill{min-height:38px;border-radius:999px;padding:0 14px;font-size:.92rem;white-space:nowrap}
+.mh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.mh b{font-size:1.1rem}
+.en{font-size:1.45rem;line-height:1.5;font-weight:600;word-break:keep-all;margin:6px 0 4px}
+.ko{color:var(--muted);font-size:1rem;word-break:keep-all}
+.bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:14px 0 2px}
+.bar i{display:block;height:100%;background:var(--ac);width:0;transition:width .25s}
+.src{font-size:.8rem;color:var(--muted);margin-top:2px}
+.hd{font-size:.92rem;color:var(--ac);font-weight:700}
+.mine{font-size:1.05rem;padding:9px 11px;border-radius:9px;background:var(--bg);border:1px solid var(--line);word-break:break-word}
+.mine.no{border-color:var(--bad)}
+.w{padding:1px 2px;border-radius:4px}
+.w.bad{background:rgba(194,58,48,.18);text-decoration:underline wavy var(--bad)}
+.w.miss{background:rgba(27,138,76,.18)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+var BUILD='n1231a';
+var AI_URL='https://clash-check.topiapennypenny.workers.dev';
+var app=document.getElementById('app');
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function norm(s){return(s||'').toLowerCase().replace(/[\u2019']/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
+
+/* ---------- 소리 ---------- */
+var VWAIT=0,SAYGEN=0,SAYT=0;
+function sayStop(){SAYGEN++;clearTimeout(SAYT);try{speechSynthesis.cancel()}catch(e){}}
+function enVoice(){
+  if(!('speechSynthesis' in window))return null;
+  var vs=speechSynthesis.getVoices()||[],best=null;
+  for(var k=0;k<vs.length;k++){var v=vs[k];
+    if(!/^en[-_]/i.test(v.lang))continue;
+    if(/^en[-_]US/i.test(v.lang)&&/Google US|Samantha|Aria|Jenny|Ava|Zira|Allison|Nicky/i.test(v.name))return v;
+    if(!best||(/^en[-_]US/i.test(v.lang)&&!/^en[-_]US/i.test(best.lang)))best=v;}
+  return best;
+}
+function note(m,bad){
+  var d=document.getElementById('note');
+  if(!d){d=document.createElement('div');d.id='note';
+    d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:16px;max-width:92%;color:#fff;padding:11px 15px;border-radius:11px;font-size:.92rem;line-height:1.5;z-index:9999;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;word-break:keep-all';
+    d.onclick=function(){d.remove()};document.body.appendChild(d);}
+  d.style.background=bad===false?'#1b8a4c':'#b4232a';
+  d.textContent=m;clearTimeout(d._t);d._t=setTimeout(function(){d.remove()},7000);
+}
+/* say(글, 배속, 반복횟수, 끝났을 때(읽는 데 걸린 ms)) */
+function say(t,r,n,done){return speak1(t,r,++SAYGEN,n||1,done)}
+function speak1(t,r,gen,n,done){
+  if(gen!==SAYGEN)return;
+  if(!('speechSynthesis' in window)){note('이 브라우저는 소리 읽기를 지원하지 않아요. 크롬에서 열어 보세요.');return}
+  try{
+    if(!(speechSynthesis.getVoices()||[]).length&&VWAIT<12){VWAIT++;setTimeout(function(){speak1(t,r,gen,n,done)},250);return}
+    var v=enVoice();
+    if(!v){note('이 기기에 영어 음성이 없어요. 설정에서 English 음성을 추가해 주세요.');return}
+    VWAIT=0;speechSynthesis.cancel();
+    setTimeout(function(){
+      if(gen!==SAYGEN)return;
+      var u=new SpeechSynthesisUtterance(t),t0=Date.now(),spoke=false;
+      try{u.voice=v}catch(e){}
+      u.lang=(v&&v.lang)||'en-US';u.rate=r||.9;u.volume=1;
+      u.onstart=function(){spoke=true;t0=Date.now()};
+      u.onerror=function(e){var x=e&&e.error;
+        if(x&&x!=='interrupted'&&x!=='canceled')note(x==='not-allowed'?'브라우저가 소리를 막았어요. 화면을 한 번 누른 뒤 다시 해 보세요.':'소리를 내지 못했어요 ('+x+').')};
+      u.onend=function(){
+        if(gen!==SAYGEN)return;
+        var ms=Date.now()-t0;
+        if(n>1){clearTimeout(SAYT);SAYT=setTimeout(function(){speak1(t,r,gen,n-1,done)},2500);return}
+        if(done)done(ms);
+      };
+      speechSynthesis.speak(u);
+      if(speechSynthesis.paused)speechSynthesis.resume();
+      setTimeout(function(){if(gen===SAYGEN&&!spoke&&!speechSynthesis.speaking&&!speechSynthesis.pending)
+        note('소리가 나오지 않았어요. 볼륨과 음소거를 확인하고 새로고침해 보세요.')},2500);
+    },60);
+  }catch(e){note('소리 재생 중 문제가 생겼어요.')}
+}
+if('speechSynthesis' in window){speechSynthesis.getVoices();
+  if(speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',function(){});}
+
+/* ---------- 화면 꺼짐 방지 ---------- */
+var WL=null;
+function keepAwake(on){
+  if(!('wakeLock' in navigator))return;
+  if(on){navigator.wakeLock.request('screen').then(function(w){WL=w;w.addEventListener('release',function(){WL=null})}).catch(function(){})}
+  else if(WL){try{WL.release()}catch(e){}WL=null}
+}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&typeof PLAYING!=='undefined'&&PLAYING)keepAwake(true)});
+
+/* ---------- 오늘의 뉴스 받아오기 ---------- */
+var NEWS=null,SS=[];
+function flatten(items){
+  var out=[];
+  items.forEach(function(a,ai){(a.sentences||[]).forEach(function(s,si){
+    out.push({en:s.en,ko:s.ko,ai:ai,si:si,title:a.title,url:a.url});})});
+  return out;
+}
+function loadNews(make,ok,fail){
+  fetch(AI_URL+'/news',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({make:!!make})})
+    .then(function(r){return r.json().catch(function(){return{}}).then(function(j){
+      if(!r.ok)throw new Error(j.error||'뉴스를 가져오지 못했어요.');return j})})
+    .then(function(j){
+      if(!j.ready)return fail(null);
+      NEWS=j;SS=flatten(j.items||[]);ok(j);
+    })
+    .catch(function(e){fail((e&&e.message)||'인터넷 연결을 확인해 주세요.')});
+}
+
+/* ================= 받아쓰기 ================= */
+var RATE=.9,i=0,done=null,myAns='',score=0,missed=[],LOOPN=20;
+function home(){
+  sayStop();
+  var h='<div class="mh"><b>오늘의 뉴스 · 받아쓰기</b><a href="../" style="text-decoration:none"><button class="pill">← 따라 읽기</button></a></div>';
+  if(!NEWS){
+    h+='<div class="card"><div class="big">오늘의 영어 뉴스</div><p class="muted">한 문장씩 들려줘요. 답을 넣을 때까지 2.5초마다 다시 읽어요.</p>'
+      +'<div class="row"><button class="on" data-a="load">오늘 기사 받기</button></div><div id="msg" class="muted" style="margin-top:10px"></div></div>';
+    app.innerHTML=h;return;
+  }
+  h+='<div class="card"><div class="muted">'+esc(NEWS.day)+' · 기사 '+NEWS.items.length+'개 · 문장 '+SS.length+'개</div>'
+    +'<div class="row"><button class="on" data-a="all">전체 '+SS.length+'문장</button></div></div>';
+  NEWS.items.forEach(function(a,k){
+    var n=SS.filter(function(s){return s.ai===k}).length;
+    h+='<div class="card"><div class="hd">'+(k+1)+'. '+esc(a.title)+'</div><div class="ko" style="margin-top:4px">'+esc(a.ko)+'</div>'
+      +'<div class="row"><button class="pill" data-one="'+k+'">이 기사 '+n+'문장</button></div></div>';
+  });
+  app.innerHTML=h;
+}
+var LIST=[];
+function start(l){LIST=l;i=0;score=0;missed=[];done=null;ask()}
+function ask(){done=null;myAns='';draw();say(LIST[i].en,RATE,LOOPN)}
+function mark(mine,ans){   // 틀린 자리만 표시
+  var a=(mine.match(/\S+/g)||[]),b=(ans.match(/\S+/g)||[]),out='';
+  for(var k=0;k<Math.max(a.length,b.length);k++){
+    var x=a[k],y=b[k];
+    if(x==null)out+='<span class="w miss">'+esc(y)+'</span> ';
+    else if(y==null||norm(x)!==norm(y))out+='<span class="w bad">'+esc(x)+'</span> ';
+    else out+=esc(x)+' ';
+  }
+  return out.trim();
+}
+function draw(){
+  var s=LIST[i];
+  if(!s){
+    sayStop();
+    var h='<div class="card"><div class="big">'+score+' / '+LIST.length+'</div>';
+    h+=missed.length?'<b>다시 볼 문장</b><ul>'+missed.map(function(x){return'<li>'+esc(x.en)+'<span class="ko" style="display:block">'+esc(x.ko)+'</span></li>'}).join('')+'</ul>':'<div>모두 맞혔어요 🤗</div>';
+    app.innerHTML=h+'<div class="row">'+(missed.length?'<button class="on" data-a="redo">틀린 것만 다시</button>':'')+'<button data-a="home">처음으로</button><a href="../"><button>따라 읽기</button></a></div></div>';
+    return;
+  }
+  var n=(s.en.match(/[A-Za-z0-9']+/g)||[]).length;
+  var h='<div class="card"><div class="mh"><span class="muted">'+(i+1)+' / '+LIST.length+' · 맞은 개수 '+score+'</span><span class="muted">'+n+'단어</span></div>'
+    +'<div class="bar"><i style="width:'+Math.round(i/LIST.length*100)+'%"></i></div>'
+    +'<div class="hd" style="margin-top:12px">'+esc(s.title)+'</div>';
+  if(done===null){
+    h+='<p class="muted" style="margin:10px 0 6px">들리는 대로 써 보세요. 답을 넣을 때까지 계속 읽어 줘요.</p>'
+      +'<input id="ans" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" placeholder="Write the sentence">'
+      +'<div class="row"><button class="on" data-a="check">확인</button><button data-a="again">다시 듣기</button>'
+      +'<button data-a="slow">느리게</button><button data-a="skip">건너뛰기</button><button data-a="home">그만하기</button></div>';
+  }else{
+    h+='<div class="mine'+(done?'':' no')+'" style="margin-top:10px">'+(done?esc(myAns):mark(myAns,s.en))+'</div>';
+    if(!done)h+='<p class="muted" style="margin:10px 0 4px">정답</p><div class="mine">'+esc(s.en)+'</div>';
+    h+='<div class="ko" style="margin-top:8px">'+esc(s.ko)+'</div>'
+      +'<div class="row"><button class="on" data-a="next">다음</button><button data-a="again">다시 듣기</button></div>';
+  }
+  app.innerHTML=h;
+  var a=document.getElementById('ans');if(a){a.focus();var v=a.value;a.value='';a.value=v}
+}
+function check(){
+  var a=document.getElementById('ans');if(!a||!a.value.trim())return;
+  sayStop();myAns=a.value.trim();
+  done=norm(myAns)===norm(LIST[i].en);
+  if(done)score++;else if(missed.indexOf(LIST[i])<0)missed.push(LIST[i]);
+  draw();
+}
+document.addEventListener('click',function(e){
+  var t=e.target.closest('button');if(!t)return;
+  sayStop();
+  var a=t.dataset.a;
+  if(t.dataset.one!=null){var g=+t.dataset.one;return start(SS.filter(function(s){return s.ai===g}))}
+  if(a==='load'){
+    t.disabled=true;t.textContent='기사를 모으고 요약하는 중… (30초쯤)';
+    var m=document.getElementById('msg');if(m)m.textContent='처음 한 번만 걸려요. 오늘은 이 다음부터 바로 떠요.';
+    return loadNews(true,function(){home()},function(err){
+      t.disabled=false;t.textContent='오늘 기사 받기';
+      if(m)m.textContent=err||'아직 준비되지 않았어요.';});
+  }
+  if(a==='all')return start(SS.slice());
+  if(a==='check')return check();
+  if(a==='again')return say(LIST[i].en,RATE,LOOPN);
+  if(a==='slow')return say(LIST[i].en,.55,LOOPN);
+  if(a==='skip'){if(missed.indexOf(LIST[i])<0)missed.push(LIST[i]);i++;return i<LIST.length?ask():draw()}
+  if(a==='next'){i++;return i<LIST.length?ask():draw()}
+  if(a==='redo')return start(missed.slice());
+  if(a==='home')return home();
+});
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter'||e.repeat||e.isComposing||!LIST.length)return;
+  e.preventDefault();
+  if(done===null)check();
+  else{sayStop();i++;i<LIST.length?ask():draw()}
+});
+loadNews(false,function(){home()},function(){home()});
+</script>
+</body>
+</html>
