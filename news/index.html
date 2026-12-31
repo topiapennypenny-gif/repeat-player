@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>오늘의 뉴스 · 따라 읽기</title>
+<title>Daily News &middot; Read Along</title>
 <style>
 :root{--bg:#eef1f3;--card:#fff;--ink:#14212a;--muted:#5a6a75;--line:#d3dce1;--ac:#0e6b78;--on:#fff;--good:#1b8a4c;--bad:#c23a30}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1a20;--card:#17252d;--ink:#e8eff2;--muted:#9aaab4;--line:#2a3b45;--ac:#4fc3d1;--on:#04262b;--good:#4cc47f;--bad:#ff7a70}}
@@ -64,14 +64,47 @@ function norm(s){return(s||'').toLowerCase().replace(/[\u2019']/g,'').replace(/[
 /* ---------- 소리 ---------- */
 var VWAIT=0,SAYGEN=0,SAYT=0;
 function sayStop(){SAYGEN++;clearTimeout(SAYT);try{speechSynthesis.cancel()}catch(e){}}
+var ACCS=[{k:'us',n:'US',re:/^en[-_]US/i},{k:'gb',n:'UK',re:/^en[-_](GB|UK)/i},
+            {k:'au',n:'AU',re:/^en[-_]AU/i},{k:'in',n:'India',re:/^en[-_]IN/i}];
+var ACC='us',GEN='f';
+try{ACC=localStorage.getItem('news_acc')||'us';GEN=localStorage.getItem('news_gen')||'f'}catch(e){}
+var FEMRE=/female|woman|zira|hazel|catherine|samantha|aria|jenny|ava|allison|nicky|susan|libby|sonia|natasha|clara|michelle|emily|karen|serena|fiona|moira|tessa|neerja|heera|maisie|yan/i;
+var MALERE=/\bmale\b|\bman\b|david|mark|george|ryan|james|\bguy\b|william|thomas|aaron|arthur|liam|brian|eric|roger|steffan|daniel|oliver|alex|fred|prabhat|ravi|christopher|\bsam\b/i;
+function enVoices(){
+  if(!('speechSynthesis' in window))return [];
+  return (speechSynthesis.getVoices()||[]).filter(function(v){return /^en[-_]/i.test(v.lang)});
+}
+function sexOf(v){var n=(v&&v.name)||'';return FEMRE.test(n)?'f':(MALERE.test(n)?'m':'')}
+function accOf(v){for(var i=0;i<ACCS.length;i++)if(ACCS[i].re.test(v.lang))return ACCS[i].k;return ''}
+function haveAcc(k){return enVoices().some(function(v){return accOf(v)===k})}
+function haveGen(k){                               // 지금 억양 안에 그 성별이 있나
+  var vs=enVoices().filter(function(v){return accOf(v)===ACC});
+  if(!vs.length)vs=enVoices();
+  return vs.some(function(v){return sexOf(v)===k});
+}
 function enVoice(){
-  if(!('speechSynthesis' in window))return null;
-  var vs=speechSynthesis.getVoices()||[],best=null;
-  for(var k=0;k<vs.length;k++){var v=vs[k];
-    if(!/^en[-_]/i.test(v.lang))continue;
-    if(/^en[-_]US/i.test(v.lang)&&/Google US|Samantha|Aria|Jenny|Ava|Zira|Allison|Nicky/i.test(v.name))return v;
-    if(!best||(/^en[-_]US/i.test(v.lang)&&!/^en[-_]US/i.test(best.lang)))best=v;}
-  return best;
+  var vs=enVoices();if(!vs.length)return null;
+  var pool=vs.filter(function(v){return accOf(v)===ACC});
+  if(!pool.length)pool=vs.filter(function(v){return accOf(v)==='us'});
+  if(!pool.length)pool=vs;
+  var g=pool.filter(function(v){return sexOf(v)===GEN});
+  if(g.length)pool=g;
+  var nat=pool.filter(function(v){return /google|natural|neural|premium|enhanced/i.test(v.name)});
+  return (nat.length?nat:pool)[0];
+}
+function voiceRow(){
+  var h='<div class="row" style="margin:0 0 10px">';
+  ACCS.forEach(function(a){
+    var on=a.k===ACC,ok=haveAcc(a.k);
+    h+='<button class="pill'+(on?' on':'')+'" data-acc="'+a.k+'"'+(ok?'':' disabled title="This device has no '+a.n+' English voice"')+'>'+a.n+'</button>';
+  });
+  h+='<span style="width:10px"></span>';
+  [['f','Female'],['m','Male']].forEach(function(g){
+    var ok=haveGen(g[0]);
+    h+='<button class="pill'+(g[0]===GEN?' on':'')+'" data-gen="'+g[0]+'"'+(ok?'':' disabled title="No '+g[1].toLowerCase()+' voice for this accent"')+'>'+g[1]+'</button>';
+  });
+  var v=enVoice();
+  return h+'</div><div class="muted" style="margin:-4px 0 10px;font-size:.82rem">Voice: '+esc(v?v.name:'none found')+'</div>';
 }
 function note(m,bad){
   var d=document.getElementById('note');
@@ -85,11 +118,11 @@ function note(m,bad){
 function say(t,r,n,done){return speak1(t,r,++SAYGEN,n||1,done)}
 function speak1(t,r,gen,n,done){
   if(gen!==SAYGEN)return;
-  if(!('speechSynthesis' in window)){note('이 브라우저는 소리 읽기를 지원하지 않아요. 크롬에서 열어 보세요.');return}
+  if(!('speechSynthesis' in window)){note('This browser cannot read aloud. Try opening it in Chrome.');return}
   try{
     if(!(speechSynthesis.getVoices()||[]).length&&VWAIT<12){VWAIT++;setTimeout(function(){speak1(t,r,gen,n,done)},250);return}
     var v=enVoice();
-    if(!v){note('이 기기에 영어 음성이 없어요. 설정에서 English 음성을 추가해 주세요.');return}
+    if(!v){note('No English voice on this device. Add one in your system settings.');return}
     VWAIT=0;speechSynthesis.cancel();
     setTimeout(function(){
       if(gen!==SAYGEN)return;
@@ -98,7 +131,7 @@ function speak1(t,r,gen,n,done){
       u.lang=(v&&v.lang)||'en-US';u.rate=r||.9;u.volume=1;
       u.onstart=function(){spoke=true;t0=Date.now()};
       u.onerror=function(e){var x=e&&e.error;
-        if(x&&x!=='interrupted'&&x!=='canceled')note(x==='not-allowed'?'브라우저가 소리를 막았어요. 화면을 한 번 누른 뒤 다시 해 보세요.':'소리를 내지 못했어요 ('+x+').')};
+        if(x&&x!=='interrupted'&&x!=='canceled')note(x==='not-allowed'?'The browser blocked the sound. Tap the screen once and try again.':'Could not play the sound ('+x+').')};
       u.onend=function(){
         if(gen!==SAYGEN)return;
         var ms=Date.now()-t0;
@@ -108,12 +141,14 @@ function speak1(t,r,gen,n,done){
       speechSynthesis.speak(u);
       if(speechSynthesis.paused)speechSynthesis.resume();
       setTimeout(function(){if(gen===SAYGEN&&!spoke&&!speechSynthesis.speaking&&!speechSynthesis.pending)
-        note('소리가 나오지 않았어요. 볼륨과 음소거를 확인하고 새로고침해 보세요.')},2500);
+        note('No sound came out. Check the volume and mute, then refresh.')},2500);
     },60);
-  }catch(e){note('소리 재생 중 문제가 생겼어요.')}
+  }catch(e){note('Something went wrong while playing the sound.')}
 }
 if('speechSynthesis' in window){speechSynthesis.getVoices();
-  if(speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',function(){});}
+  if(speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',function(){
+    if(typeof ONHOME!=='undefined'&&ONHOME)try{home()}catch(e){}   // 목소리 목록이 늦게 와도 버튼이 살아나게
+  });}
 
 /* ---------- 화면 꺼짐 방지 ---------- */
 var WL=null;
@@ -124,7 +159,8 @@ function keepAwake(on){
 }
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&typeof PLAYING!=='undefined'&&PLAYING)keepAwake(true)});
 
-var SRCS={kh:{name:'코리아헤럴드',list:'days.json',dir:'days/'},mk:{name:'매일경제',list:'mk.json',dir:'mk/'}};
+var SRCS={kh:{name:'The Korea Herald',en:'Korea Herald',list:'days.json',dir:'days/'},
+          mk:{name:'Maeil Business',en:'Maeil Business',list:'mk.json',dir:'mk/'}};
 var SRC='kh';try{SRC=localStorage.getItem('news_src')||'kh'}catch(e){}
 if(!SRCS[SRC])SRC='kh';
 function srcRow(){
@@ -144,19 +180,19 @@ function ymd(t){return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+
 function today(){return ymd(new Date())}
 function loadDays(ok,fail){
   fetch(BASE+SRCS[SRC].list+'?v='+Date.now(),{cache:'no-store'})
-    .then(function(r){if(!r.ok)throw new Error(SRCS[SRC].name+' 뉴스가 아직 없어요.');return r.json()})
+    .then(function(r){if(!r.ok)throw new Error(SRCS[SRC].en+' news is not up yet.');return r.json()})
     .then(function(j){DAYS=(j.days||[]).slice().sort();
-      if(!DAYS.length)throw new Error(SRCS[SRC].name+' 뉴스가 아직 없어요.');ok()})
-    .catch(function(e){fail((e&&e.message)||'뉴스 목록을 가져오지 못했어요.')});
+      if(!DAYS.length)throw new Error(SRCS[SRC].en+' news is not up yet.');ok()})
+    .catch(function(e){fail((e&&e.message)||'Could not load the list of days.')});
 }
 function loadDay(d,ok,fail){
   fetch(BASE+SRCS[SRC].dir+d+'.json?v='+Date.now(),{cache:'no-store'})
-    .then(function(r){if(!r.ok)throw new Error(d+' 뉴스를 찾지 못했어요.');return r.json()})
+    .then(function(r){if(!r.ok)throw new Error('No news found for '+d+'.');return r.json()})
     .then(function(j){
-      if(!j||!j.items||!j.items.length)throw new Error(d+' 뉴스가 비어 있어요.');
+      if(!j||!j.items||!j.items.length)throw new Error('The news for '+d+' is empty.');
       NEWS=j;DAY=d;SS=flatten(j.items);vm=d.slice(0,7);i=0;ok();
     })
-    .catch(function(e){fail((e&&e.message)||'뉴스를 가져오지 못했어요.')});
+    .catch(function(e){fail((e&&e.message)||'Could not load the news.')});
 }
 /* ---------- 달력 ---------- */
 function calHTML(){
@@ -166,8 +202,8 @@ function calHTML(){
   var prev=DAYS.filter(function(d){return d.slice(0,7)<vm}).length;
   var next=DAYS.filter(function(d){return d.slice(0,7)>vm}).length;
   var h='<div class="card"><div class="calh"><button class="pill" data-a="pm"'+(prev?'':' disabled')+'>◀</button>'
-    +'<b>'+y+'년 '+mo+'월</b><button class="pill" data-a="nm"'+(next?'':' disabled')+'>▶</button></div><div class="cal">';
-  ['일','월','화','수','목','금','토'].forEach(function(w){h+='<div class="h">'+w+'</div>'});
+    +'<b>'+['January','February','March','April','May','June','July','August','September','October','November','December'][mo-1]+' '+y+'</b><button class="pill" data-a="nm"'+(next?'':' disabled')+'>▶</button></div><div class="cal">';
+  ['S','M','T','W','T','F','S'].forEach(function(w){h+='<div class="h">'+w+'</div>'});
   for(var k=0;k<first.getDay();k++)h+='<div></div>';
   for(var dd=1;dd<=n;dd++){
     var key=y+'-'+('0'+mo).slice(-2)+'-'+('0'+dd).slice(-2);
@@ -200,54 +236,55 @@ function estTotal(){ // 대략: 한 단어 0.42초 × (읽기 + 따라 읽기) +
   var w=0;SS.forEach(function(s){w+=(s.en.match(/[A-Za-z0-9']+/g)||[]).length});
   return (w*0.42/RATE)*2+SS.length*(EXTRA/1000);
 }
-function home(){
+var ONHOME=false;
+function home(){ONHOME=true;
   sayStop();PLAYING=false;keepAwake(false);
-  var h='<div class="mh"><b>오늘의 뉴스 · 따라 읽기</b><a href="write/" style="text-decoration:none"><button class="pill">받아쓰기 →</button></a></div>';
-  h+=srcRow();
+  var h='<div class="mh"><b>Daily News &middot; Read Along</b><a href="write/" style="text-decoration:none"><button class="pill">Dictation &rarr;</button></a></div>';
+  h+=srcRow()+voiceRow();
   if(DAYS.length)h+=calHTML();
   if(!NEWS){
-    h+='<div class="card"><div class="big">오늘의 영어 뉴스</div><p class="muted" id="msg">'+esc(ERR||'불러오는 중…')+'</p>'
-      +'<div class="row"><button class="on" data-a="again2">다시 불러오기</button></div></div>';
+    h+='<div class="card"><div class="big">Today&rsquo;s News in English</div><p class="muted" id="msg">'+esc(ERR||'Loading…')+'</p>'
+      +'<div class="row"><button class="on" data-a="again2">Try again</button></div></div>';
     app.innerHTML=h;return;
   }
-  h+='<div class="card"><div class="muted">'+esc(DAY)+(DAY===today()?' (오늘)':'')+' · 기사 '+NEWS.items.length+'개 · 문장 '+SS.length+'개 · 약 '+mmss(estTotal())+'</div>'
-    +'<div class="row"><button class="on" data-a="play">▶ 처음부터'+doneTag('all')+'</button>'+(i>0?'<button data-a="resume">'+(i+1)+'번째부터</button>':'')+'</div></div>';
+  h+='<div class="card"><div class="muted">'+esc(DAY)+(DAY===today()?' (today)':'')+' &middot; '+NEWS.items.length+' articles &middot; '+SS.length+' sentences &middot; about '+mmss(estTotal())+'</div>'
+    +'<div class="row"><button class="on" data-a="play">&#9654; Start'+doneTag('all')+'</button>'+(i>0?'<button data-a="resume">Resume at '+(i+1)+'</button>':'')+'</div></div>';
   NEWS.items.forEach(function(a,k){
     h+='<div class="card"><div class="hd">'+(k+1)+'. '+esc(a.title)+'</div><div class="ko" style="margin-top:4px">'+esc(a.ko)+'</div>'
-      +'<div class="row"><button class="pill" data-go="'+k+'">여기부터 듣기'+doneTag('a'+k)+'</button>'
-      +'<a href="'+esc(a.url)+'" target="_blank" rel="noopener"><button class="pill">원문 보기</button></a></div></div>';
+      +'<div class="row"><button class="pill" data-go="'+k+'">Start here'+doneTag('a'+k)+'</button>'
+      +'<a href="'+esc(a.url)+'" target="_blank" rel="noopener"><button class="pill">Original</button></a></div></div>';
   });
   app.innerHTML=h;
 }
-function view(){
+function view(){ONHOME=false;
   var s=SS[i];
   if(!s){
     sayStop();PLAYING=false;keepAwake(false);
-    app.innerHTML='<div class="card"><div class="big">다 들었어요 🤗</div><p class="muted">'+SS.length+'문장을 끝냈어요.</p>'
-      +'<div class="row"><button class="on" data-a="play">다시 처음부터</button><button data-a="home">처음으로</button>'
-      +'<a href="write/"><button>받아쓰기 하러 가기</button></a></div></div>';
+    app.innerHTML='<div class="card"><div class="big">All done 🤗</div><p class="muted">You finished '+SS.length+' sentences.</p>'
+      +'<div class="row"><button class="on" data-a="play">Start over</button><button data-a="home">Home</button>'
+      +'<a href="write/"><button>Go to dictation</button></a></div></div>';
     return;
   }
-  var h='<div class="card"><div class="mh"><span class="muted">'+(i+1)+' / '+SS.length+' · 기사 '+(s.ai+1)+'</span>'
-    +'<span class="muted">남은 시간 약 '+mmss(estTotal()*(1-i/SS.length))+'</span></div>'
+  var h='<div class="card"><div class="mh"><span class="muted">'+(i+1)+' / '+SS.length+' &middot; article '+(s.ai+1)+'</span>'
+    +'<span class="muted">about '+mmss(estTotal()*(1-i/SS.length))+'</span></div>'
     +'<div class="bar"><i style="width:'+Math.round(i/SS.length*100)+'%"></i></div>'
     +'<div class="hd" style="margin-top:12px">'+esc(s.title)+'</div>'
     +'<div class="en">'+esc(s.en)+'</div><div class="ko">'+esc(s.ko)+'</div>'
     +'<div class="say" id="sayb"><i></i></div><div class="saylab" id="sayl">&nbsp;</div>'
-    +'<div class="row"><button class="on" data-a="'+(PLAYING?'pause':'play2')+'">'+(PLAYING?'❚❚ 멈춤':'▶ 계속')+'</button>'
-    +'<button data-a="prev">◀ 이전</button><button data-a="next">다음 ▶</button><button data-a="again">다시 듣기</button></div>'
-    +'<div class="row"><button class="pill" data-a="rate">속도 '+RATE.toFixed(2)+'×</button>'
-    +'<button class="pill" data-a="extra">쉬는 시간 +'+(EXTRA/1000).toFixed(1)+'초</button>'
-    +'<button class="pill" data-a="home">그만하기</button></div></div>';
+    +'<div class="row"><button class="on" data-a="'+(PLAYING?'pause':'play2')+'">'+(PLAYING?'❚❚ Pause':'&#9654; Play')+'</button>'
+    +'<button data-a="prev">&#9664; Back</button><button data-a="next">Next &#9654;</button><button data-a="again">Again</button></div>'
+    +'<div class="row"><button class="pill" data-a="rate">Speed '+RATE.toFixed(2)+'&times;</button>'
+    +'<button class="pill" data-a="extra">Pause +'+(EXTRA/1000).toFixed(1)+'s</button>'
+    +'<button class="pill" data-a="home">Stop</button></div></div>';
   app.innerHTML=h;
 }
 function bar(state,dur){            // 듣는 중 / 따라 말할 시간 남은 만큼
   var b=document.getElementById('sayb'),l=document.getElementById('sayl');
   if(!b)return;var fill=b.firstChild;
   if(state==='talk'){b.className='say talk';fill.style.transition='none';fill.style.width='100%';
-    if(l)l.textContent='듣는 중…';return;}
+    if(l)l.textContent='Listening…';return;}
   b.className='say';
-  if(l)l.textContent='따라 말해 보세요';
+  if(l)l.textContent='Now say it';
   fill.style.transition='none';fill.style.width='100%';
   void fill.offsetWidth;                                  // 되감기를 브라우저에 알려 줌
   fill.style.transition='width '+dur+'ms linear';fill.style.width='0%';
@@ -276,6 +313,15 @@ function pause(){PLAYING=false;clearTimeout(timer);sayStop();keepAwake(false);vi
 document.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t)return;
   var a=t.dataset.a;
+  if(t.dataset.acc&&t.dataset.acc!==ACC){                     // 억양 바꾸기
+    sayStop();PLAYING=false;clearTimeout(timer);ACC=t.dataset.acc;try{localStorage.setItem('news_acc',ACC)}catch(e){}
+    if(!haveGen(GEN)){GEN=GEN==='f'?'m':'f';try{localStorage.setItem('news_gen',GEN)}catch(e){}}
+    return home();
+  }
+  if(t.dataset.gen&&t.dataset.gen!==GEN){                     // 목소리 성별 바꾸기
+    sayStop();PLAYING=false;clearTimeout(timer);GEN=t.dataset.gen;try{localStorage.setItem('news_gen',GEN)}catch(e){}
+    return home();
+  }
   if(t.dataset.src&&t.dataset.src!==SRC){                     // 신문사 바꾸기
     sayStop();PLAYING=false;clearTimeout(timer);keepAwake(false);SRC=t.dataset.src;try{localStorage.setItem('news_src',SRC)}catch(e){}
     DAYS=[];DAY='';NEWS=null;SS=[];vm='';
