@@ -40,7 +40,7 @@ input{width:100%;padding:0 14px;font-size:1.15rem;background:var(--bg);color:var
 <main id="app"></main>
 <script>
 var BUILD='n1231a';
-var AI_URL='https://clash-check.topiapennypenny.workers.dev';
+var NEWS_JSON='today.json';
 var app=document.getElementById('app');
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function norm(s){return(s||'').toLowerCase().replace(/[\u2019']/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
@@ -108,7 +108,7 @@ function keepAwake(on){
 }
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&typeof PLAYING!=='undefined'&&PLAYING)keepAwake(true)});
 
-/* ---------- 오늘의 뉴스 받아오기 ---------- */
+/* ---------- 오늘의 뉴스 읽어오기 (GitHub 의 today.json) ---------- */
 var NEWS=null,SS=[];
 function flatten(items){
   var out=[];
@@ -116,15 +116,15 @@ function flatten(items){
     out.push({en:s.en,ko:s.ko,ai:ai,si:si,title:a.title,url:a.url});})});
   return out;
 }
-function loadNews(make,ok,fail){
-  fetch(AI_URL+'/news',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({make:!!make})})
-    .then(function(r){return r.json().catch(function(){return{}}).then(function(j){
-      if(!r.ok)throw new Error(j.error||'뉴스를 가져오지 못했어요.');return j})})
+function today(){var t=new Date();return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+function loadNews(ok,fail){
+  fetch(NEWS_JSON+'?v='+Date.now(),{cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error('아직 오늘 뉴스가 올라오지 않았어요.');return r.json()})
     .then(function(j){
-      if(!j.ready)return fail(null);
-      NEWS=j;SS=flatten(j.items||[]);ok(j);
+      if(!j||!j.items||!j.items.length)throw new Error('뉴스가 비어 있어요.');
+      NEWS=j;SS=flatten(j.items);ok(j);
     })
-    .catch(function(e){fail((e&&e.message)||'인터넷 연결을 확인해 주세요.')});
+    .catch(function(e){fail((e&&e.message)||'뉴스를 가져오지 못했어요.')});
 }
 
 /* ================= 따라 읽기 ================= */
@@ -139,11 +139,11 @@ function home(){
   sayStop();PLAYING=false;keepAwake(false);
   var h='<div class="mh"><b>오늘의 뉴스 · 따라 읽기</b><a href="write/" style="text-decoration:none"><button class="pill">받아쓰기 →</button></a></div>';
   if(!NEWS){
-    h+='<div class="card"><div class="big">오늘의 영어 뉴스</div><p class="muted">코리아헤럴드 기사 5개를 쉬운 영어 10문장으로 요약해서, 한 문장씩 읽어 줘요. 듣고 따라 말할 시간을 주고 저절로 다음 문장으로 넘어가요.</p>'
-      +'<div class="row"><button class="on" data-a="load">오늘 기사 받기</button></div><div id="msg" class="muted" style="margin-top:10px"></div></div>';
+    h+='<div class="card"><div class="big">오늘의 영어 뉴스</div><p class="muted" id="msg">'+esc(ERR||'불러오는 중…')+'</p>'
+      +'<div class="row"><button class="on" data-a="again2">다시 불러오기</button></div></div>';
     app.innerHTML=h;return;
   }
-  h+='<div class="card"><div class="muted">'+esc(NEWS.day)+' · 기사 '+NEWS.items.length+'개 · 문장 '+SS.length+'개 · 약 '+mmss(estTotal())+'</div>'
+  h+='<div class="card"><div class="muted">'+esc(NEWS.day)+(NEWS.day!==today()?' (오늘 것이 아직 안 올라왔어요)':'')+' · 기사 '+NEWS.items.length+'개 · 문장 '+SS.length+'개 · 약 '+mmss(estTotal())+'</div>'
     +'<div class="row"><button class="on" data-a="play">▶ 처음부터</button>'+(i>0?'<button data-a="resume">'+(i+1)+'번째부터</button>':'')+'</div></div>';
   NEWS.items.forEach(function(a,k){
     h+='<div class="card"><div class="hd">'+(k+1)+'. '+esc(a.title)+'</div><div class="ko" style="margin-top:4px">'+esc(a.ko)+'</div>'
@@ -191,13 +191,7 @@ document.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t)return;
   var a=t.dataset.a;
   if(t.dataset.go!=null){var g=+t.dataset.go;for(var k=0;k<SS.length;k++)if(SS[k].ai===g){return play(k)}return}
-  if(a==='load'){
-    t.disabled=true;t.textContent='기사를 모으고 요약하는 중… (30초쯤)';
-    var m=document.getElementById('msg');if(m)m.textContent='처음 한 번만 걸려요. 오늘은 이 다음부터 바로 떠요.';
-    return loadNews(true,function(){home()},function(err){
-      t.disabled=false;t.textContent='오늘 기사 받기';
-      if(m)m.textContent=err||'아직 준비되지 않았어요.';});
-  }
+  if(a==='again2'){ERR='';home();return go()}
   if(a==='play')return play(0);
   if(a==='resume'||a==='play2')return play();
   if(a==='pause')return pause();
@@ -211,7 +205,9 @@ document.addEventListener('click',function(e){
 document.addEventListener('keydown',function(e){
   if(e.key===' '&&SS.length){e.preventDefault();PLAYING?pause():play()}
 });
-loadNews(false,function(){home()},function(){home()});
+var ERR='';
+function go(){loadNews(function(){ERR='';home()},function(e){ERR=e;NEWS=null;home()})}
+go();
 </script>
 </body>
 </html>
