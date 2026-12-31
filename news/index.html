@@ -28,6 +28,17 @@ input{width:100%;padding:0 14px;font-size:1.15rem;background:var(--bg);color:var
 .bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:14px 0 2px}
 .bar i{display:block;height:100%;background:var(--ac);width:0;transition:width .25s}
 .src{font-size:.8rem;color:var(--muted);margin-top:2px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .h{font-size:.78rem;color:var(--muted);padding:3px 0}
+.cal button{min-height:42px;padding:0;position:relative;border-color:transparent;background:transparent;font-size:.95rem}
+.cal button.has{border-color:var(--line);background:var(--bg);font-weight:700}
+.cal button.sel{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.cal button.today{outline:2px solid var(--ac);outline-offset:-2px}
+.cal button.fin::after{content:'✓';position:absolute;right:4px;top:1px;font-size:.6rem;color:var(--good);font-weight:700}
+.cal button.sel.fin::after{color:var(--on)}
+.cal button:disabled{color:var(--muted);opacity:.4;cursor:default}
+.calh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.calh b{font-size:1rem}
 .dts{display:block;font-size:.68rem;font-weight:600;color:var(--good);line-height:1.3;margin-top:2px;letter-spacing:-.02em}
 .hd{font-size:.92rem;color:var(--ac);font-weight:700}
 .mine{font-size:1.05rem;padding:9px 11px;border-radius:9px;background:var(--bg);border:1px solid var(--line);word-break:break-word}
@@ -41,7 +52,7 @@ input{width:100%;padding:0 14px;font-size:1.15rem;background:var(--bg);color:var
 <main id="app"></main>
 <script>
 var BUILD='n1231a';
-var NEWS_JSON='today.json';
+var BASE='';
 var app=document.getElementById('app');
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function norm(s){return(s||'').toLowerCase().replace(/[\u2019']/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
@@ -109,42 +120,65 @@ function keepAwake(on){
 }
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&typeof PLAYING!=='undefined'&&PLAYING)keepAwake(true)});
 
-/* ---------- 오늘의 뉴스 읽어오기 (GitHub 의 today.json) ---------- */
-var NEWS=null,SS=[];
+/* ---------- 날짜별 뉴스 ---------- */
+var DAYS=[],DAY='',NEWS=null,SS=[],vm='';
 function flatten(items){
   var out=[];
   items.forEach(function(a,ai){(a.sentences||[]).forEach(function(s,si){
     out.push({en:s.en,ko:s.ko,ai:ai,si:si,title:a.title,url:a.url});})});
   return out;
 }
-function today(){var t=new Date();return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
-function loadNews(ok,fail){
-  fetch(NEWS_JSON+'?v='+Date.now(),{cache:'no-store'})
-    .then(function(r){if(!r.ok)throw new Error('아직 오늘 뉴스가 올라오지 않았어요.');return r.json()})
+function ymd(t){return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+function today(){return ymd(new Date())}
+function loadDays(ok,fail){
+  fetch(BASE+'days.json?v='+Date.now(),{cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error('아직 올라온 뉴스가 없어요.');return r.json()})
+    .then(function(j){DAYS=(j.days||[]).slice().sort();
+      if(!DAYS.length)throw new Error('아직 올라온 뉴스가 없어요.');ok()})
+    .catch(function(e){fail((e&&e.message)||'뉴스 목록을 가져오지 못했어요.')});
+}
+function loadDay(d,ok,fail){
+  fetch(BASE+'days/'+d+'.json?v='+Date.now(),{cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error(d+' 뉴스를 찾지 못했어요.');return r.json()})
     .then(function(j){
-      if(!j||!j.items||!j.items.length)throw new Error('뉴스가 비어 있어요.');
-      NEWS=j;SS=flatten(j.items);ok(j);
+      if(!j||!j.items||!j.items.length)throw new Error(d+' 뉴스가 비어 있어요.');
+      NEWS=j;DAY=d;SS=flatten(j.items);vm=d.slice(0,7);i=0;ok();
     })
     .catch(function(e){fail((e&&e.message)||'뉴스를 가져오지 못했어요.')});
 }
+/* ---------- 달력 ---------- */
+function calHTML(){
+  if(!vm)vm=(DAY||today()).slice(0,7);
+  var y=+vm.slice(0,4),mo=+vm.slice(5,7),first=new Date(y,mo-1,1),n=new Date(y,mo,0).getDate();
+  var has={};DAYS.forEach(function(d){has[d]=1});
+  var prev=DAYS.filter(function(d){return d.slice(0,7)<vm}).length;
+  var next=DAYS.filter(function(d){return d.slice(0,7)>vm}).length;
+  var h='<div class="card"><div class="calh"><button class="pill" data-a="pm"'+(prev?'':' disabled')+'>◀</button>'
+    +'<b>'+y+'년 '+mo+'월</b><button class="pill" data-a="nm"'+(next?'':' disabled')+'>▶</button></div><div class="cal">';
+  ['일','월','화','수','목','금','토'].forEach(function(w){h+='<div class="h">'+w+'</div>'});
+  for(var k=0;k<first.getDay();k++)h+='<div></div>';
+  for(var dd=1;dd<=n;dd++){
+    var key=y+'-'+('0'+mo).slice(-2)+'-'+('0'+dd).slice(-2);
+    var c=[];if(has[key])c.push('has');if(key===DAY)c.push('sel');if(key===today())c.push('today');if(dayFin(key))c.push('fin');
+    h+='<button data-d="'+key+'" class="'+c.join(' ')+'"'+(has[key]?'':' disabled')+'>'+dd+'</button>';
+  }
+  return h+'</div></div>';
+}
 
 var PAGE='shadow';
-/* ---------- 끝낸 표시 ---------- */
+/* ---------- 끝낸 표시 (날짜별로 남아요) ---------- */
 var DKEY='news_done_'+PAGE,DONE={};
 try{DONE=JSON.parse(localStorage.getItem(DKEY)||'{}')}catch(e){}
 function markDone(k){
-  var d=(NEWS&&NEWS.day)||today();
-  if(DONE.day!==d)DONE={day:d,on:{}};
-  DONE.on=DONE.on||{};
-  if(!DONE.on[k]){DONE.on[k]=new Date().toISOString().slice(0,10);
-    try{localStorage.setItem(DKEY,JSON.stringify(DONE))}catch(e){}}
+  if(!DAY)return;
+  var o=DONE[DAY]=DONE[DAY]||{};
+  if(!o[k]){o[k]=today();try{localStorage.setItem(DKEY,JSON.stringify(DONE))}catch(e){}}
 }
 function doneTag(k){
-  var d=(NEWS&&NEWS.day)||today();
-  if(!DONE||DONE.day!==d||!DONE.on||!DONE.on[k])return'';
-  var p=DONE.on[k].split('-');
-  return'<span class="dts">✓ '+(+p[1])+'.'+(+p[2])+'</span>';
+  var o=DONE[DAY];if(!o||!o[k])return'';
+  var p=o[k].split('-');return'<span class="dts">✓ '+(+p[1])+'.'+(+p[2])+'</span>';
 }
+function dayFin(d){var o=DONE[d];return!!(o&&Object.keys(o).length)}
 
 /* ================= 따라 읽기 ================= */
 var EXTRA=1500,RATE=.9,i=0,PLAYING=false,timer=0;
@@ -157,12 +191,13 @@ function estTotal(){ // 대략: 한 단어 0.42초 × (읽기 + 따라 읽기) +
 function home(){
   sayStop();PLAYING=false;keepAwake(false);
   var h='<div class="mh"><b>오늘의 뉴스 · 따라 읽기</b><a href="write/" style="text-decoration:none"><button class="pill">받아쓰기 →</button></a></div>';
+  if(DAYS.length)h+=calHTML();
   if(!NEWS){
     h+='<div class="card"><div class="big">오늘의 영어 뉴스</div><p class="muted" id="msg">'+esc(ERR||'불러오는 중…')+'</p>'
       +'<div class="row"><button class="on" data-a="again2">다시 불러오기</button></div></div>';
     app.innerHTML=h;return;
   }
-  h+='<div class="card"><div class="muted">'+esc(NEWS.day)+(NEWS.day!==today()?' (오늘 것이 아직 안 올라왔어요)':'')+' · 기사 '+NEWS.items.length+'개 · 문장 '+SS.length+'개 · 약 '+mmss(estTotal())+'</div>'
+  h+='<div class="card"><div class="muted">'+esc(DAY)+(DAY===today()?' (오늘)':'')+' · 기사 '+NEWS.items.length+'개 · 문장 '+SS.length+'개 · 약 '+mmss(estTotal())+'</div>'
     +'<div class="row"><button class="on" data-a="play">▶ 처음부터'+doneTag('all')+'</button>'+(i>0?'<button data-a="resume">'+(i+1)+'번째부터</button>':'')+'</div></div>';
   NEWS.items.forEach(function(a,k){
     h+='<div class="card"><div class="hd">'+(k+1)+'. '+esc(a.title)+'</div><div class="ko" style="margin-top:4px">'+esc(a.ko)+'</div>'
@@ -215,8 +250,11 @@ function pause(){PLAYING=false;clearTimeout(timer);sayStop();keepAwake(false);vi
 document.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t)return;
   var a=t.dataset.a;
+  if(t.dataset.d)return go(t.dataset.d);                      // 달력에서 날짜 고르기
+  if(a==='pm'||a==='nm'){var y=+vm.slice(0,4),mo=+vm.slice(5,7)+(a==='nm'?1:-1);
+    if(mo<1){mo=12;y--}if(mo>12){mo=1;y++}vm=y+'-'+('0'+mo).slice(-2);return home()}
   if(t.dataset.go!=null){var g=+t.dataset.go;for(var k=0;k<SS.length;k++)if(SS[k].ai===g){return play(k)}return}
-  if(a==='again2'){ERR='';home();return go()}
+  if(a==='again2'){ERR='';return go(DAY||'')}
   if(a==='play')return play(0);
   if(a==='resume'||a==='play2')return play();
   if(a==='pause')return pause();
@@ -231,7 +269,11 @@ document.addEventListener('keydown',function(e){
   if(e.key===' '&&SS.length){e.preventDefault();PLAYING?pause():play()}
 });
 var ERR='';
-function go(){loadNews(function(){ERR='';home()},function(e){ERR=e;NEWS=null;home()})}
+function go(d){
+  function fail(e){ERR=e;NEWS=null;home()}
+  if(d)return loadDay(d,function(){ERR='';home()},fail);
+  loadDays(function(){loadDay(DAYS[DAYS.length-1],function(){ERR='';home()},fail)},fail);
+}
 go();
 </script>
 </body>
