@@ -205,14 +205,20 @@ function home(){
 var LIST=[],DKIND='';
 function start(l){LIST=l;i=0;score=0;missed=[];done=null;ask()}
 function ask(){done=null;myAns='';draw();say(LIST[i].en,RATE,LOOPN)}
-function mark(mine,ans){   // 틀린 자리만 표시
-  var a=(mine.match(/\S+/g)||[]),b=(ans.match(/\S+/g)||[]),out='';
-  for(var k=0;k<Math.max(a.length,b.length);k++){
-    var x=a[k],y=b[k];
-    if(x==null)out+='<span class="w miss">'+esc(y)+'</span> ';
-    else if(y==null||norm(x)!==norm(y))out+='<span class="w bad">'+esc(x)+'</span> ';
-    else out+=esc(x)+' ';
+function mark(mine,ans){   // 맞은 단어를 먼저 줄 맞춘 뒤, 정말 틀린 자리만 표시
+  var a=(mine.match(/\S+/g)||[]),b=(ans.match(/\S+/g)||[]),n=a.length,m=b.length;
+  var L=[],x,y;                                   // 가장 긴 공통 부분(LCS) 길이표
+  for(x=0;x<=n;x++){L[x]=[];for(y=0;y<=m;y++)L[x][y]=0}
+  for(x=n-1;x>=0;x--)for(y=m-1;y>=0;y--)
+    L[x][y]=norm(a[x])===norm(b[y])?L[x+1][y+1]+1:Math.max(L[x+1][y],L[x][y+1]);
+  var out='',i2=0,j2=0;
+  while(i2<n&&j2<m){
+    if(norm(a[i2])===norm(b[j2])){out+=esc(a[i2])+' ';i2++;j2++}
+    else if(L[i2+1][j2]>=L[i2][j2+1]){out+='<span class="w bad">'+esc(a[i2])+'</span> ';i2++}
+    else{out+='<span class="w miss">'+esc(b[j2])+'</span> ';j2++}
   }
+  while(i2<n)out+='<span class="w bad">'+esc(a[i2++])+'</span> ';
+  while(j2<m)out+='<span class="w miss">'+esc(b[j2++])+'</span> ';
   return out.trim();
 }
 function draw(){
