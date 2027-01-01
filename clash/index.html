@@ -765,7 +765,7 @@ function home(){
 }
 // 공부 기록: 날짜#묶음 → 32=빈칸 채우기 해봄, 64=빈칸 채우기 끝까지 다 맞힘 (1~16은 예전 모드 기록)
 // 첨삭 저장: ck_fix → {"날짜#묶음":{ts:저장시각, w:{단어:{m:내 문장, f:고친 문장}}}}
-var BUILD='0101d',flash='';
+var BUILD='0101e',flash='';
 function booksView(){
   clearTimeout(timer);list=null;app.className='';
   var h='<div class="mh"><h2 style="margin:0">📚 책 고르기</h2><button class="pill" data-a="home">← 돌아가기</button></div>';
@@ -1169,7 +1169,7 @@ function fbStart(words){clearTimeout(timer);list=null;fbList=shuf(words);fbBank=
 function fbQ(x,n){
   var s=EX[x.w.toLowerCase()],cls='bl',ro='';
   if(fbRes){cls+=fbRes[n]?' ok':' no';ro=' readonly'}
-  var inp='<input class="'+cls+'" data-q="'+n+'" style="width:'+Math.max(6,x.w.length+2)+'ch" value="'+esc(fbVals[n]||'')+'" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"'+ro+'>';
+  var inp='<input class="'+cls+'" data-q="'+n+'" style="width:'+Math.max(12,x.w.length+6)+'ch" value="'+esc(fbVals[n]||'')+'" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"'+ro+'>';
   var m=s&&new RegExp('(^|[^A-Za-z])('+reRe(x.w)+')(?![A-Za-z])','i').exec(s),h;
   if(m){var p=m.index+m[1].length;h=esc(s.slice(0,p))+inp+esc(s.slice(p+m[2].length))}
   else h='<span class="muted">('+esc(x.ko)+' · '+esc(x.en)+')</span> '+inp;
