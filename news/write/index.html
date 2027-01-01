@@ -430,7 +430,7 @@ function draw(){ONHOME=false;
     if(LIST.length)markDone(DKIND);   // 끝까지 갔으면 끝낸 표시
     var h='<div class="card"><div class="big">'+score+' / '+LIST.length+'</div>';
     h+=missed.length?'<b>Worth another look</b><ul>'+missed.map(function(x){return'<li>'+esc(x.en)+'</li>'}).join('')+'</ul>':'<div>All correct 🤗</div>';
-    app.innerHTML=h+'<div class="row">'+(missed.length?'<button class="on" data-a="redo">Redo the misses</button>':'')+'<button data-a="home">Home</button><a href="../"><button>Read Along</button></a></div></div>';
+    app.innerHTML=h+'<div class="row"><button data-a="home">Home</button>'+(missed.length?'<button class="on" data-a="redo">Redo the misses</button>':'')+'<a href="../"><button>Read Along</button></a></div></div>';
     return;
   }
   var n=(s.en.match(/[A-Za-z0-9']+/g)||[]).length;
