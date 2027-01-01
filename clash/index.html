@@ -41,6 +41,13 @@ textarea#ans{font-size:1.15rem;line-height:1.5;min-height:5.2em;padding:11px 13p
 .warn{color:#b7791f}
 @media (prefers-color-scheme:dark){.warn{color:#f0b965}}
 .mh{gap:8px}
+.bank{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:center;border:1px solid var(--ink);border-radius:6px;padding:14px 10px;margin:0 0 14px;font-weight:700}
+.q{margin:12px 0;line-height:2.4}
+input.bl{display:inline-block;width:auto;min-height:36px;padding:0 6px;margin:0 3px;font-size:1.05rem;text-align:center;border:0;border-bottom:2px solid var(--ink);border-radius:0;background:transparent;color:var(--ink)}
+input.bl.ok{border-color:var(--good);color:var(--good);font-weight:700}
+input.bl.no{border-color:var(--bad);color:var(--bad);text-decoration:line-through}
+.fix{line-height:1.5;margin:2px 0 0 22px;color:var(--bad)}
+.pill.sm{min-height:28px;padding:0 10px;font-size:.85rem}
 .pill{min-height:36px;border-radius:999px;padding:0 14px;font-size:.92rem;white-space:nowrap;flex-shrink:0}
 .cx{display:block;color:var(--muted);font-size:.88rem}
 .dts{display:block;font-size:.64rem;font-weight:400;opacity:.72;line-height:1.3;margin-top:3px;letter-spacing:-.02em;white-space:normal}
@@ -354,6 +361,311 @@ var ALL=`2026-12-12|idly|별생각 없이, 한가롭게|without any particular p
 2026-12-29|breeched|(성벽이) 뚫린 (= breached)|broken through (usually spelled "breached")|일단 성벽이 뚫리면 우리는 끝장입니다.
 2026-12-29|privy|변소|an outdoor or simple toilet|내 조카는 철왕좌는커녕 변소에 앉을 자격도 없어.
 2026-12-29|galling|짜증 나는, 약 오르는|annoying because it seems unfair or insulting|평소에는 무시했지만 오늘 밤에는 약이 올랐다.`.split('\n').map(function(l){var p=l.split('|');return{d:p[0],w:p[1],ko:p[2],en:p[3],cx:p[4]||'',b:p[5]||'CK'}});
+// 빈칸 퀴즈 예문: 단어|영어 예문 (예문 안에 단어가 그대로 들어 있어야 해요. 새 단어를 추가할 때 여기에도 한 줄 추가)
+var EX={};`idly|She sat idly on the porch, doing nothing at all.
+grisly|The police found a grisly scene in the old house.
+turret|A guard stood at the top of the small turret on the castle wall.
+grins|The children had wide grins on their faces when they saw the cake.
+alcove|The bed sat in a small alcove set back into the wall.
+dandled|Grandpa dandled the baby on his knee and made her laugh.
+buxom|The old painting showed a buxom woman carrying a basket of apples.
+lap it off|The kitten hurried to lap it off the floor after the milk spilled.
+cinched|She cinched her belt tight around her waist before going out into the wind.
+groin|The soccer player pulled a muscle in his groin and had to stop playing.
+groped|He groped along the wall in the dark to find the light switch.
+pitch-black|We could not see a thing in the pitch-black cave.
+rung|He stepped on the top rung of the ladder and reached for the roof.
+slanting|The afternoon sun came through the window in slanting rays.
+fickle|The weather in spring is fickle: sunny in the morning and stormy by noon.
+becomes you|That blue coat really becomes you, and you look great in it.
+smallclothes|In the old story, the knight washed his shirt and smallclothes in the river.
+skulking|A strange man was skulking behind the fence, trying not to be seen.
+hirelings|The lord paid his hirelings to do the dirty work for him.
+sloppy|His sloppy homework had spelling mistakes on every line.
+lust|The king's lust for gold made him greedy and dangerous.
+naught|All our hard work came to naught when the bridge fell down.
+whickered|The horse whickered softly when the farmer brought its food.
+stall|Each horse stayed in its own stall in the stable.
+peg|He hung his coat on the wooden peg by the door.
+roughspun|The poor farmer wore a roughspun shirt made of coarse cloth.
+cowl|She pulled the cowl of her cloak over her head to keep out the rain.
+fussed|The mother fussed with her son's collar before the big photo.
+cavernous vaults|The wine was stored in the cold, cavernous vaults under the castle.
+trestle table|They put the food on a long trestle table made of boards and two supports.
+undercroft|The old church had a dusty undercroft where they kept spare chairs and books.
+the lower thirds|Only the lower thirds of the walls were still standing after the fire.
+provender|The soldiers ate the last of their provender before the long march.
+granaries|The king ordered the granaries to be filled with wheat before winter.
+garrison|A small garrison of soldiers guarded the border town.
+grime|He scrubbed the grime off his hands after working in the garage.
+fissured|The dry ground was fissured with deep cracks after months without rain.
+lopsided|The cake came out lopsided, with one side much taller than the other.
+slagged|The furnace was so hot that the bits of iron slagged into hard black lumps.
+strutting|The rooster was strutting around the yard as if he owned it.
+latrine|The soldiers dug a latrine far from the camp's water supply.
+scurrying|Mice were scurrying across the kitchen floor when the light came on.
+gaoler|The gaoler locked the cell door and kept the keys on his belt.
+bloody mummers|Everyone feared the Bloody Mummers, a cruel band of hired fighters.
+wispy|The old man had a few wispy white hairs on his head.
+ropy|His ropy arms looked thin, but they were very strong.
+flayed|The hunter flayed the deer and stretched the skin out to dry.
+slobber|The big dog left slobber all over my hand.
+taunting|The boys kept taunting the new student, and he felt upset.
+lisped|The little girl lisped, saying "thun" instead of "sun."
+ruby|The queen wore a bright red ruby on her ring.
+staves|The guards carried long wooden staves to keep the crowd back.
+morsel|He was so hungry that he ate every last morsel of bread.
+clasp|She fastened her cloak with a silver clasp at the neck.
+trident|The sea god held a trident with three sharp points.
+hedge knight|A hedge knight has no land and no lord, and he sleeps wherever he can.
+get rich off him|The dishonest manager wanted to get rich off him by taking his money.
+purred|"Of course I will help you," she purred in a soft, smooth voice.
+rousts|The sergeant rousts the soldiers from their beds every morning at dawn.
+custom being slow|The baker was sad about custom being slow, because few people came into his shop.
+yap|My neighbor's little dog never stops its yap, even at night.
+brooding|He sat alone, brooding over the mistake he had made.
+bugger's|"That bugger's always late," grumbled the old man.
+fared|How have you fared since you moved to the new city?
+jousting|The knights entered the jousting contest and rode at each other with long lances.
+quaffed|After the long walk, he quaffed a whole jug of water in seconds.
+drawled|"Well, I suppose so," he drawled in a slow, lazy voice.
+anointed|The priest anointed the new king with oil during the ceremony.
+besotted|He was so besotted with her that he forgot everything else.
+thank him for the custom|The waitress smiled to thank him for the custom and invited him to come again.
+snot|The little boy wiped the snot from his nose with his sleeve.
+breeches|The rider wore leather breeches that ended just below his knees.
+cask|The innkeeper rolled a heavy cask of ale into the cellar.
+sward|The sheep rested on the green sward beside the river.
+rain-sodden|The rain-sodden soldiers marched through the mud with wet boots.
+ridges|We could see the high ridges of the mountains in the distance.
+hold|The enemy could not break into the hold, because its walls were thick and high.
+batter down|The soldiers used a heavy log to batter down the castle gate.
+asunder|The storm tore the old ship asunder, and pieces floated everywhere.
+relent|The teacher would not relent, and the test stayed on Friday.
+raging|A raging fire spread quickly through the dry forest.
+postern|They slipped out of the castle through a small postern at the back.
+bulwark|The strong wall was a bulwark against the enemy's attack.
+upthrust|The ship struck an upthrust rock hidden just below the water.
+jerkin|He wore a leather jerkin over his shirt, and it had no sleeves.
+hector|The big boy liked to hector the younger kids and make them cry.
+duly|He duly signed the papers and handed them to the clerk.
+fealty|The knights knelt and swore fealty to their new king.
+palfrey|The lady rode a gentle palfrey to the village.
+vair|The cloak was lined with vair, the soft gray and white fur of squirrels.
+girded|The soldiers girded themselves for battle and checked their swords.
+pranced|The horse pranced proudly down the street as the crowd cheered.
+death rattle|The old soldier's death rattle was the last sound in the silent room.
+taut|He pulled the rope until it was taut and straight.
+brusquely|"Sit down and be quiet," the teacher said brusquely.
+peevish|The tired baby was peevish and cried at everything.
+droll|He told a droll story that made everyone chuckle.
+hammering out|The two leaders spent days hammering out the details of the peace deal.
+shunned|After he lied to his friends, they shunned him for months.
+farce|The meeting turned into a farce when everyone started shouting at once.
+wan|After being sick for a week, her face looked wan and tired.
+whinnied|The horse whinnied loudly when it heard its owner's voice.
+sully|Don't sully your good name by telling lies.
+pikes|The guards held long pikes to stop the enemy riders.
+paltry rabble|The king laughed at the paltry rabble of farmers who dared to attack his army.
+vanguard|The vanguard of the army crossed the river first.
+disdainful|She gave him a disdainful look, as if he were beneath her.
+distress|The child was in great distress after losing her mother in the crowd.
+feigned|He feigned sleep so that no one would talk to him.
+just|A just king treats rich and poor people fairly.
+cumbersome|The big, heavy armor was too cumbersome to wear all day.
+headlong|He ran headlong down the hill without looking where he was going.
+parley|The two armies stopped fighting to hold a parley under a white flag.
+garrisoned|The castle was garrisoned with five hundred soldiers.
+trebuchet|The trebuchet threw a huge stone over the castle wall.
+appease|The mayor tried to appease the angry crowd by lowering the price.
+five-and-twenty|Five-and-twenty soldiers rode out of the gate at dawn.
+dispositions|The general studied the dispositions of the enemy troops before the battle.
+van|The knight rode at the van of the army, in front of everyone.
+rough-hewn|The farmer sat at a rough-hewn table that he had cut from a tree himself.
+weary|After the long journey, the weary travelers fell asleep at once.
+rote|The students learned the times tables by rote, repeating them again and again.
+pockmarked|The soldier's face was pockmarked with scars from an old illness.
+loitering stablehands|The loitering stablehands were sitting around instead of cleaning the stable.
+averted|She averted her eyes so she would not see the accident.
+throng|A huge throng gathered in the square to see the king.
+wargs|In the story, the wargs could enter the minds of wolves and control them.
+shoved|He shoved his way through the crowd to reach the front.
+blotchy|Her face was blotchy and red from crying.
+whacking|The boy was whacking the tree with a stick for fun.
+rasp|His voice began to rasp after he shouted all day.
+harrumphed|"Nonsense!" the old man harrumphed and crossed his arms.
+wanton|The soldiers' wanton destruction left the village in ruins.
+salve|The nurse put some salve on the burn to help it heal.
+welts|The bee stings left red welts on my arm.
+scrawny|The scrawny cat was so thin that you could count its ribs.
+meekly|The boy meekly followed his angry father out of the room.
+exulting|The team ran around the field, exulting in their big victory.
+wart|She went to the doctor to have the wart on her finger removed.
+trampled|The flowers were trampled by the running crowd.
+sentries|Sentries stood at every gate and watched the road all night.
+stronghold|The rebels made the mountain fortress their stronghold.
+bane|Mosquitoes are the bane of every summer camp.
+betrothal|The betrothal of the prince and the princess was announced at the feast.
+shrewd|A shrewd businesswoman, she knew exactly when to buy and sell.
+mucked it up|I tried to fix the computer myself, but I totally mucked it up.
+sconce|A flickering candle burned in the sconce on the wall.
+wizened|A wizened old woman sat by the fire with a face full of wrinkles.
+sputter|The candle began to sputter and nearly went out.
+abomination|The king called the monster an abomination that should not exist.
+beseech|I beseech you, please do not leave me here alone!
+drunkenly|The man walked drunkenly down the street, almost falling over.
+bereft|After her dog died, she felt bereft and lonely.
+sickly hue|The moonlight gave his skin a sickly hue, pale and yellowish-green.
+silken plume|The knight's helmet had a long silken plume that waved in the wind.
+heed|You should heed the doctor's advice and rest more.
+treachery|His treachery shocked everyone because he had been their closest friend.
+gorget|The knight fastened the gorget around his neck to protect it from swords.
+flakes of jet|The queen's necklace sparkled with flakes of jet, a shiny black stone.
+snuff out|She used her fingers to snuff out the candle before going to bed.
+haft|He gripped the haft of the axe with both hands.
+parry|The fencer was quick enough to parry every attack.
+limp|The flowers looked limp and dry after a week without water.
+glint|I saw a glint of silver in the grass and found a coin.
+bracing|We took a bracing walk in the cold morning air.
+ringwall|The village was protected by a circular ringwall of stone.
+ringfort|The archaeologists found the remains of an ancient ringfort on the hill.
+take its toll|Working night shifts for years will take its toll on your health.
+garron|The traveler crossed the hills on a small, strong garron.
+tether|He had to tether his horse to the post so it would not run away.
+stake|We had to stake the tent firmly into the ground before the storm.
+balk|Some horses balk at crossing deep water and refuse to move.
+scruff|The mother cat carried her kitten by the scruff of its neck.
+precipitous|The path along the precipitous cliff was frightening.
+clamber|We had to clamber up the steep rocks to reach the top.
+recede|As the boat sailed away, the shore began to recede into the distance.
+sheathed|The mountain was sheathed in thick snow.
+creak and groan|Old wooden ships creak and groan in the wind.
+flutter|The flags flutter in the breeze above the castle.
+heaving|The heaving sea rocked the small boat up and down.
+sentinel|A lone sentinel stood guard at the top of the tower.
+gruffly|"What do you want?" he asked gruffly.
+nutmeg|She sprinkled a little nutmeg on the hot milk for flavor.
+heresy|In the past, people could be punished for heresy if they disagreed with the church.
+cistern|The house collected rainwater in a large stone cistern.
+kernel|Each kernel of corn was yellow and sweet.
+cackling|We heard the hens cackling in the yard at sunrise.
+ruffle|The bird began to ruffle its feathers to stay warm.
+stifle|She tried to stifle a yawn during the long meeting.
+forsake|I will never forsake my friends when they need me.
+plaintive|The lost puppy made a plaintive cry at the door.
+forester|The forester knew every tree and path in the woods.
+gnarled|The old farmer's gnarled hands showed many years of hard work.
+slosh|The water began to slosh around inside the bucket as he walked.
+perimeter|The guards walked around the perimeter of the castle.
+lope|The wolf began to lope across the snow with long, easy steps.
+huddle|The cold travelers had to huddle together around the small fire.
+deploy|The general ordered his men to deploy along the river.
+underbrush|A rabbit ran through the thick underbrush of the forest.
+slaver|The hungry wolf began to slaver at the smell of meat.
+baleful|The cat gave the dog a baleful stare.
+scrabble|The dog began to scrabble at the door to get out.
+boulder|A huge boulder rolled down the hill and blocked the road.
+jam|He tried to jam all his clothes into the tiny bag.
+unyielding|The unyielding rock did not crack, even after days of digging.
+frayed|The rope was frayed and ready to break.
+gut|The cook had to gut the fish before putting it in the pan.
+turncloak|Nobody trusted the turncloak, who had switched sides in the middle of the war.
+fleeced|The traveler was fleeced by the dishonest merchant and lost all his money.
+jumble|There was a jumble of old boxes and tools in the corner of the garage.
+reeling|After the bad news, he walked out of the room reeling.
+clad|The soldiers were clad in heavy iron armor.
+oft|The old poem said, "He who oft travels, learns much."
+berserk|The crowd went berserk when the band started playing.
+notches|The arrows have small notches at the end where the string fits.
+lurching|The bus was lurching forward and back on the bumpy road.
+squabbles|Their small squabbles about toys never seem to end.
+elated|She was elated when she heard she had passed the exam.
+gorse|Yellow gorse flowers covered the hillside.
+stank|The old cheese stank so badly that we opened all the windows.
+thralls|In the old days, the thralls worked the land for their masters without pay.
+prow|The captain stood at the prow of the ship, looking at the sea.
+thrice-damned|"This thrice-damned storm won't stop!" the sailor shouted.
+prickly|Be careful with the prickly rose bush, because it has sharp thorns.
+gut-churning|The smell from the old fish market was gut-churning.
+puckered|His puckered lips showed how sour the lemon was.
+tiller|The sailor held the tiller and steered the boat toward the shore.
+snarl|She spent an hour combing out the snarl in her long hair.
+solace|She found solace in music after a hard day.
+surfeit|A surfeit of sweets can make you feel sick.
+reaver|The village was afraid of the reaver who burned farms and stole cattle.
+reaving|The pirates went reaving along the coast, stealing everything they could.
+valor|The soldier received a medal for his valor in battle.
+bleat|The lambs began to bleat when they saw their mother.
+palanquin|The princess was carried through the city in a palanquin by four servants.
+chafing|The new shoes were chafing my heels and made them sore.
+tiers|The stadium seats were arranged in three tiers.
+listless|On the hot afternoon, he felt listless and lay on the sofa all day.
+vied|Three teams vied for first place in the tournament.
+squandered|He squandered his money on useless things and ended up poor.
+zorses|The zorses at the zoo had stripes on their legs like zebras but bodies like horses.
+thrummed|The engine thrummed quietly beneath our feet.
+seethed|She seethed with anger but did not say a word.
+stallion|The black stallion galloped across the field.
+barge|The goods were carried down the river on a flat barge.
+afoul|If you drive too fast, you may fall afoul of the police.
+corsairs|The corsairs attacked ships sailing across the sea.
+protestations|Despite his protestations of innocence, nobody believed him.
+barbs|The fishing hook has sharp barbs so the fish cannot escape.
+pall|The joke began to pall after he told it ten times.
+dissemblers|The king was surrounded by dissemblers who smiled but hid their real thoughts.
+braggarts|Nobody liked the braggarts who talked about their wealth all day.
+warlocks|In the tale, the warlocks met at night to cast spells.
+bullocks|The farmer used two bullocks to pull the cart.
+firemage|The firemage raised his hands, and flames filled the room.
+shun|Some people shun crowded places because they prefer quiet.
+cutpurse|A cutpurse stole the merchant's money while he was looking at the fruit.
+pampered|The pampered cat slept on a soft pillow and ate expensive food.
+mage|The young mage learned to cast spells at the school of magic.
+squirmed|The child squirmed in his seat during the long speech.
+implacable|The implacable judge refused to change his mind, no matter what they said.
+lacquer|The table was covered with shiny black lacquer.
+mustachios|The general twirled his long mustachios with pride.
+hoard|Squirrels hoard nuts for the winter.
+charred|The charred wood was all that was left after the fire.
+devious|He made a devious plan to trick his rival.
+tremulous|Her voice was tremulous with fear.
+feint|The boxer made a feint to the left and then hit with his right hand.
+wager|I will wager ten dollars that he will be late again.
+snigger|The boys began to snigger when the teacher slipped on the floor.
+fanfares|Trumpets played loud fanfares as the king entered.
+scuttling|Crabs were scuttling across the sand as the tide came in.
+lusty|The crowd gave a lusty cheer when the team won.
+engrossed|She was so engrossed in her book that she missed her stop.
+derision|The boy's strange idea was met with derision from his classmates.
+balking|The horse was balking at the gate and would not go in.
+gaunt|After weeks without food, his face looked gaunt and thin.
+ravaged|The town was ravaged by the flood.
+pelted|We were pelted with hail as we ran to the car.
+tumult|The news caused a tumult in the crowded hall.
+shafts|The arrows have long, straight shafts made of wood.
+spurred|He spurred his horse, and it galloped away.
+curt|He gave a curt answer and turned away.
+whey-faced|The whey-faced boy looked like he was about to faint.
+cobbled|We walked down a cobbled street in the old town.
+barbican|Guards watched from the barbican, the tower outside the main gate.
+aswarm|The garden was aswarm with bees in the summer.
+askew|The picture on the wall hung askew.
+restrained|Two guards restrained the angry man until the police came.
+stomached|She could not have stomached another insult from him.
+cantered|The rider cantered gently across the meadow.
+bashing|The boy was bashing the drum with all his strength.
+molested|The travelers were not molested as they crossed the forest, and no one stopped them.
+peal|A peal of bells rang out across the village.
+complacent|Do not become complacent just because you won the first game.
+fraying|My nerves were fraying after a week of little sleep.
+slain|The king mourned the slain soldiers after the battle.
+hacked|The old door was hacked to pieces with an axe.
+gutter|Rainwater ran along the gutter beside the road.
+tanner|The tanner turned animal skins into leather for shoes.
+curtly|"I'm busy," she said curtly and closed the door.
+breeched|The enemy army breeched the castle wall and poured in.
+privy|In old houses, the privy was a small hut outside.
+galling|It is galling to lose to someone who does not even try.`.split('\n').forEach(function(l){var k=l.indexOf('|');if(k>0)EX[l.slice(0,k).toLowerCase()]=l.slice(k+1)});
 var W=[];
 var BOOKS=[{id:'CK',name:'A Clash of Kings'}];
 var bk='CK';try{bk=localStorage.getItem('ck_book')||'CK'}catch(e){}
@@ -429,20 +741,16 @@ function home(){
   if(flash){h+='<div class="card ok"><b>'+esc(flash)+'</b></div>';flash=''}
   h+='<div class="card">'+cal()+'</div>';
   if(!W.length){app.innerHTML=h+'<div class="card muted">공부한 단어가 있는 날짜(숫자가 굵은 날)를 눌러 주세요.</div>';return}
-  var chips='';if(W.length>10)for(var n=0;n<Math.ceil(W.length/10);n++)chips+='<button data-set="'+n+'" class="chip '+(n===set?'sel ':'')+(function(b,f){b&=28;return b===(f?28:4)?'p2':b?'p1':''})(PROG[sel+'#'+n]||0,fxOf(sel+'#'+n).n)+'">'+(n*10+1)+'–'+Math.min(W.length,n*10+10)+dtsHTML(DONE[sel+'#'+n])+'</button>';
+  var chips='';if(W.length>10)for(var n=0;n<Math.ceil(W.length/10);n++)chips+='<button data-set="'+n+'" class="chip '+(n===set?'sel ':'')+(function(b){return b&64?'p2':b&32?'p1':''})(PROG[sel+'#'+n]||0)+'">'+(n*10+1)+'–'+Math.min(W.length,n*10+10)+dtsHTML(DONE[sel+'#'+n])+'</button>';
   var lab=+sel.slice(5,7)+'월 '+(+sel.slice(8))+'일';
-  h+='<div class="card"><b>'+lab+' 공부한 단어 '+W.length+'개</b>'+(chips?'<div class="row" style="margin:12px 0 0">'+chips+'</div>':'')+'<div class="row"><button class="on" data-a="m3">1. 문장 만들기</button></div>';
-  var fx=fxOf(sel+'#'+set);
-  if(fx.n)h+='<div class="row">'+(fx.bad?'<button class="on" data-a="m4">2. 내 문장 고치기 ('+fx.bad+')</button>':'')+'<button class="on" data-a="m5">3. 문장 받아쓰기 ('+fx.n+')</button></div>';
-  h+='<div class="row"><button data-a="paste">첨삭 붙여넣기</button></div>';
-  if(revDue(sel))h+='<div class="muted" style="margin-top:10px">여기 써둔 문장이 며칠 지났어요. 2·3번으로 복습할 때예요.</div>';
+  h+='<div class="card"><b>'+lab+' 공부한 단어 '+W.length+'개</b>'+(chips?'<div class="row" style="margin:12px 0 0">'+chips+'</div>':'')+'<div class="row"><button class="on" data-a="fb">✏️ 빈칸 채우기</button></div>';
   h+='</div>';
   h+='<div class="card"><b>단어 목록</b><ol start="'+(set*10+1)+'">'+W.slice(set*10,set*10+10).map(function(x){return'<li><b>'+esc(x.w)+'</b> '+esc(x.ko)+(x.cx?'<span class="cx">'+esc(x.cx)+'</span>':'')+'</li>'}).join('')+'</ol></div>';
   app.innerHTML=h+'<div class="muted" style="text-align:center;margin:14px 0 4px">v'+BUILD+'</div>';
 }
-// 공부 기록: 날짜#묶음 → 1=한글뜻, 2=영영뜻, 4=문장 만들기, 8=내 문장 고치기, 16=받아쓰기
+// 공부 기록: 날짜#묶음 → 32=빈칸 채우기 해봄, 64=빈칸 채우기 끝까지 다 맞힘 (1~16은 예전 모드 기록)
 // 첨삭 저장: ck_fix → {"날짜#묶음":{ts:저장시각, w:{단어:{m:내 문장, f:고친 문장}}}}
-var BUILD='1229a',flash='';
+var BUILD='0101a',flash='';
 function booksView(){
   clearTimeout(timer);list=null;
   var h='<div class="mh"><h2 style="margin:0">📚 책 고르기</h2><button class="pill" data-a="home">← 돌아가기</button></div>';
@@ -839,6 +1147,42 @@ function result(){
   if(mode===3)return result3();
   app.innerHTML='<div class="card"><div class="big">'+score+' / '+list.length+'</div>'+(missed.length?'<b>틀리거나 건너뛴 단어</b><ul>'+missed.map(function(x){return'<li><b>'+esc(x.w)+'</b> '+esc(x.ko)+'</li>'}).join('')+'</ul>':'<div>모두 맞혔어요!</div>')+'<div class="row">'+(missed.length?'<button class="on" data-a="redo">다시 풀기</button>':'')+'<button data-a="home">처음으로</button></div></div>';
 }
+var fbList=[],fbBank=[],fbVals=[],fbRes=null;
+function reRe(t){return t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+function shuf(a){a=a.slice();for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1)),t=a[k];a[k]=a[j];a[j]=t}return a}
+function fbStart(words){clearTimeout(timer);list=null;fbList=words;fbBank=shuf(words);fbVals=[];fbRes=null;drawFB();window.scrollTo(0,0)}
+function fbQ(x,n){
+  var s=EX[x.w.toLowerCase()],cls='bl',ro='';
+  if(fbRes){cls+=fbRes[n]?' ok':' no';ro=' readonly'}
+  var inp='<input class="'+cls+'" data-q="'+n+'" style="width:'+Math.max(6,x.w.length+2)+'ch" value="'+esc(fbVals[n]||'')+'" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"'+ro+'>';
+  var m=s&&new RegExp('(^|[^A-Za-z])('+reRe(x.w)+')(?![A-Za-z])','i').exec(s),h;
+  if(m){var p=m.index+m[1].length;h=esc(s.slice(0,p))+inp+esc(s.slice(p+m[2].length))}
+  else h='<span class="muted">('+esc(x.ko)+' · '+esc(x.en)+')</span> '+inp;
+  h='<div class="q"><b>'+(n+1)+'.</b> '+h;
+  if(fbRes&&!fbRes[n])h+='<div class="fix">정답: <b>'+esc(x.w)+'</b> · '+esc(x.ko)+' <button class="pill sm" data-a="sayw" data-w="'+esc(x.w)+'">🔊</button></div>';
+  return h+'</div>';
+}
+function drawFB(){
+  var h='<div class="card"><h3 style="margin:0 0 10px">Fill in the blank.</h3><div class="bank">'+fbBank.map(function(x){return'<span>'+esc(x.w)+'</span>'}).join('')+'</div>';
+  if(fbRes){var ok=fbRes.filter(Boolean).length;h+='<div class="big '+(ok===fbList.length?'ok':'')+'">'+ok+' / '+fbList.length+(ok===fbList.length?' 🎉 모두 맞혔어요!':'')+'</div>'}
+  h+=fbList.map(fbQ).join('');
+  if(!fbRes)h+='<div class="row"><button class="on" data-a="fbgo">채점하기</button><button data-a="home">그만하기</button></div>';
+  else{var bad=fbList.filter(function(x,n){return!fbRes[n]}).length;h+='<div class="row">'+(bad?'<button class="on" data-a="fbredo">틀린 것만 다시 풀기 ('+bad+')</button>':'')+'<button data-a="home">처음으로</button></div>'}
+  app.innerHTML=h+'</div>';
+  if(!fbRes){var f=app.querySelector('input.bl');if(f)f.focus()}
+}
+function fbGrade(){
+  var ins=app.querySelectorAll('input.bl');fbVals=[];fbRes=[];
+  fbList.forEach(function(x,n){var v=ins[n]?ins[n].value:'';fbVals[n]=v;fbRes[n]=norm(v)===norm(x.w)});
+  if(cur){PROG[cur]=(PROG[cur]||0)|32|(fbRes.every(Boolean)?64:0);saveProg();markDone(cur)}
+  drawFB();window.scrollTo(0,0);
+}
+app.addEventListener('keydown',function(e){
+  var t=e.target;if(!t.classList||!t.classList.contains('bl')||e.key!=='Enter'||e.isComposing)return;
+  e.preventDefault();if(fbRes)return;
+  var ins=app.querySelectorAll('input.bl'),k=Array.prototype.indexOf.call(ins,t);
+  if(ins[k+1])ins[k+1].focus();else fbGrade();
+});
 app.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t)return;
   sayStop();   // 버튼을 누르면 반복 읽기는 멈춰요
@@ -860,6 +1204,10 @@ app.addEventListener('click',function(e){
     }
     sent={};start(setList)
   }
+  else if(a==='fb'){fk=cur=sel+'#'+set;setList=W.slice(set*10,set*10+10);fbStart(setList)}
+  else if(a==='fbgo')fbGrade();
+  else if(a==='fbredo')fbStart(fbList.filter(function(x,n){return!fbRes[n]}));
+  else if(a==='sayw')say(t.dataset.w);
   else if(a==='paste'){fk=sel+'#'+set;pasteUI()}
   else if(a==='psave'){
     var ta=document.getElementById('pst'),pr=parseFix(ta?ta.value:'');
