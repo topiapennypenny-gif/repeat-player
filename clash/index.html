@@ -765,7 +765,7 @@ function home(){
 }
 // 공부 기록: 날짜#묶음 → 32=빈칸 채우기 해봄, 64=빈칸 채우기 끝까지 다 맞힘 (1~16은 예전 모드 기록)
 // 첨삭 저장: ck_fix → {"날짜#묶음":{ts:저장시각, w:{단어:{m:내 문장, f:고친 문장}}}}
-var BUILD='0101c',flash='';
+var BUILD='0101d',flash='';
 function booksView(){
   clearTimeout(timer);list=null;app.className='';
   var h='<div class="mh"><h2 style="margin:0">📚 책 고르기</h2><button class="pill" data-a="home">← 돌아가기</button></div>';
@@ -1165,7 +1165,7 @@ function result(){
 var fbList=[],fbBank=[],fbVals=[],fbRes=null;
 function reRe(t){return t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
 function shuf(a){a=a.slice();for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1)),t=a[k];a[k]=a[j];a[j]=t}return a}
-function fbStart(words){clearTimeout(timer);list=null;fbList=words;fbBank=shuf(words);fbVals=[];fbRes=null;drawFB();window.scrollTo(0,0)}
+function fbStart(words){clearTimeout(timer);list=null;fbList=shuf(words);fbBank=shuf(words);fbVals=[];fbRes=null;drawFB();window.scrollTo(0,0)}
 function fbQ(x,n){
   var s=EX[x.w.toLowerCase()],cls='bl',ro='';
   if(fbRes){cls+=fbRes[n]?' ok':' no';ro=' readonly'}
