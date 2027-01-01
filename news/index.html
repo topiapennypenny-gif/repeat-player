@@ -98,7 +98,7 @@ function enVoice(){
 }
 
 /* ---- 10문장(기사 하나)마다 목소리 바꾸기 ---- */
-var MIX=true;try{var mv=localStorage.getItem('news_mix');if(mv!==null)MIX=mv==='1'}catch(e){}
+var MIX=true;                      // 늘 돌려 가며 읽어요
 var MIXV=null,MIXP=1,MIXLAB='';
 function shortName(v){             // 'Microsoft Aria Online (Natural) - English (US)' -> 'Aria'
   return (v.name||'').replace(/^(Microsoft|Google)\s+/i,'').replace(/\s*[-(].*$/,'')
@@ -161,26 +161,9 @@ function setMix(n){                // n번째 기사 → 그 기사를 읽을 �
 }
 function voiceRow(){
   var R=roster();
-  var h='<div class="row" style="margin:0 0 10px">'
-    +'<button class="pill'+(MIX?' on':'')+'" data-a="mix">🎲 Mix voices</button>'
-    +'<span style="width:10px"></span>';
-  ACCS.forEach(function(a){
-    var on=!MIX&&a.k===ACC,ok=haveAcc(a.k);
-    h+='<button class="pill'+(on?' on':'')+'" data-acc="'+a.k+'"'+(ok&&!MIX?'':' disabled')+'>'+a.n+'</button>';
-  });
-  h+='<span style="width:10px"></span>';
-  [['f','Female'],['m','Male']].forEach(function(g){
-    var ok=haveGen(g[0]);
-    h+='<button class="pill'+(!MIX&&g[0]===GEN?' on':'')+'" data-gen="'+g[0]+'"'+(ok&&!MIX?'':' disabled')+'>'+g[1]+'</button>';
-  });
-  h+='</div><div class="muted" style="margin:-4px 0 10px;font-size:.82rem">';
-  if(MIX){
-    var ls=R.map(function(c){return c.lab}),sh=ls.slice(0,8).join(', ')+(ls.length>8?' +'+(ls.length-8):'');
-    h+=R.length?'A different voice every 10 sentences &middot; '+R.length+' in rotation: '+esc(sh)
-               :'No English voice found on this device.';
-  }
-  else{var v=enVoice();h+='Voice: '+esc(v?v.name:'none found')}
-  return h+'</div>';
+  if(!R.length)return '<div class="muted" style="margin:0 0 10px;font-size:.82rem">No English voice found on this device.</div>';
+  var ls=R.map(function(c){return c.lab}),sh=ls.slice(0,8).join(', ')+(ls.length>8?' +'+(ls.length-8):'');
+  return '<div class="muted" style="margin:0 0 12px;font-size:.82rem">🔊 A different voice every 10 sentences &middot; '+esc(sh)+'</div>';
 }
 function note(m,bad){
   var d=document.getElementById('note');
@@ -411,17 +394,6 @@ function pause(){CARD=false;PLAYING=false;clearTimeout(timer);sayStop();keepAwak
 document.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t)return;
   var a=t.dataset.a;
-  if(a==='mix'){MIX=!MIX;try{localStorage.setItem('news_mix',MIX?'1':'0')}catch(e){}
-    sayStop();setMix(0);return home()}
-  if(t.dataset.acc&&t.dataset.acc!==ACC){                     // 억양 바꾸기
-    sayStop();PLAYING=false;clearTimeout(timer);ACC=t.dataset.acc;try{localStorage.setItem('news_acc',ACC)}catch(e){}
-    if(!haveGen(GEN)){GEN=GEN==='f'?'m':'f';try{localStorage.setItem('news_gen',GEN)}catch(e){}}
-    return home();
-  }
-  if(t.dataset.gen&&t.dataset.gen!==GEN){                     // 목소리 성별 바꾸기
-    sayStop();PLAYING=false;clearTimeout(timer);GEN=t.dataset.gen;try{localStorage.setItem('news_gen',GEN)}catch(e){}
-    return home();
-  }
   if(t.dataset.src&&t.dataset.src!==SRC){                     // 신문사 바꾸기
     sayStop();PLAYING=false;clearTimeout(timer);keepAwake(false);SRC=t.dataset.src;try{localStorage.setItem('news_src',SRC)}catch(e){}
     DAYS=[];DAY='';NEWS=null;SS=[];vm='';
