@@ -44,6 +44,18 @@ textarea#ans{font-size:1.15rem;line-height:1.5;min-height:5.2em;padding:11px 13p
 .bank{display:flex;flex-wrap:wrap;gap:4px 20px;justify-content:center;border:1px solid var(--ink);border-radius:6px;padding:8px 10px;margin:0 0 8px;font-weight:700}
 .bank small{font-size:.6rem;font-weight:400;color:var(--muted);margin-left:3px}
 main.wide{max-width:1180px}
+.pcv{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:12px}
+.pcb{background:var(--card);color:var(--ink);border-radius:12px;width:min(560px,100%);padding:14px 18px 20px;display:flex;flex-direction:column;align-items:center}
+.pct{width:100%;display:flex;justify-content:space-between;align-items:center;font-size:.85rem;color:var(--muted)}
+.pct .pcx{min-height:32px;width:32px;padding:0;border:0;background:transparent;font-size:1.1rem}
+.pcb .cnt{font-size:.8rem;color:var(--ac);background:var(--bg);border-radius:999px;padding:1px 12px}
+.pcm{display:flex;align-items:center;gap:8px;width:100%;margin:14px 0 16px}
+.pcm .arr{border-radius:50%;width:40px;height:40px;min-height:40px;padding:0;flex:none;font-size:1.3rem;line-height:1}
+.pcm .arr:disabled{opacity:.3;cursor:default}
+.pcc{flex:1;text-align:center;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.15);padding:38px 8px 30px}
+.pcw{font-size:1.8rem;font-weight:700;margin-right:6px;vertical-align:middle}
+.pcc .ic{min-height:34px;width:34px;padding:0;border-radius:8px;margin-left:4px;font-size:1rem;vertical-align:middle}
+.pcc .ic.lp{background:var(--ac);color:var(--on);border-color:var(--ac)}
 .fbc{padding:12px 20px}
 .q{margin:3px 0;line-height:1.5}
 input.bl{display:inline-block;width:auto;min-height:28px;height:28px;vertical-align:middle;padding:0 6px;margin:0 2px;font-size:1.05rem;text-align:center;border:0;border-bottom:2px solid var(--ink);border-radius:0;background:transparent;color:var(--ink)}
@@ -746,14 +758,14 @@ function home(){
   if(!W.length){app.innerHTML=h+'<div class="card muted">공부한 단어가 있는 날짜(숫자가 굵은 날)를 눌러 주세요.</div>';return}
   var chips='';if(W.length>10)for(var n=0;n<Math.ceil(W.length/10);n++)chips+='<button data-set="'+n+'" class="chip '+(n===set?'sel ':'')+(function(b){return b&64?'p2':b&32?'p1':''})(PROG[sel+'#'+n]||0)+'">'+(n*10+1)+'–'+Math.min(W.length,n*10+10)+dtsHTML(DONE[sel+'#'+n])+'</button>';
   var lab=+sel.slice(5,7)+'월 '+(+sel.slice(8))+'일';
-  h+='<div class="card"><b>'+lab+' 공부한 단어 '+W.length+'개</b>'+(chips?'<div class="row" style="margin:12px 0 0">'+chips+'</div>':'')+'<div class="row"><button class="on" data-a="fb">✏️ 빈칸 채우기</button></div>';
+  h+='<div class="card"><b>'+lab+' 공부한 단어 '+W.length+'개</b>'+(chips?'<div class="row" style="margin:12px 0 0">'+chips+'</div>':'')+'<div class="row"><button class="on" data-a="fb">✏️ 빈칸 채우기</button><button data-a="pc">🎧 발음 카드</button></div>';
   h+='</div>';
   h+='<div class="card"><b>단어 목록</b><ol start="'+(set*10+1)+'">'+W.slice(set*10,set*10+10).map(function(x){return'<li><b>'+esc(x.w)+'</b> '+esc(x.ko)+(x.cx?'<span class="cx">'+esc(x.cx)+'</span>':'')+'</li>'}).join('')+'</ol></div>';
   app.innerHTML=h+'<div class="muted" style="text-align:center;margin:14px 0 4px">v'+BUILD+'</div>';
 }
 // 공부 기록: 날짜#묶음 → 32=빈칸 채우기 해봄, 64=빈칸 채우기 끝까지 다 맞힘 (1~16은 예전 모드 기록)
 // 첨삭 저장: ck_fix → {"날짜#묶음":{ts:저장시각, w:{단어:{m:내 문장, f:고친 문장}}}}
-var BUILD='0101b',flash='';
+var BUILD='0101c',flash='';
 function booksView(){
   clearTimeout(timer);list=null;app.className='';
   var h='<div class="mh"><h2 style="margin:0">📚 책 고르기</h2><button class="pill" data-a="home">← 돌아가기</button></div>';
@@ -1186,6 +1198,29 @@ app.addEventListener('keydown',function(e){
   var ins=app.querySelectorAll('input.bl'),k=Array.prototype.indexOf.call(ins,t);
   if(ins[k+1])ins[k+1].focus();else fbGrade();
 });
+var pcList=[],pcI=0,pcTitle='',pcX0=null;
+function pcDraw(play){
+  var o=document.getElementById('pcv');if(!o)return;var x=pcList[pcI];
+  o.innerHTML='<div class="pcb"><div class="pct"><span>'+esc(pcTitle)+'</span><button class="pcx" data-a="pcx" aria-label="닫기">✕</button></div><div class="cnt">'+(pcI+1)+' / '+pcList.length+'</div><div class="pcm"><button class="arr" data-a="pcp" aria-label="이전"'+(pcI?'':' disabled')+'>‹</button><div class="pcc"><span class="pcw">'+esc(x.w)+'</span><button class="ic" data-a="pcl" title="반복 듣기">🔁</button><button class="ic" data-a="pcs" title="듣기">🔊</button><div class="muted" style="margin-top:10px">'+esc(x.ko)+'</div></div><button class="arr" data-a="pcn" aria-label="다음"'+(pcI<pcList.length-1?'':' disabled')+'>›</button></div><button class="on" data-a="pcx" style="min-width:110px">닫기</button></div>';
+  if(play)say(x.w);
+}
+function pcOpen(words){
+  var o=document.getElementById('pcv');if(o)o.remove();
+  pcList=words;pcI=0;pcTitle=(+sel.slice(5,7))+'월 '+(+sel.slice(8))+'일 · '+(set*10+1)+'–'+Math.min(W.length,set*10+10);
+  app.insertAdjacentHTML('beforeend','<div id="pcv" class="pcv"></div>');pcDraw(true);
+}
+function pcClose(){var o=document.getElementById('pcv');if(o)o.remove();sayStop();try{speechSynthesis.cancel()}catch(e){}}
+function pcGo(d){var k=pcI+d;if(k<0||k>=pcList.length)return;pcI=k;pcDraw(true)}
+app.addEventListener('click',function(e){if(e.target.id==='pcv')pcClose()});
+app.addEventListener('touchstart',function(e){pcX0=e.target.closest&&e.target.closest('.pcc')?e.touches[0].clientX:null},{passive:true});
+app.addEventListener('touchend',function(e){if(pcX0===null)return;var dx=e.changedTouches[0].clientX-pcX0;pcX0=null;if(Math.abs(dx)>50)pcGo(dx<0?1:-1)},{passive:true});
+document.addEventListener('keydown',function(e){
+  if(!document.getElementById('pcv'))return;
+  if(e.key==='ArrowRight'){e.preventDefault();pcGo(1)}
+  else if(e.key==='ArrowLeft'){e.preventDefault();pcGo(-1)}
+  else if(e.key==='Escape'){e.preventDefault();pcClose()}
+  else if(e.key===' '||e.key==='Enter'){if(e.target.tagName==='BUTTON')return;e.preventDefault();say(pcList[pcI].w)}
+});
 app.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t)return;
   sayStop();   // 버튼을 누르면 반복 읽기는 멈춰요
@@ -1208,6 +1243,12 @@ app.addEventListener('click',function(e){
     sent={};start(setList)
   }
   else if(a==='fb'){fk=cur=sel+'#'+set;setList=W.slice(set*10,set*10+10);fbStart(setList)}
+  else if(a==='pc'){pcOpen(W.slice(set*10,set*10+10))}
+  else if(a==='pcn')pcGo(1);
+  else if(a==='pcp')pcGo(-1);
+  else if(a==='pcx')pcClose();
+  else if(a==='pcs')say(pcList[pcI].w);
+  else if(a==='pcl'){t.classList.add('lp');say(pcList[pcI].w,0,6)}
   else if(a==='fbgo')fbGrade();
   else if(a==='fbredo')fbStart(fbList.filter(function(x,n){return!fbRes[n]}));
   else if(a==='sayw')say(t.dataset.w);
