@@ -104,7 +104,11 @@ function setNum(){NUM=[];var n=0;U.steps.forEach(function(st,i){NUM[i]=(st.title
 function setUnit(n){U=UNITS[n];SAVE_KEY=U.key;S=load();setNum();try{localStorage.setItem('wr_cur',String(n))}catch(e){}
   if(S.owner!==ME()){S=fresh();save()}}   // i=-1: 시작 화면, i=steps.length: 마무리
 function load(){try{var o=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(o&&typeof o.i==='number')return o}catch(e){}return fresh()}
-function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
+function star(c){   // 달력(home)에 별 하나 — 오늘 이걸 했다는 표시
+  try{var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2),
+      L=JSON.parse(localStorage.getItem('star_log')||'{}');
+      (L[d]=L[d]||{})[c]=1;localStorage.setItem('star_log',JSON.stringify(L))}catch(e){}}
+function save(){star('writing');try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 function val(i){return S.v[i]||(S.v[i]={})}
 
 // ---------- 로그인(thevoca와 같은 이름·비밀번호, 같은 기기면 이어서) ----------

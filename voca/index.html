@@ -491,7 +491,12 @@ $('form').onsubmit=e=>{
   }else if(++at<list.length) ask();
   else finish();
 };
+function star(c){   // 달력(home)에 별 하나 — 오늘 이걸 했다는 표시
+  try{var t=new Date(),d=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2),
+      L=JSON.parse(localStorage.getItem('star_log')||'{}');
+      (L[d]=L[d]||{})[c]=1;localStorage.setItem('star_log',JSON.stringify(L))}catch(e){}}
 function finish(){
+  star('voca');
   $('answer').blur();
   $('score').textContent=list.length+'개 중 '+(list.length-wrong.length)+'개 정답';
   $('wrongList').replaceChildren(...wrong.map(w=>{const li=document.createElement('li');li.textContent=w.word+' — '+w.ko;return li}));

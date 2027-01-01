@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Penny 공부 달력</title>
+<style>
+:root{
+  --bg:#f5f6f8; --card:#fff; --ink:#1d2433; --muted:#6b7584; --line:#e3e6ec;
+  --ac:#0f766e; --side:#fff;
+  --s1:#e23b3b; --s2:#f08a24; --s3:#e8c11c; --s4:#3aa655; --s5:#2f6fd0; --s6:#8a56d6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  -webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}
+
+/* ---------- 틀 ---------- */
+.wrap{display:flex;min-height:100vh;align-items:flex-start}
+.side{width:264px;flex:0 0 264px;background:var(--side);border-right:1px solid var(--line);
+  min-height:100vh;padding:26px 0 40px;position:sticky;top:0}
+.me{text-align:center;padding:0 18px 22px}
+.me .av{width:104px;height:104px;border-radius:50%;margin:0 auto 10px;background:#dcecfa;
+  display:flex;align-items:center;justify-content:center;font-size:48px}
+.me .nm{font-weight:700}
+.me .sub{color:var(--muted);font-size:.85rem;margin-top:2px}
+.nav{padding:0 10px}
+.nav .cap{font-size:.76rem;color:var(--muted);letter-spacing:.06em;padding:14px 12px 6px;text-transform:uppercase}
+.nav a{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;
+  text-decoration:none;color:inherit}
+.nav a:hover{background:#f1f3f6}
+.nav a .dot{width:10px;height:10px;border-radius:50%;flex:0 0 10px;margin-top:7px}
+.nav a .tx{min-width:0}
+.nav a b{display:block;font-weight:600;font-size:.95rem}
+.nav a span{display:block;color:var(--muted);font-size:.8rem;line-height:1.4}
+.main{flex:1;min-width:0;padding:30px 28px 60px;max-width:980px}
+h1{font-size:1.7rem;margin:0 0 18px}
+
+/* ---------- 달력 ---------- */
+.cal{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.calh{background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:space-between;
+  padding:16px 20px;font-size:1.15rem;font-weight:700}
+.calh button{background:transparent;border:0;color:#fff;font-size:.9rem;cursor:pointer;padding:6px 10px;border-radius:8px}
+.calh button:hover{background:rgba(255,255,255,.18)}
+.calh .sp{display:flex;gap:2px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.grid .wd{text-align:center;padding:14px 0 10px;font-size:.88rem;color:var(--muted)}
+.day{min-height:78px;border-top:1px solid var(--line);padding:8px 6px 6px;text-align:center;
+  background:none;border-left:0;border-right:0;border-bottom:0;cursor:pointer;display:flex;
+  flex-direction:column;align-items:center;gap:4px}
+.day:hover{background:#f7f9fb}
+.day .n{font-size:.95rem}
+.day.out .n{color:#c6ccd6}
+.day.today .n{background:var(--ac);color:#fff;border-radius:50%;width:28px;height:28px;
+  display:flex;align-items:center;justify-content:center;margin:0 auto}
+.day.sel{background:#eef5f4;box-shadow:inset 0 0 0 2px var(--ac)}
+.stars{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;line-height:1}
+.stars i{font-style:normal;font-size:.95rem}
+
+/* ---------- 아래 ---------- */
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.legend span{display:inline-flex;align-items:center;gap:6px;background:var(--card);
+  border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.85rem}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-top:18px}
+.panel h2{font-size:1.05rem;margin:0 0 4px}
+.panel .sub{color:var(--muted);font-size:.85rem;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;
+  border-radius:999px;padding:7px 14px;cursor:pointer;font-size:.9rem}
+.chip.on{border-color:transparent;color:#fff;font-weight:600}
+.chip .k{font-size:.72rem;opacity:.75}
+.sum{display:flex;gap:22px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.sum div{font-size:.88rem;color:var(--muted)}
+.sum b{display:block;font-size:1.5rem;color:var(--ink);font-weight:700}
+.note{color:var(--muted);font-size:.82rem;margin-top:12px}
+
+/* ---------- 좁은 화면 ---------- */
+.mbar{display:none}
+@media (max-width:820px){
+  .wrap{display:block}
+  .side{display:none;width:auto;min-height:0;position:static;border-right:0;border-bottom:1px solid var(--line)}
+  .side.open{display:block;padding:18px 0 24px}
+  .side .me{display:none}
+  .main{padding:14px 12px 50px}
+  .mbar{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    background:var(--card);border-bottom:1px solid var(--line);padding:12px 14px;position:sticky;top:0;z-index:5}
+  .mbar b{font-size:1rem}
+  .mbar button{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+  h1{font-size:1.3rem;margin:4px 0 14px}
+  .day{min-height:62px}
+}
+</style>
+</head>
+<body>
+<div class="mbar"><b>공부 달력</b><button id="mbtn">메뉴</button></div>
+<div class="wrap">
+  <aside class="side" id="side">
+    <div class="me">
+      <div class="av">🐻‍❄️</div>
+      <div class="nm">Penny</div>
+      <div class="sub" id="streak"></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+  <main class="main">
+    <h1>진도와 과제</h1>
+    <div class="cal">
+      <div class="calh">
+        <span id="ym"></span>
+        <span class="sp">
+          <button data-a="pm">&lt; 이전달</button>
+          <button data-a="tm">오늘</button>
+          <button data-a="nm">다음달 &gt;</button>
+        </span>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="panel" id="panel"></div>
+    <p class="note">별은 각 페이지에서 공부를 마치면 저절로 붙어요. 빠진 날은 아래에서 눌러서 직접 붙이거나 뗄 수 있어요.</p>
+  </main>
+</div>
+<script>
+/* ================= 내가 만든 페이지들 ================= */
+var APPS=[
+ {k:'news',  c:'var(--s1)', icon:'⭐', name:'따라 읽기',
+  desc:'오늘의 뉴스를 한 문장씩 듣고 따라 말하기', url:'../news/'},
+ {k:'write', c:'var(--s2)', icon:'⭐', name:'받아쓰기',
+  desc:'오늘의 뉴스를 듣고 받아쓰기', url:'../news/write/'},
+ {k:'writing',c:'var(--s3)',icon:'⭐', name:'라이팅 따라 말하고 쓰기',
+  desc:'V1 Unit 1~12, V2 Unit 1~8 · 듣고 따라 말한 뒤 종이에 쓰기', url:'../writing/'},
+ {k:'clash', c:'var(--s4)', icon:'⭐', name:'책 단어 퀴즈 (AI 첨삭)',
+  desc:'A Clash of Kings 형광펜 단어 · 문장 쓰면 첨삭', url:'../clash/'},
+ {k:'thevoca',c:'var(--s5)',icon:'⭐', name:'더보카 문장 쓰기',
+  desc:'The Voca 4·5·6권 단어로 문장 쓰기', url:'../thevoca/'},
+ {k:'voca',  c:'var(--s6)', icon:'⭐', name:'듣고 스펠 쓰기 단어 퀴즈',
+  desc:'단어를 듣고 철자 쓰기', url:'../voca/'}
+];
+var BY={};APPS.forEach(function(a){BY[a.k]=a});
+
+/* ================= 날짜 ================= */
+function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function today(){return ymd(new Date())}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function J(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+
+/* ================= 별 모으기 =================
+   같은 주소(github.io)라 각 페이지가 남긴 기록을 여기서 그대로 읽어요.      */
+var DATES={};                                  // {'2027-01-01': {news:1, clash:1}}
+function put(d,k){if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return;(DATES[d]=DATES[d]||{})[k]=1}
+
+function collect(){
+  DATES={};
+  var i,kk;
+  // 1) 뉴스 두 페이지 — {뉴스날짜:{항목:'공부한 날'}}
+  for(i=0;i<localStorage.length;i++){
+    kk=localStorage.key(i);
+    if(!/^news_done_(shadow|write)_/.test(kk))continue;
+    var who=/shadow/.test(kk)?'news':'write',o=J(kk)||{};
+    for(var day in o)for(var item in o[day])put(o[day][item],who);
+  }
+  // 2) 책 단어 퀴즈 — {항목:['공부한 날',...]}
+  for(i=0;i<localStorage.length;i++){
+    kk=localStorage.key(i);
+    if(!/_prog_done$/.test(kk))continue;
+    var c=J(kk)||{};
+    for(var key in c)(c[key]||[]).forEach(function(d){put(d,'clash')});
+  }
+  // 3) 더보카 — {'공부한 날':[항목,...]}
+  var tv=J('tv_log')||{};
+  for(var d2 in tv)if((tv[d2]||[]).length)put(d2,'thevoca');
+  // 4) 나머지 페이지가 직접 남긴 것
+  var sl=J('star_log')||{};
+  for(var d3 in sl)for(var c3 in sl[d3])if(sl[d3][c3])put(d3,c3);
+  // 5) 내가 손으로 붙이거나 뗀 것 (이게 제일 셈)
+  var mn=J('star_manual')||{};
+  for(var d4 in mn)for(var c4 in mn[d4]){
+    if(mn[d4][c4])put(d4,c4);
+    else if(DATES[d4])delete DATES[d4][c4];
+  }
+}
+function toggle(d,k){
+  var mn=J('star_manual')||{};
+  var on=!!(DATES[d]&&DATES[d][k]);
+  (mn[d]=mn[d]||{})[k]=on?0:1;
+  try{localStorage.setItem('star_manual',JSON.stringify(mn))}catch(e){}
+  collect();draw();
+}
+function starsOf(d){
+  var o=DATES[d]||{},out=[];
+  APPS.forEach(function(a){if(o[a.k])out.push(a)});
+  return out;
+}
+function streak(){                              // 며칠 연속으로 했나
+  var d=new Date(),n=0;
+  if(!starsOf(ymd(d)).length)d.setDate(d.getDate()-1);
+  while(starsOf(ymd(d)).length){n++;d.setDate(d.getDate()-1)}
+  return n;
+}
+
+/* ================= 그리기 ================= */
+var now=new Date(),vm=now.getFullYear()+'-'+('0'+(now.getMonth()+1)).slice(-2),sel=today();
+var MON=['01','02','03','04','05','06','07','08','09','10','11','12'];
+
+function drawNav(){
+  var h='<div class="cap">내가 만든 페이지</div>';
+  APPS.forEach(function(a){
+    h+='<a href="'+a.url+'"><span class="dot" style="background:'+a.c+'"></span>'
+      +'<span class="tx"><b>'+esc(a.name)+'</b><span>'+esc(a.desc)+'</span></span></a>';
+  });
+  document.getElementById('nav').innerHTML=h;
+  var n=streak();
+  document.getElementById('streak').textContent=n?n+'일째 이어가는 중 🔥':'오늘 첫 별을 달아 보세요';
+}
+function drawCal(){
+  var y=+vm.slice(0,4),m=+vm.slice(5,7);
+  document.getElementById('ym').textContent=y+'년 '+MON[m-1]+'월';
+  var first=new Date(y,m-1,1),start=new Date(first);
+  start.setDate(1-first.getDay());                       // 그 주 일요일부터
+  var h='';
+  ['일','월','화','수','목','금','토'].forEach(function(w){h+='<div class="wd">'+w+'</div>'});
+  for(var i=0;i<42;i++){
+    var d=new Date(start);d.setDate(start.getDate()+i);
+    var s=ymd(d),out=d.getMonth()!==m-1;
+    if(i>=35&&i%7===0&&out)break;               // 빈 주는 통째로 빼고, 줄 중간에서는 끊지 않아요
+    var st=starsOf(s),sh='';
+    st.forEach(function(a){sh+='<i style="color:'+a.c+'">★</i>'});
+    h+='<button class="day'+(out?' out':'')+(s===today()?' today':'')+(s===sel?' sel':'')+'" data-d="'+s+'">'
+      +'<span class="n">'+d.getDate()+'</span><span class="stars">'+sh+'</span></button>';
+  }
+  document.getElementById('grid').innerHTML=h;
+}
+function drawLegend(){
+  var h='';
+  APPS.forEach(function(a){h+='<span><i style="color:'+a.c+';font-style:normal">★</i>'+esc(a.name)+'</span>'});
+  document.getElementById('legend').innerHTML=h;
+}
+function drawPanel(){
+  var st=starsOf(sel),p=sel.split('-');
+  var h='<h2>'+(+p[1])+'월 '+(+p[2])+'일'+(sel===today()?' (오늘)':'')+'</h2>'
+    +'<div class="sub">'+(st.length?'별 '+st.length+'개':'아직 별이 없어요')
+    +' · 눌러서 붙이거나 뗄 수 있어요</div><div class="chips">';
+  APPS.forEach(function(a){
+    var on=st.indexOf(a)>=0;
+    h+='<button class="chip'+(on?' on':'')+'" data-k="'+a.k+'"'+(on?' style="background:'+a.c+'"':'')+'>'
+      +'<i style="font-style:normal'+(on?'':';color:'+a.c)+'">★</i>'+esc(a.name)+'</button>';
+  });
+  h+='</div>';
+  // 이번 달 요약
+  var y=+vm.slice(0,4),m=+vm.slice(5,7),days=0,tot=0,per={};
+  for(var dd=1;dd<=31;dd++){
+    var d=new Date(y,m-1,dd);if(d.getMonth()!==m-1)break;
+    var s2=starsOf(ymd(d));if(s2.length)days++;tot+=s2.length;
+    s2.forEach(function(a){per[a.k]=(per[a.k]||0)+1});
+  }
+  var most='';var mx=0;for(var k in per)if(per[k]>mx){mx=per[k];most=BY[k].name}
+  h+='<div class="sum"><div><b>'+days+'</b>이번 달 공부한 날</div>'
+    +'<div><b>'+tot+'</b>이번 달 별</div>'
+    +'<div><b>'+streak()+'</b>연속</div>'
+    +(most?'<div><b style="font-size:1rem;padding-top:8px">'+esc(most)+'</b>가장 많이 한 것</div>':'')+'</div>';
+  document.getElementById('panel').innerHTML=h;
+}
+function draw(){drawCal();drawLegend();drawPanel();drawNav()}
+
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.id==='mbtn'){document.getElementById('side').classList.toggle('open');return}
+  if(b.dataset.d){sel=b.dataset.d;
+    var mm=sel.slice(0,7);if(mm!==vm)vm=mm;
+    return draw()}
+  if(b.dataset.k)return toggle(sel,b.dataset.k);
+  var a=b.dataset.a;
+  if(a==='tm'){var t=new Date();vm=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2);sel=today();return draw()}
+  if(a==='pm'||a==='nm'){
+    var y=+vm.slice(0,4),m=+vm.slice(5,7)+(a==='nm'?1:-1);
+    if(m<1){m=12;y--}if(m>12){m=1;y++}
+    vm=y+'-'+('0'+m).slice(-2);return draw();
+  }
+});
+// 다른 탭에서 공부하고 오면 바로 반영
+window.addEventListener('storage',function(){collect();draw()});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){collect();draw()}});
+
+collect();draw();
+</script>
+</body>
+</html>
