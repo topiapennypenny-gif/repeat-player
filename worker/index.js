@@ -345,6 +345,7 @@ const xml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 const clean = (s, n) => clip(s, n).replace(/\|/g, '/');
 const kstDay = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 const SESSION_TTL = 30 * 86400;
+const Y_KEY = /^(ck_(prog|fix|book)|(?!tv_)[a-z0-9]+_(prog|fix)(_done)?|star_log|star_manual|news_done_[a-z]+_[a-z]+|news_src)$/; // 동기화해도 되는 기록 이름
 const MAX_DATA = 400000; // 학생 1명의 저장 데이터 최대 크기(글자 수)
 
 async function bump(kv, key, limit) {
@@ -505,6 +506,32 @@ export default {
       const ts = Date.now();
       await kv.put(key, JSON.stringify({ ts, data }));
       return reply({ ts });
+    }
+
+    // ================= 공부 기록 기기 간 동기화 (달력 별, 책 단어 퀴즈 진행, 뉴스 공부 기록) =================
+    // 받기: {token} → 서버에 있는 전체 / 올리기: {token, put:{키:값(문자열)}} → 그 키들만 덮어쓰고 전체를 돌려줘요.
+    // 합치기(두 기기 기록 섞기)는 앱(sync.js)이 해요. 서버는 보관만 해요.
+    if (route === '/ysync') {
+      const ss = await session(env, body.token);
+      if (!ss) return reply({ error: '다시 로그인해 주세요.' }, 401);
+      const key = 'y:' + ss.n;
+      let rec = null;
+      try { rec = JSON.parse((await kv.get(key)) || 'null'); } catch (e) {}
+      if (!rec || typeof rec.data !== 'object') rec = { ts: 0, data: {} };
+      const put = body.put;
+      if (put && typeof put === 'object' && !Array.isArray(put)) {
+        if (!(await bump(kv, 'yw:' + day + ':' + ss.n, 300))) return reply({ error: '오늘 저장 횟수가 다 찼어요.' }, 429);
+        let changed = false;
+        for (const k of Object.keys(put)) {
+          if (!Y_KEY.test(k) || typeof put[k] !== 'string') continue;
+          rec.data[k] = put[k]; changed = true;
+        }
+        let size = 0;
+        for (const k of Object.keys(rec.data)) size += k.length + rec.data[k].length;
+        if (size > MAX_DATA) return reply({ error: '저장할 기록이 너무 커요. 선생님께 알려 주세요.' }, 413);
+        if (changed) { rec.ts = Date.now(); await kv.put(key, JSON.stringify(rec)); }
+      }
+      return reply({ ts: rec.ts, data: rec.data });
     }
 
     // ================= 오늘의 뉴스: 하루 한 번 만들고 그날은 저장해 둔 걸 =================
