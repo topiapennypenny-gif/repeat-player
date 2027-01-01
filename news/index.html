@@ -96,19 +96,50 @@ function enVoice(){
   var nat=pool.filter(function(v){return /google|natural|neural|premium|enhanced/i.test(v.name)});
   return (nat.length?nat:pool)[0];
 }
+
+/* ---- 10문장(기사 하나)마다 목소리 바꾸기 ---- */
+var MIX=true;try{var mv=localStorage.getItem('news_mix');if(mv!==null)MIX=mv==='1'}catch(e){}
+var MIXV=null,MIXP=1,MIXLAB='';
+function roster(){                 // 이 기기에 실제로 있는 목소리로만 명단을 짜요
+  var vs=enVoices(),out=[],seen={};
+  [['f',1,''],['m',1,''],['f',1.75,' Kid'],['m',1.6,' Kid']].forEach(function(g){
+    ACCS.forEach(function(a){      // 억양을 먼저 돌려서 연달아 같은 억양이 안 나오게
+      var pool=vs.filter(function(v){return accOf(v)===a.k&&sexOf(v)===g[0]});
+      if(!pool.length)return;
+      var nat=pool.filter(function(v){return /google|natural|neural|premium|enhanced/i.test(v.name)});
+      var v=(nat.length?nat:pool)[0],id=v.name+'|'+g[1];
+      if(seen[id])return;seen[id]=1;
+      out.push({v:v,p:g[1],lab:a.n+' '+(g[0]==='f'?'Female':'Male')+g[2]});
+    });
+  });
+  return out;
+}
+function setMix(n){                // n번째 기사 → 그 기사를 읽을 목소리
+  if(!MIX){MIXV=null;MIXP=1;MIXLAB='';return''}
+  var R=roster();
+  if(!R.length){MIXV=null;MIXP=1;MIXLAB='';return''}
+  var c=R[((n%R.length)+R.length)%R.length];
+  MIXV=c.v;MIXP=c.p;MIXLAB=c.lab;return c.lab;
+}
 function voiceRow(){
-  var h='<div class="row" style="margin:0 0 10px">';
+  var R=roster();
+  var h='<div class="row" style="margin:0 0 10px">'
+    +'<button class="pill'+(MIX?' on':'')+'" data-a="mix">🎲 Mix voices</button>'
+    +'<span style="width:10px"></span>';
   ACCS.forEach(function(a){
-    var on=a.k===ACC,ok=haveAcc(a.k);
-    h+='<button class="pill'+(on?' on':'')+'" data-acc="'+a.k+'"'+(ok?'':' disabled title="This device has no '+a.n+' English voice"')+'>'+a.n+'</button>';
+    var on=!MIX&&a.k===ACC,ok=haveAcc(a.k);
+    h+='<button class="pill'+(on?' on':'')+'" data-acc="'+a.k+'"'+(ok&&!MIX?'':' disabled')+'>'+a.n+'</button>';
   });
   h+='<span style="width:10px"></span>';
   [['f','Female'],['m','Male']].forEach(function(g){
     var ok=haveGen(g[0]);
-    h+='<button class="pill'+(g[0]===GEN?' on':'')+'" data-gen="'+g[0]+'"'+(ok?'':' disabled title="No '+g[1].toLowerCase()+' voice for this accent"')+'>'+g[1]+'</button>';
+    h+='<button class="pill'+(!MIX&&g[0]===GEN?' on':'')+'" data-gen="'+g[0]+'"'+(ok&&!MIX?'':' disabled')+'>'+g[1]+'</button>';
   });
-  var v=enVoice();
-  return h+'</div><div class="muted" style="margin:-4px 0 10px;font-size:.82rem">Voice: '+esc(v?v.name:'none found')+'</div>';
+  h+='</div><div class="muted" style="margin:-4px 0 10px;font-size:.82rem">';
+  if(MIX)h+=R.length?'A different voice every 10 sentences &middot; '+R.length+' in rotation: '+esc(R.map(function(c){return c.lab}).join(', '))
+                    :'No English voice found on this device.';
+  else{var v=enVoice();h+='Voice: '+esc(v?v.name:'none found')}
+  return h+'</div>';
 }
 function note(m,bad){
   var d=document.getElementById('note');
@@ -125,14 +156,14 @@ function speak1(t,r,gen,n,done){
   if(!('speechSynthesis' in window)){note('This browser cannot read aloud. Try opening it in Chrome.');return}
   try{
     if(!(speechSynthesis.getVoices()||[]).length&&VWAIT<12){VWAIT++;setTimeout(function(){speak1(t,r,gen,n,done)},250);return}
-    var v=enVoice();
+    var v=MIXV||enVoice();
     if(!v){note('No English voice on this device. Add one in your system settings.');return}
     VWAIT=0;speechSynthesis.cancel();
     setTimeout(function(){
       if(gen!==SAYGEN)return;
       var u=new SpeechSynthesisUtterance(t),t0=Date.now(),spoke=false;
       try{u.voice=v}catch(e){}
-      u.lang=(v&&v.lang)||'en-US';u.rate=r||.9;u.volume=1;
+      u.lang=(v&&v.lang)||'en-US';u.rate=r||.9;u.volume=1;u.pitch=MIXP;
       u.onstart=function(){spoke=true;t0=Date.now()};
       u.onerror=function(e){var x=e&&e.error;
         if(x&&x!=='interrupted'&&x!=='canceled')note(x==='not-allowed'?'The browser blocked the sound. Tap the screen once and try again.':'Could not play the sound ('+x+').')};
@@ -275,7 +306,8 @@ function view(){ONHOME=false;
   if(CARD){                                   // 기사가 바뀔 때 제목만 잠깐
     var a=NEWS.items[s.ai]||{};
     app.innerHTML=h+'<div class="tcard"><div class="n">Article '+(s.ai+1)+' of '+NEWS.items.length+'</div>'
-      +'<div class="t">'+esc(s.title)+'</div><div class="k">'+esc(a.ko||'')+'</div></div>'
+      +'<div class="t">'+esc(s.title)+'</div><div class="k">'+esc(a.ko||'')+'</div>'
+      +(MIXLAB?'<div class="n" style="margin-top:14px">🔊 '+esc(MIXLAB)+'</div>':'')+'</div>'
       +'<div class="row"><button class="on" data-a="pause">❚❚ Pause</button>'
       +'<button data-a="skipcard">Skip &#9654;</button><button class="pill" data-a="home">Stop</button></div></div>';
     return;
@@ -283,6 +315,7 @@ function view(){ONHOME=false;
   h+='<div class="hd" style="margin-top:12px">'+esc(s.title)+'</div>'
     +'<div class="en">'+esc(s.en)+'</div><div class="ko">'+esc(s.ko)+'</div>'
     +'<div class="say" id="sayb"><i></i></div><div class="saylab" id="sayl">&nbsp;</div>'
+    +(MIXLAB?'<div class="muted" style="text-align:center;font-size:.8rem;margin:-4px 0 8px">🔊 '+esc(MIXLAB)+'</div>':'')
     +'<div class="row"><button class="on" data-a="'+(PLAYING?'pause':'play2')+'">'+(PLAYING?'❚❚ Pause':'&#9654; Play')+'</button>'
     +'<button data-a="prev">&#9664; Back</button><button data-a="next">Next &#9654;</button><button data-a="again">Again</button></div>'
     +'<div class="row"><button class="pill" data-a="rate">Speed '+RATE.toFixed(2)+'&times;</button>'
@@ -306,7 +339,7 @@ function step(){
   if(!PLAYING)return;
   var s=SS[i];if(!s)return view();
   if(i===0||!SS[i-1]||SS[i-1].ai!==s.ai){     // 기사가 바뀌는 자리 — 제목을 잠깐 띄우고 시작
-    CARD=true;view();clearTimeout(timer);
+    CARD=true;setMix(s.ai);view();clearTimeout(timer);
     timer=setTimeout(function(){CARD=false;if(PLAYING)step2()},TITLEMS);
     return;
   }
@@ -315,6 +348,7 @@ function step(){
 function step2(){
   if(!PLAYING)return;
   var s=SS[i];if(!s)return view();
+  setMix(s.ai);                              // 이 기사를 읽을 목소리
   view();bar('talk');
   say(s.en,RATE,1,function(ms){
     if(!PLAYING)return;
@@ -336,6 +370,8 @@ function pause(){CARD=false;PLAYING=false;clearTimeout(timer);sayStop();keepAwak
 document.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t)return;
   var a=t.dataset.a;
+  if(a==='mix'){MIX=!MIX;try{localStorage.setItem('news_mix',MIX?'1':'0')}catch(e){}
+    sayStop();setMix(0);return home()}
   if(t.dataset.acc&&t.dataset.acc!==ACC){                     // 억양 바꾸기
     sayStop();PLAYING=false;clearTimeout(timer);ACC=t.dataset.acc;try{localStorage.setItem('news_acc',ACC)}catch(e){}
     if(!haveGen(GEN)){GEN=GEN==='f'?'m':'f';try{localStorage.setItem('news_gen',GEN)}catch(e){}}
