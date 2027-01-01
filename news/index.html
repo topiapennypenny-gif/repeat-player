@@ -99,7 +99,8 @@ function enVoice(){
 
 /* ---- 10문장(기사 하나)마다 목소리 바꾸기 ---- */
 var MIX=true;                      // 늘 돌려 가며 읽어요
-var MIXV=null,MIXP=1,MIXLAB='';
+var MIXV=null,MIXP=1,MIXLAB='',MIXR=1;
+var RATES=[0.95,1.05];        // 기사마다 말 속도도 조금씩 다르게
 function shortName(v){             // 'Microsoft Aria Online (Natural) - English (US)' -> 'Aria'
   return (v.name||'').replace(/^(Microsoft|Google)\s+/i,'').replace(/\s*[-(].*$/,'')
     .replace(/\b(English|Online|Natural|Desktop|Mobile)\b/gi,'').replace(/\s+/g,' ').trim();
@@ -145,12 +146,16 @@ function roster(){                 // 이 기기에 있는 영어 목소리를 �
   unlabel(out);
   return out;
 }
-function setMix(n){                // n번째 기사 → 그 기사를 읽을 목소리
+function setMix(n){                // n번째 기사 → 그 기사를 읽을 목소리와 속도
+  n=((n|0)%1000+1000)%1000;
+  MIXR=RATES[n%RATES.length];
   if(!MIX){MIXV=null;MIXP=1;MIXLAB='';return''}
   var R=roster();
   if(!R.length){MIXV=null;MIXP=1;MIXLAB='';return''}
-  var c=R[((n%R.length)+R.length)%R.length];
-  MIXV=c.v;MIXP=c.p;MIXLAB=c.lab;return c.lab;
+  var c=R[n%R.length];            // 목소리는 3개, 속도는 2개라 여섯 번 만에 한 바퀴
+  MIXV=c.v;MIXP=c.p;
+  MIXLAB=c.lab+' · '+MIXR.toFixed(2)+'×';
+  return MIXLAB;
 }
 function voiceRow(){
   var R=roster();
@@ -394,7 +399,7 @@ function step2(){
   var s=SS[i];if(!s)return view();
   setMix(s.ai);                              // 이 기사를 읽을 목소리
   view();bar('talk');
-  say(s.en,RATE,1,function(ms){
+  say(s.en,RATE*MIXR,1,function(ms){
     if(!PLAYING)return;
     var wait=ms+EXTRA;bar('wait',wait);
     timer=setTimeout(function(){
@@ -432,7 +437,7 @@ document.addEventListener('click',function(e){
   if(a==='skipcard'){clearTimeout(timer);CARD=false;return PLAYING?step2():view()}   // 제목 그만 보고 바로 시작
   if(a==='next'){clearTimeout(timer);sayStop();CARD=false;i=Math.min(SS.length,i+1);return PLAYING?step():view()}
   if(a==='prev'){clearTimeout(timer);sayStop();CARD=false;i=Math.max(0,i-1);return PLAYING?step():view()}
-  if(a==='again'){clearTimeout(timer);sayStop();CARD=false;return PLAYING?step2():say(SS[i].en,RATE)}
+  if(a==='again'){clearTimeout(timer);sayStop();CARD=false;return PLAYING?step2():say(SS[i].en,RATE*MIXR)}
   if(a==='rate'){RATE=RATE>=1.1?.7:Math.round((RATE+.1)*100)/100;return PLAYING?(clearTimeout(timer),sayStop(),step()):view()}
   if(a==='extra'){EXTRA=EXTRA>=3000?500:EXTRA+500;return view()}
   if(a==='home')return home();

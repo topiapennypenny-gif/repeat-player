@@ -150,7 +150,8 @@ function enVoice(){
 
 /* ---- 10문장(기사 하나)마다 목소리 바꾸기 ---- */
 var MIX=true;                      // 늘 돌려 가며 읽어요
-var MIXV=null,MIXP=1,MIXLAB='';
+var MIXV=null,MIXP=1,MIXLAB='',MIXR=1;
+var RATES=[0.95,1.05];        // 기사마다 말 속도도 조금씩 다르게
 function shortName(v){             // 'Microsoft Aria Online (Natural) - English (US)' -> 'Aria'
   return (v.name||'').replace(/^(Microsoft|Google)\s+/i,'').replace(/\s*[-(].*$/,'')
     .replace(/\b(English|Online|Natural|Desktop|Mobile)\b/gi,'').replace(/\s+/g,' ').trim();
@@ -196,12 +197,16 @@ function roster(){                 // 이 기기에 있는 영어 목소리를 �
   unlabel(out);
   return out;
 }
-function setMix(n){                // n번째 기사 → 그 기사를 읽을 목소리
+function setMix(n){                // n번째 기사 → 그 기사를 읽을 목소리와 속도
+  n=((n|0)%1000+1000)%1000;
+  MIXR=RATES[n%RATES.length];
   if(!MIX){MIXV=null;MIXP=1;MIXLAB='';return''}
   var R=roster();
   if(!R.length){MIXV=null;MIXP=1;MIXLAB='';return''}
-  var c=R[((n%R.length)+R.length)%R.length];
-  MIXV=c.v;MIXP=c.p;MIXLAB=c.lab;return c.lab;
+  var c=R[n%R.length];            // 목소리는 3개, 속도는 2개라 여섯 번 만에 한 바퀴
+  MIXV=c.v;MIXP=c.p;
+  MIXLAB=c.lab+' · '+MIXR.toFixed(2)+'×';
+  return MIXLAB;
 }
 function voiceRow(){
   var R=roster();
@@ -382,7 +387,7 @@ function home(){ONHOME=true;
 }
 var LIST=[],DKIND='';
 function start(l){LIST=l;i=0;score=0;missed=[];done=null;ask()}
-function ask(){done=null;myAns='';setMix(LIST[i].ai);draw();say(LIST[i].en,RATE,LOOPN)}
+function ask(){done=null;myAns='';setMix(LIST[i].ai);draw();say(LIST[i].en,RATE*MIXR,LOOPN)}
 function sqz(g){return norm(g.join('').replace(/[-\u2010-\u2015]/g,''))}   // Seong-su + dong -> seongsudong
 function spc(g){return norm(g.join(' '))}                                  // 91.5%. -> 91.5 percent
 function same(A,B){
@@ -469,7 +474,7 @@ document.addEventListener('click',function(e){
   if(a==='again2'){ERR='';return go(DAY||'')}
   if(a==='all'){DKIND='all';return start(SS.slice())}
   if(a==='check')return check();
-  if(a==='again')return say(LIST[i].en,RATE,LOOPN);
+  if(a==='again')return say(LIST[i].en,RATE*MIXR,LOOPN);
   if(a==='slow')return say(LIST[i].en,.55,LOOPN);
   if(a==='skip'){if(missed.indexOf(LIST[i])<0)missed.push(LIST[i]);i++;return i<LIST.length?ask():draw()}
   if(a==='next'){i++;return i<LIST.length?ask():draw()}
