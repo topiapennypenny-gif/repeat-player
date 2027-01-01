@@ -166,6 +166,16 @@ function note(m,bad){
   d.style.background=bad===false?'#1b8a4c':'#b4232a';
   d.textContent=m;clearTimeout(d._t);d._t=setTimeout(function(){d.remove()},7000);
 }
+/* ---- 읽을 때만 고치는 철자 (화면·채점은 원래 글자 그대로) ---- */
+var SAYFIX=[[/\bMi\b/g,'mee'],[/\bUi\b/g,'ooee'],[/\bEui\b/g,'ooee']];
+function spoken(t){
+  var s=String(t==null?'':t);
+  SAYFIX.forEach(function(r){s=s.replace(r[0],r[1])});
+  // 'Mi', 'Na' 같은 두 글자 낱말을 약자로 보고 철자를 읽지 않도록 소문자로
+  s=s.replace(/(^|[\s"'(\u2018\u201c])([A-Z][a-z])(?=[\s,.;:!?)"'\u2019\u201d]|$)/g,
+              function(m,a,b){return a+b.toLowerCase()});
+  return s;
+}
 /* say(글, 배속, 반복횟수, 끝났을 때(읽는 데 걸린 ms)) */
 function say(t,r,n,done){return speak1(t,r,++SAYGEN,n||1,done)}
 function speak1(t,r,gen,n,done){
@@ -178,7 +188,7 @@ function speak1(t,r,gen,n,done){
     VWAIT=0;speechSynthesis.cancel();
     setTimeout(function(){
       if(gen!==SAYGEN)return;
-      var u=new SpeechSynthesisUtterance(t),t0=Date.now(),spoke=false;
+      var u=new SpeechSynthesisUtterance(spoken(t)),t0=Date.now(),spoke=false;
       try{u.voice=v}catch(e){}
       u.lang=(v&&v.lang)||'en-US';u.rate=r||.9;u.volume=1;u.pitch=MIXP;
       u.onstart=function(){spoke=true;t0=Date.now()};
