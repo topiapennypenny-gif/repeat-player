@@ -1573,7 +1573,7 @@ function home(){
 }
 // 공부 기록: 날짜#묶음 → 빈칸 1세트 32=해봄/64=다 맞힘, 2세트 128/256, 3세트 512/1024 (1~16은 예전 모드 기록)
 // 첨삭 저장: ck_fix → {"날짜#묶음":{ts:저장시각, w:{단어:{m:내 문장, f:고친 문장}}}}
-var BUILD='0102a',flash='';
+var BUILD='0102b',flash='';
 function booksView(){
   clearTimeout(timer);list=null;app.className='';
   var h='<div class="mh"><h2 style="margin:0">📚 책 고르기</h2><button class="pill" data-a="home">← 돌아가기</button></div>';
@@ -2015,7 +2015,7 @@ document.addEventListener('keydown',function(e){   // 채점 결과 화면: 엔�
 });
 function pcDraw(play){
   var o=document.getElementById('pcv');if(!o)return;var x=pcList[pcI];
-  o.innerHTML='<div class="pcb"><div class="pct"><span>'+esc(pcTitle)+'</span><button class="pcx" data-a="pcx" aria-label="닫기">✕</button></div><div class="cnt">'+(pcI+1)+' / '+pcList.length+'</div><div class="pcm"><button class="arr" data-a="pcp" aria-label="이전"'+(pcI?'':' disabled')+'>‹</button><div class="pcc"><span class="pcw">'+esc(x.w)+'</span><button class="ic" data-a="pcl" title="반복 듣기">🔁</button><button class="ic" data-a="pcs" title="듣기">🔊</button><div class="muted" style="margin-top:10px">'+esc(x.ko)+'</div></div><button class="arr" data-a="pcn" aria-label="다음"'+(pcI<pcList.length-1?'':' disabled')+'>›</button></div><button class="on" data-a="pcx" style="min-width:110px">닫기</button></div>';
+  o.innerHTML='<div class="pcb"><div class="pct"><span>'+esc(pcTitle)+'</span><button class="pcx" data-a="pcx" aria-label="닫기">✕</button></div><div class="cnt">'+(pcI+1)+' / '+pcList.length+'</div><div class="pcm"><button class="arr" data-a="pcp" aria-label="이전">‹</button><div class="pcc"><span class="pcw">'+esc(x.w)+'</span><button class="ic" data-a="pcl" title="반복 듣기">🔁</button><button class="ic" data-a="pcs" title="듣기">🔊</button><div class="muted" style="margin-top:10px">'+esc(x.ko)+'</div></div><button class="arr" data-a="pcn" aria-label="다음">›</button></div><button class="on" data-a="pcx" style="min-width:110px">닫기</button></div>';
   if(play)say(x.w);
 }
 function pcOpen(words){
@@ -2024,7 +2024,7 @@ function pcOpen(words){
   app.insertAdjacentHTML('beforeend','<div id="pcv" class="pcv"></div>');pcDraw(true);
 }
 function pcClose(){var o=document.getElementById('pcv');if(o)o.remove();sayStop();try{speechSynthesis.cancel()}catch(e){}}
-function pcGo(d){var k=pcI+d;if(k<0||k>=pcList.length)return;pcI=k;pcDraw(true)}
+function pcGo(d){var n=pcList.length;if(!n)return;pcI=(pcI+d+n)%n;pcDraw(true)}
 app.addEventListener('click',function(e){if(e.target.id==='pcv')pcClose()});
 app.addEventListener('touchstart',function(e){pcX0=e.target.closest&&e.target.closest('.pcc')?e.touches[0].clientX:null},{passive:true});
 app.addEventListener('touchend',function(e){if(pcX0===null)return;var dx=e.changedTouches[0].clientX-pcX0;pcX0=null;if(Math.abs(dx)>50)pcGo(dx<0?1:-1)},{passive:true});
