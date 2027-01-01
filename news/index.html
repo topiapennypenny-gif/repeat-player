@@ -72,8 +72,8 @@ var ACCS=[{k:'us',n:'US',re:/^en[-_]US/i},{k:'gb',n:'UK',re:/^en[-_](GB|UK)/i},
             {k:'au',n:'AU',re:/^en[-_]AU/i},{k:'in',n:'India',re:/^en[-_]IN/i}];
 var ACC='us',GEN='f';
 try{ACC=localStorage.getItem('news_acc')||'us';GEN=localStorage.getItem('news_gen')||'f'}catch(e){}
-var FEMRE=/female|woman|zira|hazel|catherine|samantha|aria|jenny|ava|allison|nicky|susan|libby|sonia|natasha|clara|michelle|emily|karen|serena|fiona|moira|tessa|neerja|heera|maisie|yan/i;
-var MALERE=/\bmale\b|\bman\b|david|mark|george|ryan|james|\bguy\b|william|thomas|aaron|arthur|liam|brian|eric|roger|steffan|daniel|oliver|alex|fred|prabhat|ravi|christopher|\bsam\b/i;
+var FEMRE=/\b(female|woman|zira|hazel|catherine|samantha|aria|jenny|ava|allison|nicky|susan|libby|sonia|natasha|clara|michelle|emily|karen|serena|fiona|moira|tessa|neerja|heera|maisie|yan)\b/i;
+var MALERE=/\b(male|man|david|mark|george|ryan|james|guy|william|thomas|aaron|arthur|liam|brian|eric|roger|steffan|daniel|oliver|alex|fred|prabhat|ravi|christopher|sam)\b/i;
 function enVoices(){
   if(!('speechSynthesis' in window))return [];
   return (speechSynthesis.getVoices()||[]).filter(function(v){return /^en[-_]/i.test(v.lang)});
@@ -100,18 +100,56 @@ function enVoice(){
 /* ---- 10문장(기사 하나)마다 목소리 바꾸기 ---- */
 var MIX=true;try{var mv=localStorage.getItem('news_mix');if(mv!==null)MIX=mv==='1'}catch(e){}
 var MIXV=null,MIXP=1,MIXLAB='';
-function roster(){                 // 이 기기에 실제로 있는 목소리로만 명단을 짜요
-  var vs=enVoices(),out=[],seen={};
-  [['f',1,''],['m',1,''],['f',1.75,' Kid'],['m',1.6,' Kid']].forEach(function(g){
-    ACCS.forEach(function(a){      // 억양을 먼저 돌려서 연달아 같은 억양이 안 나오게
-      var pool=vs.filter(function(v){return accOf(v)===a.k&&sexOf(v)===g[0]});
-      if(!pool.length)return;
-      var nat=pool.filter(function(v){return /google|natural|neural|premium|enhanced/i.test(v.name)});
-      var v=(nat.length?nat:pool)[0],id=v.name+'|'+g[1];
-      if(seen[id])return;seen[id]=1;
-      out.push({v:v,p:g[1],lab:a.n+' '+(g[0]==='f'?'Female':'Male')+g[2]});
-    });
+function shortName(v){             // 'Microsoft Aria Online (Natural) - English (US)' -> 'Aria'
+  return (v.name||'').replace(/^(Microsoft|Google)\s+/i,'').replace(/\s*[-(].*$/,'')
+    .replace(/\b(English|Online|Natural|Desktop|Mobile)\b/gi,'').replace(/\s+/g,' ').trim();
+}
+function labOf(v){                 // 'Google UK English Female' -> 'UK Female'
+  var a='';for(var i=0;i<ACCS.length;i++)if(ACCS[i].re.test(v.lang)){a=ACCS[i].n;break}
+  var g=sexOf(v);
+  if(g)return (a?a+' ':'')+(g==='f'?'Female':'Male');
+  var nm=shortName(v);
+  if(!nm||nm===a)return a||'Voice';          // 'Google US English' -> 'US' (US US 아님)
+  return (a?a+' ':'')+nm;
+}
+function unlabel(out){             // 같은 이름이 둘이면 목소리 이름을 덧붙여 구분
+  var cnt={};out.forEach(function(c){cnt[c.lab]=(cnt[c.lab]||0)+1});
+  out.forEach(function(c){
+    if(cnt[c.lab]<2)return;
+    var nm=shortName(c.v);
+    if(nm&&c.lab.indexOf(nm)<0)c.lab=c.lab.replace(/( Kid)?$/,' ('+nm+')$1');
   });
+  return out;
+}
+function roster(){                 // 이 기기에 있는 영어 목소리를 하나도 빠짐없이 명단에
+  var vs=enVoices(),out=[],seen={},byAcc={},i,k;
+  vs.forEach(function(v){          // 억양별로 모아 두고
+    var a=accOf(v)||'other';(byAcc[a]=byAcc[a]||[]).push(v);
+  });
+  var order=ACCS.map(function(a){return a.k}).concat(['other']);
+  function sweep(pitch,tag){       // 억양을 번갈아 뽑아서 연달아 같은 억양이 안 나오게
+    for(var n=0;;n++){
+      var got=false;
+      for(k=0;k<order.length;k++){
+        var arr=byAcc[order[k]]||[];
+        if(n>=arr.length)continue;
+        got=true;
+        var v=arr[n],id=v.name+'|'+pitch;
+        if(seen[id])continue;seen[id]=1;
+        out.push({v:v,p:pitch,lab:labOf(v)+tag});
+      }
+      if(!got)break;
+    }
+  }
+  // 목소리가 많으면 어른 목소리만으로도 충분해요. 적으면 꼬마 버전으로 수를 늘려요.
+  sweep(1,'');
+  unlabel(out);
+  var grown=out.length;
+  if(grown<8)for(i=0;i<Math.min(grown,4);i++){
+    var c=out[i],p=sexOf(c.v)==='m'?1.6:1.75;
+    if(seen[c.v.name+'|'+p])continue;seen[c.v.name+'|'+p]=1;
+    out.push({v:c.v,p:p,lab:c.lab+' Kid'});
+  }
   return out;
 }
 function setMix(n){                // n번째 기사 → 그 기사를 읽을 목소리
@@ -136,8 +174,11 @@ function voiceRow(){
     h+='<button class="pill'+(!MIX&&g[0]===GEN?' on':'')+'" data-gen="'+g[0]+'"'+(ok&&!MIX?'':' disabled')+'>'+g[1]+'</button>';
   });
   h+='</div><div class="muted" style="margin:-4px 0 10px;font-size:.82rem">';
-  if(MIX)h+=R.length?'A different voice every 10 sentences &middot; '+R.length+' in rotation: '+esc(R.map(function(c){return c.lab}).join(', '))
-                    :'No English voice found on this device.';
+  if(MIX){
+    var ls=R.map(function(c){return c.lab}),sh=ls.slice(0,8).join(', ')+(ls.length>8?' +'+(ls.length-8):'');
+    h+=R.length?'A different voice every 10 sentences &middot; '+R.length+' in rotation: '+esc(sh)
+               :'No English voice found on this device.';
+  }
   else{var v=enVoice();h+='Voice: '+esc(v?v.name:'none found')}
   return h+'</div>';
 }
