@@ -167,16 +167,27 @@ function note(m,bad){
   d.textContent=m;clearTimeout(d._t);d._t=setTimeout(function(){d.remove()},7000);
 }
 /* ---- 읽을 때만 고치는 철자 (화면·채점은 원래 글자 그대로) ---- */
-var SAYFIX=[                       // 영어 음성이 한국 이름을 엉뚱하게 읽을 때만 쓰는 표
-  [/\bNa-?rae\b/gi,'Nah reh'],     // 박나래
-  [/\bJeong-?mi\b/gi,'Jung mee'],  // 정미년
+var SAYFIX=[                       // 영어 음성이 한국말을 엉뚱하게 읽을 때만 쓰는 표
+  [/\bjeonse\b/gi,'juhn seh'],     // 전세
+  [/\bchaebol/gi,'jae bul'],       // 재벌
+  [/\bNa-?rae\b/gi,'Nah reh'],     // 나래
+  [/\bJong-?un\b/gi,'Jong oon'],   // 정은
   [/\bMi\b/g,'mee'],               // 십이지의 미
   [/\b(Ui|Eui)\b/g,'ooee'],
-  [/([A-Za-z])-([A-Za-z])/g,'$1 $2']   // 하이픈을 '대시'라고 읽지 않게 (Seongsu-dong 등)
+  [/([A-Za-z])-([A-Za-z])/g,'$1 $2']   // 하이픈을 '대시'라고 읽지 않게
 ];
+/* 로마자로 쓴 한국 이름의 eo/eong 은 '어/엉'에 가깝게 (Seongsu→Sungsu, Incheon→Inchun) */
+var NOTKR=/^(Leon|Neon|Simeon|Napoleon|Pantheon|Aeon|Eon|Deon|Theodore|Georgia|George)$/;
+function korify(s){
+  return s.replace(/\b([A-Z][a-z]+)\b/g,function(w){
+    if(!/eo/.test(w)||NOTKR.test(w))return w;
+    return w.replace(/eong/g,'ung').replace(/eon/g,'un').replace(/yeo/g,'yu');
+  });
+}
 function spoken(t){
   var s=String(t==null?'':t);
   SAYFIX.forEach(function(r){s=s.replace(r[0],r[1])});
+  s=korify(s);
   // 'Mi', 'Na' 같은 두 글자 낱말을 약자로 보고 철자를 읽지 않도록 소문자로
   s=s.replace(/(^|[\s"'(\u2018\u201c])([A-Z][a-z])(?=[\s,.;:!?)"'\u2019\u201d]|$)/g,
               function(m,a,b){return a+b.toLowerCase()});
