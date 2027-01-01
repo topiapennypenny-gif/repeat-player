@@ -117,12 +117,12 @@ function unlabel(out){             // 같은 이름이 둘이면 목소리 이�
   out.forEach(function(c){
     if(cnt[c.lab]<2)return;
     var nm=shortName(c.v);
-    if(nm&&c.lab.indexOf(nm)<0)c.lab=c.lab.replace(/( Kid)?$/,' ('+nm+')$1');
+    if(nm&&c.lab.indexOf(nm)<0)c.lab+=' ('+nm+')';
   });
   return out;
 }
 function roster(){                 // 이 기기에 있는 영어 목소리를 하나도 빠짐없이 명단에
-  var vs=enVoices(),out=[],seen={},byAcc={},i,k;
+  var vs=enVoices(),out=[],seen={},byAcc={},k;
   vs.forEach(function(v){          // 억양별로 모아 두고
     var a=accOf(v)||'other';(byAcc[a]=byAcc[a]||[]).push(v);
   });
@@ -141,15 +141,8 @@ function roster(){                 // 이 기기에 있는 영어 목소리를 �
       if(!got)break;
     }
   }
-  // 목소리가 많으면 어른 목소리만으로도 충분해요. 적으면 꼬마 버전으로 수를 늘려요.
-  sweep(1,'');
+  sweep(1,'');                     // 어른 목소리만 (꼬마 흉내는 뺐어요)
   unlabel(out);
-  var grown=out.length;
-  if(grown<8)for(i=0;i<Math.min(grown,4);i++){
-    var c=out[i],p=sexOf(c.v)==='m'?1.6:1.75;
-    if(seen[c.v.name+'|'+p])continue;seen[c.v.name+'|'+p]=1;
-    out.push({v:c.v,p:p,lab:c.lab+' Kid'});
-  }
   return out;
 }
 function setMix(n){                // n번째 기사 → 그 기사를 읽을 목소리
