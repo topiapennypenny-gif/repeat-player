@@ -133,8 +133,8 @@ var APPS=[
   desc:'V1 Unit 1~12, V2 Unit 1~8 · 듣고 따라 말한 뒤 종이에 쓰기', url:'../writing/'},
  {k:'clash', c:'var(--s4)', icon:'⭐', name:'책 단어 퀴즈 (AI 첨삭)',
   desc:'A Clash of Kings 형광펜 단어 · 문장 쓰면 첨삭', url:'../clash/'},
- {k:'thevoca',c:'var(--s5)',icon:'⭐', name:'더보카 문장 쓰기',
-  desc:'The Voca 4·5·6권 단어로 문장 쓰기', url:'../thevoca/'},
+ {k:'blank',c:'var(--s5)',icon:'⭐', name:'단어 빈칸 퀴즈',
+  desc:'The Voca·Word Max 예문 빈칸 채우기', url:'https://claude.ai/artifact/A5nZXYPANBCnmaVe9dx257'},
  {k:'voca',  c:'var(--s6)', icon:'⭐', name:'듣고 스펠 쓰기 단어 퀴즈',
   desc:'단어를 듣고 철자 쓰기', url:'../voca/'}
 ];
@@ -207,7 +207,7 @@ var MON=['01','02','03','04','05','06','07','08','09','10','11','12'];
 function drawNav(){
   var h='<div class="cap">내가 만든 페이지</div>';
   APPS.forEach(function(a){
-    h+='<a href="'+a.url+'"><span class="dot" style="background:'+a.c+'"></span>'
+    h+='<a href="'+a.url+'"'+(/^https?:/.test(a.url)?' target="_blank" rel="noopener"':'')+'><span class="dot" style="background:'+a.c+'"></span>'
       +'<span class="tx"><b>'+esc(a.name)+'</b><span>'+esc(a.desc)+'</span></span></a>';
   });
   document.getElementById('nav').innerHTML=h;
