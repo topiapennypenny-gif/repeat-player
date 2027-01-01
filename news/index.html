@@ -167,7 +167,13 @@ function note(m,bad){
   d.textContent=m;clearTimeout(d._t);d._t=setTimeout(function(){d.remove()},7000);
 }
 /* ---- 읽을 때만 고치는 철자 (화면·채점은 원래 글자 그대로) ---- */
-var SAYFIX=[[/\bMi\b/g,'mee'],[/\bUi\b/g,'ooee'],[/\bEui\b/g,'ooee']];
+var SAYFIX=[                       // 영어 음성이 한국 이름을 엉뚱하게 읽을 때만 쓰는 표
+  [/\bNa-?rae\b/gi,'Nah reh'],     // 박나래
+  [/\bJeong-?mi\b/gi,'Jung mee'],  // 정미년
+  [/\bMi\b/g,'mee'],               // 십이지의 미
+  [/\b(Ui|Eui)\b/g,'ooee'],
+  [/([A-Za-z])-([A-Za-z])/g,'$1 $2']   // 하이픈을 '대시'라고 읽지 않게 (Seongsu-dong 등)
+];
 function spoken(t){
   var s=String(t==null?'':t);
   SAYFIX.forEach(function(r){s=s.replace(r[0],r[1])});
