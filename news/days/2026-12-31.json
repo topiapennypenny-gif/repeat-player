@@ -47,7 +47,22 @@
      "en": "Singapore's cyber agency, which has real legal power, comes up as a model.",
      "ko": "법적 권한을 가진 싱가포르 사이버보안청이 본보기로 거론돼요."
     }
-   ]
+   ],
+   "words": {
+    "agency": "기관, 청",
+    "body": "기구, 조직",
+    "breach": "뚫리다, 정보가 새다",
+    "charge": "책임, 담당",
+    "cyberattack": "사이버 공격",
+    "cybersecurity": "사이버 보안",
+    "czar": "총괄 책임자",
+    "firm": "회사",
+    "intelligence": "정보기관의 정보",
+    "model": "본보기, 모범 사례",
+    "paperwork": "서류 업무",
+    "separate": "별개의, 따로 있는",
+    "split": "나누다"
+   }
   },
   {
    "title": "Immigration websites to be rebuilt",
@@ -94,7 +109,23 @@
      "en": "The ministry has told the people affected and is working with the police.",
      "ko": "법무부는 피해자들에게 알렸고 경찰과 함께 움직이고 있어요."
     }
-   ]
+   ],
+   "words": {
+    "affect": "영향을 주다",
+    "aside": "따로 떼어",
+    "billion": "10억",
+    "expose": "드러내다, 새어 나가게 하다",
+    "identity": "신원",
+    "immigration": "출입국, 이민",
+    "merge": "합치다",
+    "ministry": "정부 부처",
+    "platform": "통합 시스템",
+    "rebuild": "다시 만들다",
+    "record": "기록, 자료 한 건",
+    "register": "등록하다",
+    "suspend": "중단하다",
+    "tight": "엄격한"
+   }
   },
   {
    "title": "Two stores battle over Myeongdong screens",
@@ -141,7 +172,19 @@
      "en": "The plan calls for 16 building screens and 80 street displays by 2033.",
      "ko": "2033년까지 건물 화면 16개와 거리 설치물 80개를 두는 계획이에요."
     }
-   ]
+   ],
+   "words": {
+    "compete": "경쟁하다",
+    "deliver": "배달하다",
+    "display": "화면, 전광판",
+    "draw": "끌어모으다",
+    "facade": "건물 바깥 면",
+    "giant": "거대한",
+    "holiday": "연휴",
+    "square": "제곱의",
+    "surface": "면, 면적",
+    "version": "판, 버전"
+   }
   },
   {
    "title": "Who pays for the rush into AI",
@@ -188,7 +231,24 @@
      "en": "The piece calls for retraining, worker protection, and a treaty on autonomous weapons.",
      "ko": "기사는 재교육, 노동자 보호, 자율무기 조약이 필요하다고 말해요."
     }
-   ]
+   ],
+   "words": {
+    "artificial": "인공의",
+    "autonomous": "스스로 움직이는, 자율의",
+    "beginner": "초보자",
+    "expose": "위험에 드러나다",
+    "freelancer": "프리랜서",
+    "newcomer": "신입",
+    "philosopher": "철학자",
+    "plant": "공장",
+    "protection": "보호",
+    "ransomware": "랜섬웨어",
+    "retrain": "다시 교육하다",
+    "rush": "서둘러 몰려듦",
+    "translator": "번역가",
+    "treaty": "조약",
+    "trillion": "1조"
+   }
   },
   {
    "title": "Makeup brand under fire over BTS posts",
@@ -235,7 +295,21 @@
      "en": "The company says it is now reviewing how open its future campaigns will be.",
      "ko": "회사는 앞으로 캠페인을 더 투명하게 할지 살펴보고 있다고 해요."
     }
-   ]
+   ],
+   "words": {
+    "campaign": "홍보 활동",
+    "cosmetics": "화장품",
+    "dress": "그럴듯하게 꾸미다",
+    "fire": "비난 (come under fire: 비난을 받다)",
+    "goods": "굿즈, 상품",
+    "influencer": "인플루언서",
+    "kick": "시작하다 (kick off)",
+    "launch": "출시",
+    "official": "공식의",
+    "review": "다시 살펴보다",
+    "sponsor": "후원사",
+    "stadium": "경기장"
+   }
   },
   {
    "title": "Tourists line up for Seoul's bakeries",
@@ -282,7 +356,21 @@
      "en": "The city plans to tie bakeries in with other attractions around town.",
      "ko": "시는 빵집을 다른 관광지와 묶어 보려고 해요."
     }
-   ]
+   ],
+   "words": {
+    "attraction": "명소",
+    "bakery": "빵집",
+    "district": "구, 지역",
+    "habit": "습관",
+    "hang": "어울려 놀다 (hang out)",
+    "local": "현지 사람",
+    "pilgrimage": "순례",
+    "residential": "주거용의",
+    "spending": "지출",
+    "steep": "가파른",
+    "stretch": "기간",
+    "trendy": "요즘 유행하는"
+   }
   },
   {
    "title": "Busan and Incheon picked for K-pop domes",
@@ -329,7 +417,21 @@
      "en": "Korea needs indoor venues because Jamsil is closed and the World Cup stadium sits outdoors.",
      "ko": "잠실은 공사 중이고 월드컵경기장은 야외라서 날씨 안 타는 곳이 필요해요."
     }
-   ]
+   ],
+   "words": {
+    "bid": "도전하다, 입찰하다",
+    "construction": "공사",
+    "dome": "돔구장",
+    "esports": "이스포츠",
+    "feasibility": "타당성",
+    "host": "개최하다",
+    "indoor": "실내의",
+    "offseason": "비시즌",
+    "outdoors": "야외에",
+    "pro": "프로의",
+    "seat": "수용하다",
+    "venue": "행사장, 경기장"
+   }
   }
  ]
 }

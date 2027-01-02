@@ -47,7 +47,25 @@
      "en": "The president called widening inequality a structural disaster that the country must fix.",
      "ko": "대통령은 벌어지는 양극화를 나라가 고쳐야 할 구조적 재난이라고 불렀습니다."
     }
-   ]
+   ],
+   "words": {
+    "address": "연설",
+    "armistice": "휴전 협정",
+    "capability": "역량",
+    "command": "지휘권",
+    "defense": "국방",
+    "earnest": "본격적인 (in earnest)",
+    "inequality": "불평등",
+    "lasting": "오래가는",
+    "peninsula": "반도",
+    "presidential": "대통령의",
+    "structural": "구조적인",
+    "submarine": "잠수함",
+    "top": "넘어서다",
+    "transfer": "넘겨받음, 이양",
+    "wartime": "전시의",
+    "widen": "벌어지다"
+   }
   },
   {
    "title": "The Korean won had a strong year",
@@ -94,7 +112,25 @@
      "en": "Some traders see the won trading between 1,310 and 1,320 per dollar.",
      "ko": "일부 트레이더는 원화가 달러당 1,310원에서 1,320원 사이에서 움직일 것으로 전망합니다."
     }
-   ]
+   ],
+   "words": {
+    "analyst": "분석가",
+    "currency": "통화",
+    "drive": "이끌다",
+    "earnings": "벌어들인 수익",
+    "exporter": "수출업체",
+    "firm": "탄탄한",
+    "flow": "흐름",
+    "gain": "오르다, 오른 폭",
+    "lean": "기울다",
+    "record": "기록적인",
+    "recover": "회복하다",
+    "rough": "험난한",
+    "steady": "꾸준한",
+    "surplus": "흑자",
+    "tight": "긴축의",
+    "trader": "거래자"
+   }
   },
   {
    "title": "Kim sends a New Year note to Putin",
@@ -141,7 +177,23 @@
      "en": "Both leaders promised to keep talking, but neither set out any new specific plans.",
      "ko": "두 정상 모두 대화를 이어가겠다고 했지만, 구체적인 새 계획은 내놓지 않았습니다."
     }
-   ]
+   ],
+   "words": {
+    "assistance": "지원",
+    "back": "지지하다",
+    "comprehensive": "포괄적인",
+    "comrade": "동지",
+    "cooperation": "협력",
+    "greeting": "인사말",
+    "lawmaker": "국회의원",
+    "partnership": "동반자 관계",
+    "phrase": "표현, 문구",
+    "pledge": "약속하다",
+    "specific": "구체적인",
+    "strategic": "전략적인",
+    "tie": "관계",
+    "treaty": "조약"
+   }
   },
   {
    "title": "Korean networks hand out their top TV prizes",
@@ -188,7 +240,28 @@
      "en": "The results suggest networks are now willing to bet on comebacks and fresh faces.",
      "ko": "이번 결과는 방송사들이 재기와 새 얼굴에 기꺼이 걸고 있음을 보여 줍니다."
     }
-   ]
+   ],
+   "words": {
+    "air": "방송되다",
+    "blunt": "직설적인",
+    "breakout": "크게 뜬, 출세작이 된",
+    "broadcaster": "방송사",
+    "comeback": "복귀",
+    "comedian": "코미디언",
+    "elderly": "나이 많은",
+    "entertainment": "예능",
+    "episode": "회, 편",
+    "fresh": "새로운, 신인의",
+    "grand": "대상의 (grand prize)",
+    "host": "진행자",
+    "peak": "최고치를 찍다",
+    "prize": "상",
+    "recognize": "공을 인정하다",
+    "retired": "은퇴한",
+    "sketch": "콩트",
+    "viewership": "시청률",
+    "volleyball": "배구"
+   }
   },
   {
    "title": "Korea draws foreign students but loses them fast",
@@ -235,7 +308,24 @@
      "en": "Colleges now want graduate job outcomes added to how schools are reviewed.",
      "ko": "대학들은 이제 졸업생 취업 성과를 학교 평가에 넣어 달라고 요구하고 있습니다."
     }
-   ]
+   ],
+   "words": {
+    "attract": "끌어들이다",
+    "count": "세다, 포함하다",
+    "drive": "운동, 캠페인",
+    "employment": "취업, 고용",
+    "enroll": "등록하다",
+    "figure": "수치",
+    "graduate": "졸업생, 졸업하다",
+    "launch": "시작하다",
+    "outcome": "결과",
+    "rate": "비율",
+    "review": "평가하다",
+    "status": "자격, 신분",
+    "target": "목표",
+    "valid": "유효한",
+    "visa": "비자"
+   }
   },
   {
    "title": "Prosecutors drop the case against Park Na-rae",
@@ -282,7 +372,27 @@
      "en": "Park has stepped away from public work since the complaints became known.",
      "ko": "박나래 씨는 고소 사실이 알려진 뒤 공개 활동을 쉬고 있습니다."
     }
-   ]
+   ],
+   "words": {
+    "accusation": "혐의 주장",
+    "accuse": "혐의를 주장하다",
+    "charge": "기소하다",
+    "complaint": "고소, 고발",
+    "counter": "맞-, 맞고소의",
+    "defer": "미루다, 유예하다",
+    "deferred": "유예된",
+    "deny": "부인하다",
+    "evidence": "증거",
+    "file": "접수하다, 고소하다",
+    "former": "전에 있던",
+    "grounds": "근거",
+    "mistreat": "부당하게 대하다",
+    "prosecution": "기소",
+    "prosecutor": "검사",
+    "register": "등록하다",
+    "responsibility": "책임",
+    "shortcoming": "부족한 점"
+   }
   },
   {
    "title": "2027 is the Year of the Red Sheep",
@@ -329,7 +439,26 @@
      "en": "Many in Korea hope the gentle sheep brings a calmer year than the horse did.",
      "ko": "한국에서는 순한 양이 말의 해보다 차분한 한 해를 가져다주기를 바라는 사람이 많습니다."
     }
-   ]
+   ],
+   "words": {
+    "branch": "지지",
+    "calendar": "달력, 역법",
+    "calm": "차분한",
+    "candlelight": "촛불",
+    "cycle": "주기",
+    "earthly": "땅의",
+    "element": "원소, 오행",
+    "gentle": "온순한",
+    "heavenly": "하늘의",
+    "hence": "그래서",
+    "link": "연결 짓다",
+    "pair": "짝을 짓다",
+    "stand": "상징하다 (stand for)",
+    "stem": "천간",
+    "tie": "연결되다",
+    "traditional": "전통의",
+    "zodiac": "십이지, 띠"
+   }
   }
  ]
 }

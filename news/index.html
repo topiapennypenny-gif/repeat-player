@@ -25,6 +25,13 @@ input{width:100%;padding:0 14px;font-size:1.15rem;background:var(--bg);color:var
 .mh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .mh b{font-size:1.1rem}
 .en{font-size:1.45rem;line-height:1.5;font-weight:600;word-break:keep-all;margin:6px 0 4px}
+.en .wd{cursor:pointer;border-radius:5px;padding:0 1px}
+.en .wd.has{border-bottom:2px dotted var(--ac)}
+.en .wd.on{background:var(--ac);color:var(--on);border-bottom:0}
+.wpan{margin:10px 0 2px;border:1px solid var(--ac);border-radius:12px;padding:11px 13px;background:rgba(127,127,127,.09)}
+.wpan .ww{font-weight:700;font-size:1.08rem;color:var(--ac)}
+.wpan .wmean{font-size:.98rem;margin:4px 0 10px;word-break:keep-all}
+.wpan a{text-decoration:none}
 .ko{color:var(--muted);font-size:1rem;word-break:keep-all}
 .bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:14px 0 2px}
 .bar i{display:block;height:100%;background:var(--ac);width:0;transition:width .25s}
@@ -341,6 +348,39 @@ function home(){ONHOME=true;
   });
   app.innerHTML=h;
 }
+/* ---- 모르는 단어 작은 창 (내장 단어장 + 사전 링크) ---- */
+var WD=null;
+function defOf(ai,w){
+  var it=NEWS&&NEWS.items&&NEWS.items[ai],m=it&&it.words;if(!m)return '';
+  var k=String(w||'').toLowerCase().replace(/['\u2019]s$/,'');
+  if(m[k])return m[k];
+  var c=[k.replace(/ies$/,'y'),k.replace(/es$/,''),k.replace(/s$/,''),
+         k.replace(/ied$/,'y'),k.replace(/ed$/,''),k.replace(/ed$/,'e'),
+         k.replace(/ing$/,''),k.replace(/ing$/,'e'),k.replace(/ly$/,''),
+         k.replace(/([a-z])\1(ing|ed)$/,'$1')];
+  for(var z=0;z<c.length;z++)if(c[z]&&c[z]!==k&&m[c[z]])return m[c[z]];
+  return '';
+}
+function enHtml(s){
+  var parts=String(s.en||'').split(/(\s+)/),out='';
+  for(var z=0;z<parts.length;z++){
+    var p=parts[z];if(!p)continue;
+    if(/^\s+$/.test(p)){out+=p;continue}
+    var mm=p.match(/^([^A-Za-z]*)([A-Za-z][A-Za-z'\u2019-]*)([\s\S]*)$/);
+    if(!mm){out+=esc(p);continue}
+    var core=mm[2],cls='wd'+(defOf(s.ai,core)?' has':'')+(WD&&WD.w.toLowerCase()===core.toLowerCase()?' on':'');
+    out+=esc(mm[1])+'<span class="'+cls+'" data-w="'+esc(core)+'">'+esc(core)+'</span>'+esc(mm[3]);
+  }
+  return out;
+}
+function wpan(){
+  if(!WD)return '';
+  return '<div class="wpan"><div class="ww">'+esc(WD.w)+'</div>'
+    +'<div class="wmean">'+(WD.d?esc(WD.d):'단어장에 없는 단어예요. 사전에서 찾아보세요.')+'</div>'
+    +'<div class="row"><a href="https://en.dict.naver.com/#/search?query='+encodeURIComponent(WD.w)
+    +'" target="_blank" rel="noopener"><button class="pill">📖 사전에서 보기</button></a>'
+    +'<button class="pill" data-a="wclose">닫기</button></div></div>';
+}
 function view(){ONHOME=false;
   var s=SS[i];
   if(!s){
@@ -363,7 +403,8 @@ function view(){ONHOME=false;
     return;
   }
   h+='<div class="hd" style="margin-top:12px">'+esc(s.title)+'</div>'
-    +'<div class="en">'+esc(s.en)+'</div><div class="ko">'+esc(s.ko)+'</div>'
+    +'<div class="en">'+enHtml(s)+'</div><div class="ko">'+esc(s.ko)+'</div>'
+    +wpan()
     +'<div class="say" id="sayb"><i></i></div><div class="saylab" id="sayl">&nbsp;</div>'
     +(MIXLAB?'<div class="muted" style="text-align:center;font-size:.8rem;margin:-4px 0 8px">🔊 '+esc(MIXLAB)+'</div>':'')
     +'<div class="row"><button class="on" data-a="'+(PLAYING?'pause':'play2')+'">'+(PLAYING?'❚❚ Pause':'&#9654; Play')+'</button>'
@@ -413,10 +454,19 @@ function step2(){
   });
 }
 function play(from){
+  WD=null;
   if(typeof from==='number')i=from;
   PLAYING=true;keepAwake(true);clearTimeout(timer);step();
 }
 function pause(){CARD=false;PLAYING=false;clearTimeout(timer);sayStop();keepAwake(false);view()}
+document.addEventListener('click',function(e){            // 단어를 누르면 뜻 보여주고 잠깐 멈춤
+  var t=e.target.closest('[data-w]');if(!t||!SS[i])return;
+  var w=t.dataset.w;
+  if(WD&&WD.w===w){WD=null;return view()}
+  WD={w:w,d:defOf(SS[i].ai,w)};
+  if(PLAYING){clearTimeout(timer);sayStop();PLAYING=false;keepAwake(false)}
+  view();
+});
 document.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t)return;
   var a=t.dataset.a;
@@ -436,11 +486,12 @@ document.addEventListener('click',function(e){
   if(a==='resume'||a==='play2')return play();
   if(a==='pause'){CARD=false;return pause()}
   if(a==='skipcard'){clearTimeout(timer);CARD=false;return PLAYING?step2():view()}   // 제목 그만 보고 바로 시작
-  if(a==='next'){clearTimeout(timer);sayStop();CARD=false;i=Math.min(SS.length,i+1);return PLAYING?step():view()}
-  if(a==='prev'){clearTimeout(timer);sayStop();CARD=false;i=Math.max(0,i-1);return PLAYING?step():view()}
+  if(a==='next'){clearTimeout(timer);sayStop();CARD=false;WD=null;i=Math.min(SS.length,i+1);return PLAYING?step():view()}
+  if(a==='prev'){clearTimeout(timer);sayStop();CARD=false;WD=null;i=Math.max(0,i-1);return PLAYING?step():view()}
   if(a==='again'){clearTimeout(timer);sayStop();CARD=false;return PLAYING?step2():say(SS[i].en,RATE*MIXR)}
   if(a==='rate'){RATE=RATE>=1.1?.7:Math.round((RATE+.1)*100)/100;return PLAYING?(clearTimeout(timer),sayStop(),step()):view()}
   if(a==='extra'){EXTRA=EXTRA>=3000?500:EXTRA+500;return view()}
+  if(a==='wclose'){WD=null;return view()}
   if(a==='home')return home();
 });
 document.addEventListener('keydown',function(e){

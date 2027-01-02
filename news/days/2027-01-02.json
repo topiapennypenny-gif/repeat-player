@@ -47,7 +47,27 @@
      "en": "Events like this are meant to build pride and rally people behind the state.",
      "ko": "이런 행사는 자부심을 키우고 사람들을 국가 아래 결집시키려는 목적이에요."
     }
-   ]
+   ],
+   "words": {
+    "credit": "공을 돌리다",
+    "firework": "불꽃놀이",
+    "honor": "공을 기려 예우하다",
+    "industry": "산업, 업종",
+    "leader": "지도자",
+    "midnight": "자정",
+    "model": "모범의",
+    "outlet": "언론 매체",
+    "pose": "사진 찍는 자세를 취하다",
+    "pride": "자부심",
+    "rally": "한데 모으다",
+    "record": "기록",
+    "show": "나타나다 (show up)",
+    "square": "광장",
+    "stadium": "경기장",
+    "state": "국영의",
+    "struggle": "투쟁",
+    "vigorous": "힘찬"
+   }
   },
   {
    "title": "Rain's agency defends his Myanmar concert",
@@ -94,7 +114,29 @@
      "en": "EXO member Suho had been booked for the same event but pulled out earlier.",
      "ko": "엑소 멤버 수호도 같은 행사에 섭외됐다가 앞서 출연을 취소했어요."
     }
-   ]
+   ],
+   "words": {
+    "agency": "소속사",
+    "agenda": "속뜻, 의도",
+    "book": "섭외하다",
+    "celebration": "기념 행사",
+    "critic": "비판하는 사람",
+    "cultural": "문화의",
+    "defend": "감싸다, 해명하다",
+    "democracy": "민주주의",
+    "executive": "임원의",
+    "heat": "비난 (take heat: 비난을 받다)",
+    "normal": "정상인, 멀쩡한",
+    "perform": "공연하다",
+    "post": "자리, 직책",
+    "pull": "빠지다 (pull out)",
+    "record": "기록, 등기 서류",
+    "rethink": "다시 생각해 봄",
+    "share": "지분",
+    "solo": "단독의",
+    "statement": "입장문",
+    "tie": "관계"
+   }
   },
   {
    "title": "Japanese whisky keeps growing as Korea drinks less",
@@ -141,7 +183,27 @@
      "en": "Shoppers in their twenties and thirties now order whisky highballs with food instead of soju.",
      "ko": "20대와 30대 소비자들은 이제 소주 대신 음식과 함께 위스키 하이볼을 시켜요."
     }
-   ]
+   ],
+   "words": {
+    "actually": "사실은, 오히려",
+    "alcohol": "술",
+    "climb": "오르다",
+    "convenience": "편의 (convenience store: 편의점)",
+    "duty": "관세 (duty-free: 면세)",
+    "fold": "배 (39-fold: 39배)",
+    "highball": "하이볼",
+    "import": "수입",
+    "lift": "규제를 풀다",
+    "limit": "제한",
+    "liquor": "주류",
+    "overall": "전체적으로",
+    "pass": "앞지르다",
+    "retailer": "소매 업체",
+    "shopper": "사 가는 손님",
+    "straight": "연속의",
+    "tax": "세금을 매기다",
+    "traveler": "여행객"
+   }
   },
   {
    "title": "Business leaders say exports alone are not enough",
@@ -188,7 +250,34 @@
      "en": "The four groups are asking lawmakers to loosen rules and rework the wage system.",
      "ko": "네 단체는 국회에 규제를 풀고 임금 체계를 손봐 달라고 요구하고 있어요."
     }
-   ]
+   ],
+   "words": {
+    "association": "협회",
+    "automatically": "저절로",
+    "bloc": "블록, 뭉친 나라들",
+    "boom": "호황",
+    "chamber": "회의소",
+    "commerce": "상업",
+    "competition": "경쟁",
+    "deciding": "결정적인",
+    "federation": "연합회",
+    "gain": "늘어난 성과",
+    "head": "수장, 회장",
+    "hiring": "사람 뽑기",
+    "household": "가구, 가계",
+    "income": "소득",
+    "judgment": "판단",
+    "lean": "기대다 (lean on)",
+    "loosen": "느슨하게 풀다",
+    "regional": "지역의",
+    "release": "내놓다, 발표하다",
+    "semiconductor": "반도체",
+    "tariff": "관세",
+    "urge": "촉구하다",
+    "wage": "임금",
+    "warn": "경고하다",
+    "weakness": "약한 곳"
+   }
   },
   {
    "title": "Seoul National University plans a chip degree",
@@ -235,7 +324,26 @@
      "en": "Those programs drew 5,992 early applicants for just 210 spots this year.",
      "ko": "그 과정들은 올해 210명 모집에 수시 지원자 5992명이 몰렸어요."
     }
-   ]
+   ],
+   "words": {
+    "administration": "대학 본부",
+    "applicant": "지원자",
+    "argue": "주장하다",
+    "back": "뒷받침하다",
+    "close": "좁히다",
+    "degree": "학위",
+    "department": "학과",
+    "detail": "세부 내용",
+    "engineering": "공학",
+    "faculty": "교수진",
+    "gap": "격차",
+    "guarantee": "보장하다",
+    "junior": "고등학교 2학년",
+    "proposal": "제안서",
+    "semiconductor": "반도체",
+    "settle": "확정하다",
+    "spot": "자리, 정원"
+   }
   },
   {
    "title": "Jeju and northern Gyeonggi get top-level hospitals",
@@ -282,7 +390,30 @@
      "en": "Losing the label means lower insurance payments for some treatments at those hospitals.",
      "ko": "자격을 잃으면 그 병원들은 일부 진료에서 건강보험 수가가 낮아져요."
     }
-   ]
+   ],
+   "words": {
+    "announce": "발표하다",
+    "apply": "신청하다",
+    "complicated": "복잡한",
+    "condition": "질환",
+    "count": "~로 쳐주다",
+    "insurance": "보험",
+    "label": "자격, 딱지",
+    "ministry": "정부 부처",
+    "payment": "지급액, 수가",
+    "pick": "고른 것, 선정",
+    "province": "도 (행정 구역)",
+    "region": "권역",
+    "serious": "중증의",
+    "slot": "자리",
+    "status": "자격",
+    "term": "기간",
+    "tertiary": "3차의, 최상위 등급의",
+    "tier": "등급, 단계",
+    "total": "총수",
+    "treatment": "진료",
+    "welfare": "복지"
+   }
   },
   {
    "title": "Seoul apartment prices cool at the top",
@@ -329,7 +460,31 @@
      "en": "Some researchers expect prices to flatten next year, while others warn about a supply shortage.",
      "ko": "일부 연구자는 내년에 값이 보합세를 보일 거라 보고, 다른 쪽은 공급 부족을 걱정해요."
     }
-   ]
+   ],
+   "words": {
+    "average": "평균의",
+    "billion": "10억",
+    "blame": "~의 탓으로 보다",
+    "complex": "아파트 단지",
+    "district": "구",
+    "flatten": "보합세가 되다",
+    "index": "지수",
+    "interest": "이자 (interest rate: 금리)",
+    "mainly": "주로",
+    "mortgage": "주택담보대출",
+    "neighborhood": "동네",
+    "permit": "인허가",
+    "pricey": "값비싼",
+    "prop": "떠받치다 (prop up)",
+    "researcher": "연구자",
+    "shortage": "부족",
+    "slip": "슬금슬금 내리다",
+    "step": "끼어들다 (step in)",
+    "supply": "공급",
+    "surge": "급등",
+    "track": "따라가며 재다",
+    "warn": "경고하다"
+   }
   }
  ]
 }
