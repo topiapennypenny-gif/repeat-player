@@ -185,6 +185,53 @@
      "ko": "증권사마다 보호장치가 달라서, 한 의원은 하나로 통일하자고 해요."
     }
    ]
+  },
+  {
+   "title": "Tax breaks for electric cars shrink by 1.93 million won",
+   "ko": "올해 전기차 세제 혜택이 최대 193만 원 줄고 하이브리드 감면은 사라졌어요.",
+   "url": "https://www.mk.co.kr/news/economy/12247933",
+   "sentences": [
+    {
+     "en": "Tax breaks for green cars shrink a lot this year.",
+     "ko": "올해부터 친환경차 세제 혜택이 크게 줄어요."
+    },
+    {
+     "en": "The most you can save on an electric car falls from 5.69 million won to 3.76 million won.",
+     "ko": "전기차 최대 세제 혜택이 569만 원에서 376만 원으로 줄어요."
+    },
+    {
+     "en": "That is a cut of 1.93 million won, or about 34 percent.",
+     "ko": "193만 원, 약 34% 줄어드는 거예요."
+    },
+    {
+     "en": "The special consumption tax break drops from 3 million won to 2 million won.",
+     "ko": "개별소비세 감면 한도는 300만 원에서 200만 원으로 줄어요."
+    },
+    {
+     "en": "It will fall to 1 million won next year and end in 2029.",
+     "ko": "내년엔 100만 원으로 줄고 2029년에 끝나요."
+    },
+    {
+     "en": "The acquisition tax break drops from 1.4 million won to 900,000 won.",
+     "ko": "취득세 감면 한도는 140만 원에서 90만 원으로 줄어요."
+    },
+    {
+     "en": "Hybrid cars lose their tax break of up to one million won.",
+     "ko": "하이브리드차의 최대 100만 원 세금 감면은 사라져요."
+    },
+    {
+     "en": "Hydrogen cars also get less, down from 7.12 million won to 5.69 million won.",
+     "ko": "수소전기차 혜택도 712만 원에서 569만 원으로 줄어요."
+    },
+    {
+     "en": "To help buyers, the government raised the subsidy budget by 22 percent.",
+     "ko": "구매자를 돕기 위해 정부는 보조금 예산을 22% 늘렸어요."
+    },
+    {
+     "en": "It now supports 430,000 cars instead of 300,000.",
+     "ko": "지원 대상도 30만 대에서 43만 대로 늘었어요."
+    }
+   ]
   }
  ]
 }
