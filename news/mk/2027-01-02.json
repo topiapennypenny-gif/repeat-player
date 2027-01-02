@@ -76,7 +76,11 @@
     },
     {
      "en": "Hongseong had 15.6 centimeters, and Ulleungdo had 8.1.",
-     "ko": "홍성은 15.6cm, 울릉도는 8.1cm였어요."
+     "ko": "홍성은 15.6cm, 울릉도는 8.1cm였어요.",
+     "names": [
+      "Hongseong",
+      "Ulleungdo"
+     ]
     },
     {
      "en": "Even Jeju saw about six centimeters of snow.",

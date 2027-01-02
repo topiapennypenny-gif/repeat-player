@@ -309,7 +309,7 @@ var DAYS=[],DAY='',NEWS=null,SS=[],vm='';
 function flatten(items){
   var out=[];
   items.forEach(function(a,ai){(a.sentences||[]).forEach(function(s,si){
-    out.push({en:s.en,ko:s.ko,ai:ai,si:si,title:a.title,url:a.url});})});
+    out.push({en:s.en,ko:s.ko,nm:s.names,ai:ai,si:si,title:a.title,url:a.url});})});
   return out;
 }
 function ymd(t){return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
@@ -423,6 +423,31 @@ function mark(mine,ans){   // 맞은 단어를 먼저 줄 맞춘 뒤, 정말 틀
   }
   return {html:out.trim(),ok:!bad&&!miss};
 }
+function clean(w){return w.replace(/^[("'\u201c\u2018]+/,'').replace(/[.,;:!?)"\u201d\u2019]+$/,'').replace(/(\u2019|')s$/,'')}
+var PPOOL=null;
+function ppool(){                                   // 문장 중간에 대문자로 나온 단어들 = 고유명사 후보
+  if(PPOOL&&PPOOL.n===SS.length)return PPOOL.p;var p={};
+  SS.forEach(function(x){x.en.split(/\s+/).forEach(function(w,k){w=clean(w);if(k>0&&/^[A-Z]/.test(w)&&w!=='I')p[w]=1})});
+  PPOOL={n:SS.length,p:p};return p}
+var STARTW={the:1,a:1,an:1,in:1,on:1,at:1,so:1,even:1,last:1,most:1,more:1,each:1,some:1,it:1,its:1,this:1,that:1,these:1,those:1,there:1,they:1,he:1,she:1,we:1,you:1,and:1,but:1,or:1,if:1,when:1,while:1,after:1,before:1,during:1,for:1,from:1,with:1,without:1,to:1,by:1,as:1,of:1,one:1,many:1,all:1,now:1,then:1,still:1,also:1,today:1,people:1,officials:1};
+function props(t,nm){                               // 한 문장의 고유명사(이어진 것은 한 덩어리)
+  if(nm&&nm.length)return nm;
+  var ws=t.split(/\s+/),pool=ppool(),out=[],cur=[];
+  function cap(w){return /^[A-Z]/.test(w)&&w!=='I'}
+  function flush(){if(cur.length){out.push(cur.join(' '));cur=[]}}
+  ws.forEach(function(raw,k){
+    var w=clean(raw),nx=ws[k+1]?clean(ws[k+1]):'';
+    var ok=cap(w)&&(k>0||pool[w]||(!STARTW[w.toLowerCase()]&&cap(nx)));
+    if(k===0&&STARTW[w.toLowerCase()]&&!pool[w])ok=false;
+    var poss=/(\u2019|')s[.,;:!?]*$/.test(raw);
+    if(ok)cur.push(poss&&cur.length>0?w+"'s":w);
+    else if(w==='of'&&cur.length&&cap(nx))cur.push(w);
+    else flush();
+    if(ok&&poss&&cur.length===1){cur[0]=w;flush()}
+    if(ok&&/^(St|Mt|Dr|Mr|Ms)\.$/.test(raw)){}else if(ok&&/[,.;:!?]$/.test(raw))flush();
+  });
+  flush();
+  return out.filter(function(x,k){return out.indexOf(x)===k})}
 function draw(){ONHOME=false;
   var s=LIST[i];
   if(!s){
@@ -438,6 +463,8 @@ function draw(){ONHOME=false;
     +'<div class="bar"><i style="width:'+Math.round(i/LIST.length*100)+'%"></i></div>'
     +'<div class="hd" style="margin-top:12px">'+esc(s.title)+'</div>';
   if(done===null){
+    var pn=props(s.en,s.nm);
+    if(pn.length)h+='<div style="margin-top:10px"><span class="muted">Names &amp; places</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'+pn.map(function(x){return'<span class="pill" style="display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--bg)">'+esc(x)+'</span>'}).join('')+'</div></div>';
     h+='<p class="muted" style="margin:10px 0 6px">Type what you hear. It repeats every 1.5 seconds until you answer.</p>'
       +'<textarea id="ans" rows="2" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" placeholder="Write the sentence"></textarea>'
       +'<div class="row"><button class="on" data-a="check">Check</button><button data-a="again">Again</button>'
