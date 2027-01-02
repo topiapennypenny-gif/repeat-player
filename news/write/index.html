@@ -68,8 +68,21 @@ var NW={zero:0,oh:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine
  sixtieth:60,seventieth:70,eightieth:80,ninetieth:90};
 var NS={hundred:100,hundredth:100,thousand:1000,thousandth:1000,million:1e6,millionth:1e6,
  billion:1e9,billionth:1e9,trillion:1e12,trillionth:1e12};
+/* 축약형은 풀어 쓴 것과 같은 답 (They're = They are) */
+function expand(t){
+  return t.replace(/[\u2019\u02bc\u00b4`]/g,"'")
+    .replace(/\bcannot\b/g,'can not')
+    .replace(/\bwon't\b/g,'will not').replace(/\bshan't\b/g,'shall not')
+    .replace(/\bcan't\b/g,'can not').replace(/\bain't\b/g,'is not')
+    .replace(/n't\b/g,' not')
+    .replace(/'re\b/g,' are').replace(/'ve\b/g,' have')
+    .replace(/'ll\b/g,' will').replace(/'m\b/g,' am')
+    .replace(/\blet's\b/g,'let us')
+    .replace(/\b(it|that|he|she|there|here|what|who|where|when|why|how|this|one|everyone|someone|somebody|everybody|nobody|nothing|something)'s\b/g,'$1 is')
+    .replace(/\b(i|you|he|she|it|we|they|who|that|there)'d\b/g,'$1 would');
+}
 function numify(s){
-  var t=String(s==null?'':s).toLowerCase()
+  var t=expand(String(s==null?'':s).toLowerCase())
     .replace(/[\u2019']/g,'')
     .replace(/(\d),(?=\d{3}(\D|$))/g,'$1')         // 1,614 → 1614
     .replace(/(\d)(st|nd|rd|th)\b/g,'$1')           // 21st → 21
