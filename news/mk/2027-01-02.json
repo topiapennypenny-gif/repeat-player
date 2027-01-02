@@ -138,6 +138,53 @@
      "ko": "연구 교수는 목표를 등대에 비유해요. 잠깐 엉뚱한 쪽으로 가도 방향을 알려 주니까요."
     }
    ]
+  },
+  {
+   "title": "Stock apps may let people buy on credit by accident",
+   "ko": "주식 앱에서 나도 모르게 외상 매수가 되는데 제재는 한 건도 없어요.",
+   "url": "https://www.mk.co.kr/news/stock/12247966",
+   "sentences": [
+    {
+     "en": "Some stock apps let people buy more than their cash without asking.",
+     "ko": "일부 주식 앱은 묻지도 않고 보유 현금보다 많이 사게 해요."
+    },
+    {
+     "en": "This is called buying on credit: you pay part now and the rest in two business days.",
+     "ko": "이걸 미수거래라고 해요. 일부만 먼저 내고 나머지는 2영업일 뒤에 내요."
+    },
+    {
+     "en": "With a 20 percent deposit rate, one million won can buy five million won of stock.",
+     "ko": "증거금률이 20%면 100만 원으로 500만 원어치를 살 수 있어요."
+    },
+    {
+     "en": "If the price falls ten percent, the investor loses half of the original money.",
+     "ko": "주가가 10% 떨어지면 원금의 절반을 잃어요."
+    },
+    {
+     "en": "If the bill is not paid on time, the broker can sell the shares by force.",
+     "ko": "제때 못 갚으면 증권사가 주식을 강제로 팔 수 있어요."
+    },
+    {
+     "en": "Last June, the financial regulator told brokers to stop pushing such trades.",
+     "ko": "지난해 6월 금감원이 증권사에 이런 관행을 자제하라고 했어요."
+    },
+    {
+     "en": "Even so, no broker has been punished for this in the past three years.",
+     "ko": "그래도 최근 3년간 이 문제로 제재받은 증권사는 한 곳도 없어요."
+    },
+    {
+     "en": "In the first half of last year, 1,678 accounts of people under 20 were sold off.",
+     "ko": "지난해 상반기 20세 미만 1678개 계좌가 강제로 팔렸어요."
+    },
+    {
+     "en": "That is 36 percent more than in all of 2025.",
+     "ko": "2025년 한 해보다 36% 많아요."
+    },
+    {
+     "en": "Each broker has different safeguards, so a lawmaker wants one common rule.",
+     "ko": "증권사마다 보호장치가 달라서, 한 의원은 하나로 통일하자고 해요."
+    }
+   ]
   }
  ]
 }
