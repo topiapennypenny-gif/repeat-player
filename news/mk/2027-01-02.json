@@ -232,6 +232,53 @@
      "ko": "지원 대상도 30만 대에서 43만 대로 늘었어요."
     }
    ]
+  },
+  {
+   "title": "Police widen probe into AI exam cheating",
+   "ko": "AI로 세무사 시험을 속인 사건에서 경찰이 여자친구까지 수사를 넓혔어요.",
+   "url": "https://www.mk.co.kr/news/society/12247879",
+   "sentences": [
+    {
+     "en": "A man in his 30s is suspected of using AI to cheat on the tax accountant exam.",
+     "ko": "30대 남성이 AI로 세무사 시험에서 부정행위를 한 혐의를 받아요."
+    },
+    {
+     "en": "He placed first, and later he confessed to the police.",
+     "ko": "그는 수석으로 합격했고, 나중에 경찰에 자수했어요."
+    },
+    {
+     "en": "He reportedly used about 20 Google and AI accounts borrowed from his girlfriend and family.",
+     "ko": "여자친구와 가족의 구글·AI 계정 20여 개를 빌려 썼다고 해요."
+    },
+    {
+     "en": "Police think the girlfriend knew about the cheating and gave the accounts on purpose.",
+     "ko": "경찰은 여자친구가 알고도 일부러 계정을 줬다고 봐요."
+    },
+    {
+     "en": "They are also checking whether she helped design the method.",
+     "ko": "범행 수법을 만드는 데 도왔는지도 조사하고 있어요."
+    },
+    {
+     "en": "A tiny camera hidden in correction tape filmed the exam questions.",
+     "ko": "수정테이프에 숨긴 초소형 카메라로 문제를 찍었어요."
+    },
+    {
+     "en": "A button on a modified calculator sent them through a phone to a laptop at home.",
+     "ko": "개조한 계산기 버튼을 누르면 스마트폰을 거쳐 집 노트북으로 전송됐어요."
+    },
+    {
+     "en": "AI wrote the answers there, and they came back to a tiny monitor he carried.",
+     "ko": "노트북에서 AI가 답을 만들고, 그가 가진 초소형 모니터로 돌아왔어요."
+    },
+    {
+     "en": "Police bought similar devices and showed that this method really works.",
+     "ko": "경찰이 같은 기기를 사서 시연해 보니 실제로 작동했어요."
+    },
+    {
+     "en": "A court rejected the arrest warrant, and the investigation continues.",
+     "ko": "법원은 구속영장을 기각했고, 수사는 계속되고 있어요."
+    }
+   ]
   }
  ]
 }
